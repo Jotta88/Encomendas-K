@@ -1,0 +1,60 @@
+{
+  "collections": [
+    {
+      "name": "orders",
+      "description": "Store all customer orders",
+      "rules": [
+        "allow read, write: if true;"
+      ]
+    },
+    {
+      "name": "saks_tickets",
+      "description": "Store customer service tickets",
+      "rules": [
+        "allow read, write: if true;"
+      ]
+    },
+    {
+      "name": "support_messages",
+      "description": "Store support messages",
+      "rules": [
+        "allow read, write: if true;"
+      ]
+    },
+    {
+      "name": "app_users",
+      "description": "Store application user data",
+      "rules": [
+        "allow read, write: if true;"
+      ]
+    },
+    {
+      "name": "chat_messages",
+      "description": "Store chat messages between users",
+      "rules": [
+        "allow read, write: if true;"
+      ]
+    },
+    {
+      "name": "storage_exports",
+      "description": "Store storage export metadata",
+      "rules": [
+        "allow read, write: if true;"
+      ]
+    },
+    {
+      "name": "storage_export_items",
+      "description": "Store storage export items metadata",
+      "rules": [
+        "allow read, write: if true;"
+      ]
+    },
+    {
+      "name": "gestor_users",
+      "description": "Store admin and manager credentials",
+      "rules": [
+        "allow read, write: if true;"
+      ]
+    }
+  ]
+}

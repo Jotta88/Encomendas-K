@@ -1,0 +1,163 @@
+import { BlockedConfigs } from '../types';
+
+export const OPERATIONAL_TIME_SLOTS = [
+  '10:00',
+  '11:00',
+  '12:00',
+  '13:00',
+  '14:00',
+  '15:00',
+  '16:00',
+  '17:00',
+  '18:00',
+  '19:00'
+];
+
+/**
+ * Retorna o horário oficial de Brasília (São Luís / UTC-3) com precisão
+ */
+export function getBrasiliaTime(): {
+  hour: number;
+  minutes: number;
+  seconds: number;
+  dateStr: string;
+  timeFormatted: string;
+  isPast19h: boolean;
+} {
+  const now = new Date();
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Sao_Paulo',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  });
+
+  const parts = formatter.formatToParts(now);
+  const partMap: Record<string, string> = {};
+  parts.forEach((p) => {
+    partMap[p.type] = p.value;
+  });
+
+  const hour = parseInt(partMap.hour, 10);
+  const minutes = parseInt(partMap.minute, 10);
+  const seconds = parseInt(partMap.second, 10);
+  const dateStr = `${partMap.year}-${partMap.month}-${partMap.day}`;
+  const timeFormatted = `${String(hour).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+
+  // Horário noturno bloqueado: das 19:30:00 até as 07:59:59 da manhã seguinte
+  const isPastClosing = hour > 19 || (hour === 19 && minutes >= 30) || hour < 8;
+
+  return {
+    hour,
+    minutes,
+    seconds,
+    dateStr,
+    timeFormatted,
+    isPast19h: isPastClosing
+  };
+}
+
+/**
+ * Verifica se a loja está efetivamente fechada para novas solicitações/encomendas
+ */
+export function isStoreCurrentlyClosed(blockedConfigs?: BlockedConfigs): {
+  isClosed: boolean;
+  reason: string;
+} {
+  // 1. Bloqueio manual direto pelo painel de administração
+  if (blockedConfigs?.isStoreClosed) {
+    return {
+      isClosed: true,
+      reason: 'A loja está fechada temporariamente para novas encomendas pela administração.'
+    };
+  }
+
+  // 2. Bloqueio automático após as 19:30 (solicitações permitidas apenas até as 19:30)
+  const { isPast19h, timeFormatted } = getBrasiliaTime();
+  if (isPast19h || blockedConfigs?.closeAfter19) {
+    if (isPast19h) {
+      return {
+        isClosed: true,
+        reason: `Nosso horário de recebimento de encomendas encerra às 19:30 (horário atual: ${timeFormatted}). Não estamos aceitando novas solicitações neste horário. O sistema reabrirá às 08h.`
+      };
+    }
+  }
+
+  return {
+    isClosed: false,
+    reason: ''
+  };
+}
+
+/**
+ * Verifica se um horário específico para uma data está bloqueado
+ */
+export function isSlotBlocked(dateStr: string, slot: string, blockedConfigs?: BlockedConfigs): boolean {
+  if (!slot) return true;
+  if (!blockedConfigs) return false;
+
+  const dateSpecificSlot = `${dateStr}|${slot}`;
+  const isGenerallyBlocked = blockedConfigs.hours?.includes(slot);
+  const isDateSpecificBlocked = blockedConfigs.hours?.includes(dateSpecificSlot);
+
+  return !!(isGenerallyBlocked || isDateSpecificBlocked);
+}
+
+/**
+ * Retorna a lista de horários de retirada disponíveis para uma determinada data
+ */
+export function getAvailableHoursForDate(dateStr: string, blockedConfigs?: BlockedConfigs): string[] {
+  if (!dateStr) return [];
+
+  // Se a data inteira estiver na lista de bloqueio de datas
+  if (blockedConfigs?.dates?.includes(dateStr)) {
+    return [];
+  }
+
+  const list: string[] = [];
+  for (const slot of OPERATIONAL_TIME_SLOTS) {
+    if (!isSlotBlocked(dateStr, slot, blockedConfigs)) {
+      list.push(slot);
+    }
+  }
+
+  return list;
+}
+
+/**
+ * Verifica se uma data está completamente bloqueada (ou na lista de datas, ou com todos os horários bloqueados)
+ */
+export function isDateFullyBlocked(dateStr: string, blockedConfigs?: BlockedConfigs): boolean {
+  if (!dateStr) return false;
+  if (blockedConfigs?.dates?.includes(dateStr)) return true;
+
+  const availableHours = getAvailableHoursForDate(dateStr, blockedConfigs);
+  return availableHours.length === 0;
+}
+
+/**
+ * Encontra a próxima data válida e disponível para encomenda, ignorando datas bloqueadas
+ */
+export function getNextAvailableRetrievalDate(blockedConfigs?: BlockedConfigs): string {
+  const { dateStr } = getBrasiliaTime();
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const data = new Date(y, m - 1, d);
+  data.setDate(data.getDate() + 1); // Começa por amanhã
+
+  let attempts = 0;
+  while (attempts < 60) {
+    const curDateStr = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
+    if (!isDateFullyBlocked(curDateStr, blockedConfigs)) {
+      return curDateStr;
+    }
+    data.setDate(data.getDate() + 1);
+    attempts++;
+  }
+
+  // Fallback
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
+}
