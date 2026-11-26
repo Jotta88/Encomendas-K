@@ -852,43 +852,33 @@ export class SupabaseService {
         // Merge & Deduplicate (Primary new database takes precedence, strictly unique by protocol)
     const mergedMap = new Map<string, any>();
 
-    // Historical legacy 2
-    legacyOrders2.forEach(o => {
-      if (isValidOrder(o)) {
-        const key = String(o.protocol || o.protocolo || o.id || "").trim().toUpperCase();
-        if (key) mergedMap.set(key, o);
-      }
-    });
-
-    // Historical legacy 1
-    legacyOrders1.forEach(o => {
-      if (isValidOrder(o)) {
-        const key = String(o.protocol || o.protocolo || o.id || "").trim().toUpperCase();
-        if (key) mergedMap.set(key, o);
-      }
-    });
-
-    // Historical Firebase
-    fbOrders.forEach(o => {
-      if (isValidOrder(o)) {
-        const key = String(o.protocol || o.protocolo || o.id || o.fbId || "").trim().toUpperCase();
-        if (key) {
-          const existing = mergedMap.get(key);
-          mergedMap.set(key, { ...existing, ...o });
-        }
-      }
-    });
-
-    // Primary NEW Supabase database (Highest priority)
-    primaryOrders.forEach(o => {
+    const normalizeDbOrder = (o: any) => {
       let itemsObj: any = {};
       if (typeof o.items === "string") {
         try { itemsObj = JSON.parse(o.items); } catch {}
       } else if (typeof o.items === "object" && o.items !== null) {
         itemsObj = o.items;
       }
-      const isFullOrderObj = itemsObj && typeof itemsObj === "object" && !Array.isArray(itemsObj) && itemsObj.clientName;
-      const normalized = {
+      const isFullOrderObj =
+        itemsObj &&
+        typeof itemsObj === "object" &&
+        !Array.isArray(itemsObj) &&
+        Boolean(
+          itemsObj.clientName ||
+          itemsObj.protocol ||
+          itemsObj.protocolo ||
+          itemsObj.hasTorta !== undefined ||
+          itemsObj.hasEmpadao !== undefined ||
+          itemsObj.hasBox !== undefined ||
+          itemsObj.hasMiniSalgados !== undefined ||
+          itemsObj.hasMiniBolo !== undefined ||
+          itemsObj.hasTortaSalgada !== undefined ||
+          itemsObj.hasTortaDoce !== undefined ||
+          itemsObj.isNatalOrder !== undefined ||
+          itemsObj.hasTortaNatal !== undefined ||
+          itemsObj.hasBoloGuirlanda !== undefined
+        );
+      return {
         ...(isFullOrderObj ? itemsObj : {}),
         ...o,
         id: String(o.id || (isFullOrderObj && itemsObj.id) || ""),
@@ -905,8 +895,43 @@ export class SupabaseService {
         comprovante_auto_cleaned: !!(o.comprovante_auto_cleaned || (isFullOrderObj && itemsObj.comprovante_auto_cleaned)),
         comprovante_cleaned_at: o.comprovante_cleaned_at || (isFullOrderObj && itemsObj.comprovante_cleaned_at),
         createdAt: o.created_at || o.createdAt || (isFullOrderObj && itemsObj.createdAt),
-        items: Array.isArray(itemsObj) ? itemsObj : (isFullOrderObj && Array.isArray(itemsObj.items) ? itemsObj.items : o.items)
+        items: Array.isArray(itemsObj) ? itemsObj : (isFullOrderObj && Array.isArray(itemsObj.items) ? itemsObj.items : undefined)
       };
+    };
+
+    // Historical legacy 2
+    legacyOrders2.forEach(rawO => {
+      const o = normalizeDbOrder(rawO);
+      if (isValidOrder(o)) {
+        const key = String(o.protocol || o.protocolo || o.id || "").trim().toUpperCase();
+        if (key) mergedMap.set(key, o);
+      }
+    });
+
+    // Historical legacy 1
+    legacyOrders1.forEach(rawO => {
+      const o = normalizeDbOrder(rawO);
+      if (isValidOrder(o)) {
+        const key = String(o.protocol || o.protocolo || o.id || "").trim().toUpperCase();
+        if (key) mergedMap.set(key, o);
+      }
+    });
+
+    // Historical Firebase
+    fbOrders.forEach(rawO => {
+      const o = normalizeDbOrder(rawO);
+      if (isValidOrder(o)) {
+        const key = String(o.protocol || o.protocolo || o.id || o.fbId || "").trim().toUpperCase();
+        if (key) {
+          const existing = mergedMap.get(key);
+          mergedMap.set(key, { ...existing, ...o });
+        }
+      }
+    });
+
+    // Primary NEW Supabase database (Highest priority)
+    primaryOrders.forEach(o => {
+      const normalized = normalizeDbOrder(o);
 
       if (isValidOrder(normalized)) {
         const protoKey = String(normalized.protocol || normalized.protocolo || normalized.id || "").trim().toUpperCase();

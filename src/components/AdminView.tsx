@@ -3882,7 +3882,7 @@ export default function AdminView({
                             Tamanho: <strong>{selectedOrder.tortaTamanho || "P"}</strong> | Modelo: <strong>{selectedOrder.tortaModelo || "Padrão"}</strong>
                           </p>
                           <p className="text-[11px] text-gray-700">
-                            Massa: <strong>{selectedOrder.tortaMassa === "exclusiva_red_velvet" ? "Velvet Vermelha" : (selectedOrder.tortaMassa || "Não informada")}</strong>
+                            Massa: <strong>{selectedOrder.tortaMassa === "exclusiva_red_velvet" || selectedOrder.tortaRecheioEspecial === "red_velvet" ? "Red Velvet Exclusiva" : selectedOrder.tortaMassa === "branca" ? "Branca Amanteigada" : selectedOrder.tortaMassa === "chocolate" ? "Chocolate" : (selectedOrder.tortaMassa || "Não informada")}</strong>
                           </p>
                           {selectedOrder.tortaRecheioEspecial && selectedOrder.tortaRecheioEspecial !== "nenhum" ? (
                             <p className="text-[11px] text-gray-700">• Recheio Especial: <strong>{selectedOrder.tortaRecheioEspecial.replace(/_/g, " ")}</strong></p>
@@ -3900,9 +3900,11 @@ export default function AdminView({
                             <ShoppingBag className="w-4 h-4 text-amber-500" />
                             <span>EMPADÃO QUENTE</span>
                           </div>
-                          <p className="text-[11px] text-gray-700">Formato: <strong>{selectedOrder.empadaoForma || "Retangular"}</strong></p>
-                          <p className="text-[11px] text-gray-700">• Sabor: <strong>{selectedOrder.empadaoRecheio || "Frango"}</strong></p>
-                          {selectedOrder.empadaoAdicionais && (
+                          <p className="text-[11px] text-gray-700">Formato: <strong>{selectedOrder.empadaoForma === "retangular" ? "Retangular" : selectedOrder.empadaoForma === "redonda" ? "Redondo Festas" : (selectedOrder.empadaoForma || "Retangular")}</strong></p>
+                          <p className="text-[11px] text-gray-700">• Sabor: <strong>{selectedOrder.empadaoRecheio === "carne_sol" ? "Carne de Sol" : selectedOrder.empadaoRecheio === "camarao" ? "Camarão Fresco" : selectedOrder.empadaoRecheio === "frango" ? "Frango Supremo" : (selectedOrder.empadaoRecheio || "Frango")}</strong></p>
+                          {Array.isArray(selectedOrder.empadaoAdicionais) ? selectedOrder.empadaoAdicionais.length > 0 && (
+                            <p className="text-[11px] text-gray-700">• Adicionais: <strong>{selectedOrder.empadaoAdicionais.join(", ")}</strong></p>
+                          ) : selectedOrder.empadaoAdicionais && (
                             <p className="text-[11px] text-gray-700">• Adicionais: <strong>{selectedOrder.empadaoAdicionais}</strong></p>
                           )}
                         </div>
@@ -3913,7 +3915,7 @@ export default function AdminView({
                             <Gift className="w-4 h-4 text-purple-500" />
                             <span>SOBREMESA NO BOX</span>
                           </div>
-                          <p className="text-[11px]">Tamanho: <strong>{selectedOrder.boxTam || "P"}</strong></p>
+                          <p className="text-[11px]">Tamanho: <strong>{selectedOrder.boxTam || selectedOrder.boxTamanho || "P"}</strong></p>
                           <p className="text-[11px] text-gray-700">• Sabor: <strong>{selectedOrder.boxSabor?.replace(/_/g, " ")}</strong></p>
                         </div>
                       )}
@@ -3997,7 +3999,7 @@ export default function AdminView({
                             Tamanho: <strong>{selectedOrder.diaDosPaisTortaTamanho || "Não informado"}</strong> | 
                             Modelo: <strong>{selectedOrder.diaDosPaisTortaModelo}</strong>
                           </p>
-                          <p className="text-[11px] text-gray-700">• Recheio(s): <strong>{selectedOrder.diaDosPaisTortaRecheios}</strong></p>
+                          <p className="text-[11px] text-gray-700">• Recheio(s): <strong>{Array.isArray(selectedOrder.diaDosPaisTortaRecheios) ? selectedOrder.diaDosPaisTortaRecheios.join(", ") : selectedOrder.diaDosPaisTortaRecheios}</strong></p>
                         </div>
                       )}
                       {selectedOrder.hasDiaDosPaisCoracaoTrufado && (

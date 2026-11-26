@@ -139,28 +139,54 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
   const items: { type: "torta" | "empadao" | "box" | "tortaSalgada" | "miniBolo" | "miniSalgados"; label: string }[] = [];
 
   if (order.hasTorta) {
+    const modeloStr = order.tortaModelo ? `Modelo ${order.tortaModelo}` : "Padrão";
+    const recheioStr = order.tortaRecheioEspecial && order.tortaRecheioEspecial !== "nenhum"
+      ? String(order.tortaRecheioEspecial).replace(/_/g, " ")
+      : (order.tortaRecheiosTradicionais || []).join(", ");
     items.push({
       type: "torta",
-      label: `Torta ${order.tortaTamanho || "P"} (${order.tortaModelo || "Sabor Personalizado"})`
+      label: `Torta ${order.tortaTamanho || "P"} (${modeloStr})${recheioStr ? ` - ${recheioStr}` : ""}`
     });
   }
   if (order.hasEmpadao) {
+    const recMap: Record<string, string> = {
+      frango: "Frango Supremo",
+      carne_sol: "Carne de Sol",
+      camarao: "Camarão Fresco"
+    };
+    const recLabel = (order.empadaoRecheio && recMap[order.empadaoRecheio]) || order.empadaoRecheio || "Frango Supremo";
+    const formaLabel = order.empadaoForma === "redonda" ? "Redondo" : order.empadaoForma === "retangular" ? "Retangular" : (order.empadaoForma || "");
     items.push({
       type: "empadao",
-      label: `Empadão de ${order.empadaoRecheio || "Frango"}`
+      label: `Empadão ${formaLabel ? `(${formaLabel}) ` : ""}de ${recLabel}`
     });
   }
   if (order.hasBox) {
+    const boxMap: Record<string, string> = {
+      ninho_morangos: "Ninho c/ Morangos",
+      chocolate_morangos: "Chocolate c/ Morangos",
+      ouro_branco: "Ouro Branco",
+      sonho_valsa: "Sonho de Valsa",
+      maracuja_choc_branco: "Maracujá / Choc Branco",
+      limao: "Limão Suave",
+      abacaxi: "Delícia de Abacaxi",
+      surpresa_uva: "Surpresa de Uva",
+      ninho_frutas_vermelhas: "Ninho c/ Frutas Vermelhas (Plus)",
+      ferrero_rocher: "Ferrero Rocher (Plus)",
+      maracuja_choc_preto: "Maracujá / Choc Preto"
+    };
+    const boxTam = order.boxTamanho || order.boxTam || "M";
+    const boxFlavor = (order.boxSabor && boxMap[order.boxSabor]) || (order.boxSabor ? order.boxSabor.replace(/_/g, " ") : "Tradicional");
     items.push({
       type: "box",
-      label: `Festa na Box ${order.boxTam || "M"} - Ninho c/ ${order.boxSabor || "Ninho"}`
+      label: `Sobremesa no Box ${boxTam} - ${boxFlavor}`
     });
   }
   
   if (order.hasMiniBolo) {
     items.push({
       type: "miniBolo",
-      label: `Mini Bolo Opção ${order.miniBoloTipo} - Massa ${order.miniBoloMassa} - Recheio: ${(order.miniBoloSabores || []).join(" e ")}`
+      label: `Mini Bolo Opção ${order.miniBoloTipo} - Massa ${order.miniBoloMassa === "chocolate" ? "Chocolate" : "Branca"} - Recheio: ${(order.miniBoloSabores || []).join(" e ")}`
     });
   }
 
@@ -226,9 +252,16 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
     const recheioText = order.tortaNatalRecheioEspecial
       ? String(order.tortaNatalRecheioEspecial).replace(/_/g, " ")
       : (order.tortaNatalRecheiosTradicionais || []).join(" e ");
+    const massaNatalText = order.tortaNatalMassa === "exclusiva_red_velvet" || order.tortaNatalRecheioEspecial === "red_velvet"
+      ? "Red Velvet Exclusiva"
+      : order.tortaNatalMassa === "branca"
+      ? "Branca Amanteigada"
+      : order.tortaNatalMassa === "chocolate"
+      ? "Chocolate"
+      : (order.tortaNatalMassa || "Padrão");
     items.push({
       type: "torta",
-      label: `Torta de Natal (${order.tortaNatalModelo || "Modelo 1"} • ${order.tortaNatalPeso || ""}) - Massa: ${order.tortaNatalMassa || "Padrão"}${recheioText ? ` - Recheio: ${recheioText}` : ""}`
+      label: `Torta de Natal (${order.tortaNatalModelo || "Modelo 1"} • ${order.tortaNatalPeso || ""}) - Massa: ${massaNatalText}${recheioText ? ` - Recheio: ${recheioText}` : ""}`
     });
   }
 
