@@ -372,6 +372,60 @@ export class SupabaseService {
     return pinString;
   }
 
+  public async generateUniqueNatalProtocol(): Promise<string> {
+    const client = this.getClient();
+    const cachedOrders = getLocalCache<Order[]>("karolicias_orders_cache", []);
+    const existingProtocols = new Set<string>();
+    
+    cachedOrders.forEach(o => {
+      const p = String(o.protocol || (o as any).protocolo || "").trim().toUpperCase();
+      if (p) existingProtocols.add(p);
+    });
+
+    let isUnique = false;
+    let pinString = "";
+
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const randNum = Math.floor(10000 + Math.random() * 89999);
+      pinString = `NTL-${randNum}`;
+
+      if (existingProtocols.has(pinString.toUpperCase())) {
+        continue;
+      }
+
+      if (client) {
+        try {
+          const { data, error } = await client
+            .from("orders")
+            .select("protocol")
+            .eq("protocol", pinString)
+            .limit(1);
+
+          if (!error && (!data || data.length === 0)) {
+            isUnique = true;
+            break;
+          }
+        } catch {
+          if (!existingProtocols.has(pinString.toUpperCase())) {
+            isUnique = true;
+            break;
+          }
+        }
+      } else {
+        isUnique = true;
+        break;
+      }
+    }
+
+    if (!isUnique) {
+      const ts = Date.now().toString().slice(-5);
+      const rand = Math.floor(100 + Math.random() * 899);
+      pinString = `NTL-${rand}${ts.slice(-3)}`;
+    }
+
+    return pinString;
+  }
+
   // --- STORAGE ---
   public async uploadComprovante(file: File, protocolo: string): Promise<string | null> {
     const client = this.getClient();

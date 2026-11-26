@@ -139,6 +139,18 @@ export interface BlockedConfigs {
   tortaSalgadaSabores?: string[];
   tortaDoceModelos?: string[];
   tortaDoceTamanhos?: string[];
+  natalBlocked?: boolean;
+  boloGuirlandaBlocked?: boolean;
+  tortaKremosaSabores?: string[];
+  tortaNatalModelos?: string[];
+  tortaNatalPesos?: string[];
+  tortaNatalMassas?: string[];
+  tortaNatalRecheiosTradicionais?: string[];
+  tortaNatalRecheiosEspeciais?: string[];
+  rabanadaBlocked?: boolean;
+  natalEmpadaoFormas?: string[];
+  natalEmpadaoRecheios?: string[];
+  natalEmpadaoAdicionais?: string[];
 }
 
 export interface SaksRequest {

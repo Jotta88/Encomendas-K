@@ -227,6 +227,59 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     }
   }, [dataRetirada, blockedConfigs]);
 
+  // Real-time enforcement: clear any selected Natal item if blocked by Admin
+  useEffect(() => {
+    if (!blockedConfigs) return;
+    if (blockedConfigs.boloGuirlandaBlocked && boloGuirlandaQtd > 0) {
+      setBoloGuirlandaQtd(0);
+    }
+    if (tortaKremosaSabor && blockedConfigs.tortaKremosaSabores?.includes(tortaKremosaSabor)) {
+      setTortaKremosaSabor("");
+    }
+    if (tortaNatalModelo && blockedConfigs.tortaNatalModelos?.includes(tortaNatalModelo)) {
+      setTortaNatalModelo("");
+      setTortaNatalPeso("");
+      setTortaNatalMassa("");
+      setTortaNatalRecheiosTradicionais([]);
+      setTortaNatalRecheioEspecial("");
+    } else if (tortaNatalPeso && blockedConfigs.tortaNatalPesos?.includes(tortaNatalPeso)) {
+      setTortaNatalPeso("");
+    }
+    if (tortaNatalMassa && (blockedConfigs.tortaNatalMassas?.includes(tortaNatalMassa) || blockedConfigs.massas?.includes(tortaNatalMassa))) {
+      setTortaNatalMassa("");
+    }
+    if (tortaNatalRecheiosTradicionais.length > 0) {
+      const filtered = tortaNatalRecheiosTradicionais.filter(
+        r => !blockedConfigs.tortaNatalRecheiosTradicionais?.includes(r) && !blockedConfigs.recheiosTradicionais?.includes(r)
+      );
+      if (filtered.length !== tortaNatalRecheiosTradicionais.length) {
+        setTortaNatalRecheiosTradicionais(filtered);
+      }
+    }
+    if (tortaNatalRecheioEspecial && (blockedConfigs.tortaNatalRecheiosEspeciais?.includes(tortaNatalRecheioEspecial) || blockedConfigs.recheiosEspeciais?.includes(tortaNatalRecheioEspecial))) {
+      setTortaNatalRecheioEspecial("");
+    }
+    if (blockedConfigs.rabanadaBlocked && rabanadaQtd > 0) {
+      setRabanadaQtd(0);
+    }
+    if (empadaoForma && (blockedConfigs.natalEmpadaoFormas?.includes(empadaoForma) || blockedConfigs.empadaoFormas?.includes(empadaoForma))) {
+      setEmpadaoForma("");
+      setEmpadaoRecheio("");
+      setEmpadaoAdicionais([]);
+    }
+    if (empadaoRecheio && (blockedConfigs.natalEmpadaoRecheios?.includes(empadaoRecheio) || blockedConfigs.empadaoRecheios?.includes(empadaoRecheio))) {
+      setEmpadaoRecheio("");
+    }
+    if (empadaoAdicionais.length > 0) {
+      const filteredAds = empadaoAdicionais.filter(
+        ad => !blockedConfigs.natalEmpadaoAdicionais?.includes(ad) && !blockedConfigs.empadaoAdicionais?.includes(ad)
+      );
+      if (filteredAds.length !== empadaoAdicionais.length) {
+        setEmpadaoAdicionais(filteredAds);
+      }
+    }
+  }, [blockedConfigs]);
+
   useEffect(() => {
     if (isResettingRef.current) return;
 
@@ -316,7 +369,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
   };
 
   const handleSpecialRecheioClick = (specialId: "red_velvet" | "ninho_frutas_vermelhas" | "ninho_morango") => {
-    if (blockedConfigs?.recheiosEspeciais?.includes(specialId)) return;
+    if (blockedConfigs?.tortaNatalRecheiosEspeciais?.includes(specialId) || blockedConfigs?.recheiosEspeciais?.includes(specialId)) return;
 
     if (tortaNatalRecheiosTradicionais.length > 0) {
       setRecheioPopupMessage(
@@ -387,7 +440,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
   };
 
   const handleTraditionalRecheioToggle = (val: string) => {
-    if (blockedConfigs?.recheiosTradicionais?.includes(val)) return;
+    if (blockedConfigs?.tortaNatalRecheiosTradicionais?.includes(val) || blockedConfigs?.recheiosTradicionais?.includes(val)) return;
 
     if (tortaNatalRecheioEspecial) {
       setRecheioPopupMessage(
@@ -411,6 +464,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
   };
 
   const handleEmpadaoAdicionaisToggle = (val: string, checked: boolean) => {
+    if (blockedConfigs?.natalEmpadaoAdicionais?.includes(val) || blockedConfigs?.empadaoAdicionais?.includes(val)) return;
     if (checked) {
       setEmpadaoAdicionais(prev => [...prev, val]);
     } else {
@@ -548,9 +602,32 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       return;
     }
 
+    if (blockedConfigs?.natalBlocked) {
+      setGenericError("O Cardápio de Pedidos de Natal está temporariamente bloqueado pela administração.");
+      return;
+    }
+
+    if (hasBoloGuirlanda && blockedConfigs?.boloGuirlandaBlocked) {
+      setGenericError("O Bolo Guirlanda está temporariamente bloqueado/esgotado.");
+      return;
+    }
+
+    if (hasTortaKremosa && blockedConfigs?.tortaKremosaSabores?.includes(tortaKremosaSabor)) {
+      setGenericError("O sabor selecionado de Torta Kremosa Salgada está bloqueado/esgotado.");
+      return;
+    }
+
     if (hasTortaNatal) {
+      if (blockedConfigs?.tortaNatalModelos?.includes(tortaNatalModelo)) {
+        setGenericError("O modelo selecionado de Torta de Natal está bloqueado/indisponível.");
+        return;
+      }
       if (!tortaNatalPeso) {
         setGenericError("Por favor, selecione o tamanho/peso da Torta de Natal escolhida.");
+        return;
+      }
+      if (blockedConfigs?.tortaNatalPesos?.includes(tortaNatalPeso)) {
+        setGenericError("O peso selecionado de Torta de Natal está bloqueado/indisponível.");
         return;
       }
       const isRedVelvetActive = tortaNatalRecheioEspecial === "red_velvet";
@@ -558,8 +635,20 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
         setGenericError("Por favor informe a massa da sua Torta de Natal (Branca Amanteigada ou Chocolate).");
         return;
       }
+      if (!isRedVelvetActive && (blockedConfigs?.tortaNatalMassas?.includes(tortaNatalMassa) || blockedConfigs?.massas?.includes(tortaNatalMassa))) {
+        setGenericError("A massa selecionada está temporariamente indisponível.");
+        return;
+      }
       if (!tortaNatalRecheioEspecial && tortaNatalRecheiosTradicionais.length === 0) {
         setGenericError("Escolha pelo menos uma opção de recheio (Tradicional ou Especial) para a sua Torta de Natal.");
+        return;
+      }
+      if (tortaNatalRecheioEspecial && (blockedConfigs?.tortaNatalRecheiosEspeciais?.includes(tortaNatalRecheioEspecial) || blockedConfigs?.recheiosEspeciais?.includes(tortaNatalRecheioEspecial))) {
+        setGenericError("O recheio especial selecionado está bloqueado pela administração.");
+        return;
+      }
+      if (tortaNatalRecheiosTradicionais.some(r => blockedConfigs?.tortaNatalRecheiosTradicionais?.includes(r) || blockedConfigs?.recheiosTradicionais?.includes(r))) {
+        setGenericError("Um dos recheios tradicionais selecionados está bloqueado pela administração.");
         return;
       }
       if (tortaNatalRecheioEspecial && tortaNatalRecheiosTradicionais.length > 0) {
@@ -568,9 +657,28 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       }
     }
 
-    if (hasEmpadaoOrdered && !empadaoRecheio) {
-      setGenericError("Por favor, selecione o sabor do recheio do seu Empadão (Frango Supremo, Carne de Sol ou Camarão Fresco).");
+    if (hasRabanada && blockedConfigs?.rabanadaBlocked) {
+      setGenericError("As Rabanadas estão temporariamente bloqueadas/esgotadas.");
       return;
+    }
+
+    if (hasEmpadaoOrdered) {
+      if (blockedConfigs?.natalEmpadaoFormas?.includes(empadaoForma) || blockedConfigs?.empadaoFormas?.includes(empadaoForma)) {
+        setGenericError("O formato de Empadão selecionado está bloqueado/esgotado.");
+        return;
+      }
+      if (!empadaoRecheio) {
+        setGenericError("Por favor, selecione o sabor do recheio do seu Empadão (Frango Supremo, Carne de Sol ou Camarão Fresco).");
+        return;
+      }
+      if (blockedConfigs?.natalEmpadaoRecheios?.includes(empadaoRecheio) || blockedConfigs?.empadaoRecheios?.includes(empadaoRecheio)) {
+        setGenericError("O sabor de Empadão selecionado está bloqueado/esgotado.");
+        return;
+      }
+      if (empadaoAdicionais.some(ad => blockedConfigs?.natalEmpadaoAdicionais?.includes(ad) || blockedConfigs?.empadaoAdicionais?.includes(ad))) {
+        setGenericError("Um dos adicionais do Empadão selecionado está bloqueado.");
+        return;
+      }
     }
 
     if (totalGeral <= 0) {
@@ -603,6 +711,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       setGenericError(storeStatusCheck.reason || "A loja está fechada para novas encomendas após as 19:30.");
       return;
     }
+    if (blockedConfigs?.natalBlocked) {
+      setShowConfirmModal(false);
+      setGenericError("O Cardápio de Pedidos de Natal foi bloqueado pela administração.");
+      return;
+    }
     if (blockedConfigs?.dates?.includes(dataRetirada)) {
       setShowConfirmModal(false);
       setGenericError("A data selecionada acabou de ser bloqueada para novas encomendas. Por favor, escolha outra data.");
@@ -613,9 +726,22 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       setGenericError("O horário selecionado foi bloqueado para esta data. Por favor, escolha outro horário.");
       return;
     }
+    if (
+      (boloGuirlandaQtd > 0 && blockedConfigs?.boloGuirlandaBlocked) ||
+      (tortaKremosaSabor && blockedConfigs?.tortaKremosaSabores?.includes(tortaKremosaSabor)) ||
+      (tortaNatalModelo && blockedConfigs?.tortaNatalModelos?.includes(tortaNatalModelo)) ||
+      (tortaNatalPeso && blockedConfigs?.tortaNatalPesos?.includes(tortaNatalPeso)) ||
+      (rabanadaQtd > 0 && blockedConfigs?.rabanadaBlocked) ||
+      (empadaoForma && (blockedConfigs?.natalEmpadaoFormas?.includes(empadaoForma) || blockedConfigs?.empadaoFormas?.includes(empadaoForma))) ||
+      (empadaoRecheio && (blockedConfigs?.natalEmpadaoRecheios?.includes(empadaoRecheio) || blockedConfigs?.empadaoRecheios?.includes(empadaoRecheio)))
+    ) {
+      setShowConfirmModal(false);
+      setGenericError("Um dos itens selecionados no seu pedido acabou de ser bloqueado pela administração.");
+      return;
+    }
 
     setLoading(true);
-    const pinString = await supabaseService.generateUniqueProtocol();
+    const pinString = await supabaseService.generateUniqueNatalProtocol();
     setProtocolo(pinString);
 
     const fileToBase64 = (file: File): Promise<string> => {
@@ -761,17 +887,25 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
   };
 
   const { isClosed: isStoreEffectivelyClosed, reason: storeClosedReason } = isStoreCurrentlyClosed(blockedConfigs);
+  const isNatalMenuBlocked = !!blockedConfigs?.natalBlocked;
+  const isFormBlocked = isStoreEffectivelyClosed || isNatalMenuBlocked;
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-      {isStoreEffectivelyClosed && (
+      {isFormBlocked && (
         <div className="bg-rose-50 border border-rose-200 rounded-3xl p-6 text-center space-y-3">
           <div className="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mx-auto">
             <Lock className="w-8 h-8 text-rose-600" />
           </div>
-          <h2 className="text-xl font-black text-rose-950">Sistema Fechado para Novas Encomendas</h2>
+          <h2 className="text-xl font-black text-rose-950">
+            {isNatalMenuBlocked && !isStoreEffectivelyClosed
+              ? "Pedidos de Natal Temporariamente Bloqueados"
+              : "Sistema Fechado para Novas Encomendas"}
+          </h2>
           <p className="text-sm font-semibold text-rose-800 max-w-md mx-auto leading-relaxed">
-            {storeClosedReason || "Nosso horário de recebimento de encomendas encerra às 19:30. O sistema não aceita solicitações após esse horário. Retornaremos às 08h."}
+            {isNatalMenuBlocked && !isStoreEffectivelyClosed
+              ? "O Cardápio Especial de Natal está temporariamente pausado pela administração. Em breve retornaremos com novas vagas!"
+              : storeClosedReason || "Nosso horário de recebimento de encomendas encerra às 19:30. O sistema não aceita solicitações após esse horário. Retornaremos às 08h."}
           </p>
           <div className="pt-2">
             <button
@@ -784,7 +918,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
         </div>
       )}
 
-      {!isStoreEffectivelyClosed && (
+      {!isFormBlocked && (
         <>
           {/* Page Title & Go Back */}
           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1008,7 +1142,12 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       <span className="text-lg font-black text-pink-600">R$ 180,00</span>
                     </div>
 
-                    {boloGuirlandaQtd === 0 ? (
+                    {blockedConfigs?.boloGuirlandaBlocked ? (
+                      <div className="px-4 py-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-not-allowed">
+                        <Lock className="w-4 h-4 text-rose-600" />
+                        <span>Indisponível / Bloqueado</span>
+                      </div>
+                    ) : boloGuirlandaQtd === 0 ? (
                       <button
                         type="button"
                         onClick={() => setBoloGuirlandaQtd(1)}
@@ -1081,17 +1220,26 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     }
                   ].map((item) => {
                     const isSelected = tortaKremosaSabor === item.id;
+                    const isBlocked = !!blockedConfigs?.tortaKremosaSabores?.includes(item.id);
                     return (
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => setTortaKremosaSabor(isSelected ? "" : item.id)}
-                        className={`border rounded-2xl overflow-hidden text-left transition-all duration-150 cursor-pointer flex flex-col ${
-                          isSelected
-                            ? "bg-pink-50 border-pink-500 ring-2 ring-pink-200 shadow-sm"
-                            : "bg-white border-pink-200 hover:bg-pink-50/20"
+                        disabled={isBlocked}
+                        onClick={() => !isBlocked && setTortaKremosaSabor(isSelected ? "" : item.id)}
+                        className={`border rounded-2xl overflow-hidden text-left transition-all duration-150 flex flex-col relative ${
+                          isBlocked
+                            ? "bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed grayscale"
+                            : isSelected
+                            ? "bg-pink-50 border-pink-500 ring-2 ring-pink-200 shadow-sm cursor-pointer"
+                            : "bg-white border-pink-200 hover:bg-pink-50/20 cursor-pointer"
                         }`}
                       >
+                        {isBlocked && (
+                          <span className="absolute top-2.5 right-2.5 bg-rose-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full flex items-center gap-1 shadow">
+                            <Lock className="w-3 h-3" /> Indisponível
+                          </span>
+                        )}
                         <img
                           src={item.img}
                           alt={`Torta Kremosa ${item.label}`}
@@ -1101,7 +1249,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                         <div className="p-3.5 flex items-center justify-between gap-2">
                           <div>
                             <span className={`block font-black text-sm ${isSelected ? "text-pink-700" : "text-gray-900"}`}>
-                              {item.label}
+                              {item.label} {isBlocked ? "(Bloqueado)" : ""}
                             </span>
                             <span className="text-[10px] text-gray-500 font-semibold block mt-0.5">
                               22cm x 3,5cm • ~8 pessoas
@@ -1143,24 +1291,35 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {NATAL_TORTAS_MODELOS.map((modelo) => {
                       const isSelected = tortaNatalModelo === modelo.id;
+                      const isModelBlocked = !!blockedConfigs?.tortaNatalModelos?.includes(modelo.id);
+                      const firstAvailablePeso = modelo.opcoesPeso.find(p => !blockedConfigs?.tortaNatalPesos?.includes(p.id))?.id || "";
                       return (
                         <button
                           key={modelo.id}
                           type="button"
+                          disabled={isModelBlocked}
                           onClick={() => {
+                            if (isModelBlocked) return;
                             if (isSelected) {
                               clearTortaNatal();
                             } else {
                               setTortaNatalModelo(modelo.id);
-                              setTortaNatalPeso(modelo.opcoesPeso[0].id);
+                              setTortaNatalPeso(firstAvailablePeso);
                             }
                           }}
-                          className={`border rounded-2xl overflow-hidden text-left transition-all duration-150 cursor-pointer flex flex-col ${
-                            isSelected
-                              ? "bg-pink-50 border-pink-500 ring-2 ring-pink-200 shadow-sm"
-                              : "bg-white border-pink-200 hover:bg-pink-50/20"
+                          className={`border rounded-2xl overflow-hidden text-left transition-all duration-150 flex flex-col relative ${
+                            isModelBlocked
+                              ? "bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed grayscale"
+                              : isSelected
+                              ? "bg-pink-50 border-pink-500 ring-2 ring-pink-200 shadow-sm cursor-pointer"
+                              : "bg-white border-pink-200 hover:bg-pink-50/20 cursor-pointer"
                           }`}
                         >
+                          {isModelBlocked && (
+                            <span className="absolute top-2.5 right-2.5 bg-rose-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full flex items-center gap-1 shadow">
+                              <Lock className="w-3 h-3" /> Indisponível
+                            </span>
+                          )}
                           <img
                             src={modelo.imagem}
                             alt={modelo.nome}
@@ -1170,21 +1329,28 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                           <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
                             <div>
                               <span className={`block font-black text-xs leading-snug ${isSelected ? "text-pink-700" : "text-gray-900"}`}>
-                                {modelo.nome}
+                                {modelo.nome} {isModelBlocked ? "(Bloqueado)" : ""}
                               </span>
                               <span className="text-[10px] text-gray-500 font-semibold block mt-0.5">
                                 {modelo.subtitulo}
                               </span>
                             </div>
                             <div className="flex flex-wrap gap-1.5 pt-1">
-                              {modelo.opcoesPeso.map((p) => (
-                                <span
-                                  key={p.id}
-                                  className="text-[10px] bg-pink-50 border border-pink-100 text-pink-700 px-2 py-0.5 rounded-md font-extrabold"
-                                >
-                                  {p.label}: R$ {p.price}
-                                </span>
-                              ))}
+                              {modelo.opcoesPeso.map((p) => {
+                                const isWeightOff = !!blockedConfigs?.tortaNatalPesos?.includes(p.id);
+                                return (
+                                  <span
+                                    key={p.id}
+                                    className={`text-[10px] px-2 py-0.5 rounded-md font-extrabold border ${
+                                      isWeightOff
+                                        ? "bg-gray-100 border-gray-200 text-gray-400 line-through"
+                                        : "bg-pink-50 border-pink-100 text-pink-700"
+                                    }`}
+                                  >
+                                    {p.label}: R$ {p.price}
+                                  </span>
+                                );
+                              })}
                             </div>
                           </div>
                         </button>
@@ -1201,21 +1367,29 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                         Selecione o Peso / Tamanho ({selectedTortaModelObj.id}):
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        {selectedTortaModelObj.opcoesPeso.map((peso) => (
-                          <button
-                            key={peso.id}
-                            type="button"
-                            onClick={() => setTortaNatalPeso(peso.id)}
-                            className={`p-3 border rounded-xl text-center cursor-pointer transition-all duration-150 ${
-                              tortaNatalPeso === peso.id
-                                ? "bg-pink-50 border-pink-500 text-pink-700 shadow-3xs"
-                                : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/10"
-                            }`}
-                          >
-                            <span className="block font-black text-xs text-neutral-800">{peso.label}</span>
-                            <span className="text-[11px] font-black text-pink-600 block mt-0.5">R$ {peso.price},00</span>
-                          </button>
-                        ))}
+                        {selectedTortaModelObj.opcoesPeso.map((peso) => {
+                          const isWeightBlocked = !!blockedConfigs?.tortaNatalPesos?.includes(peso.id);
+                          return (
+                            <button
+                              key={peso.id}
+                              type="button"
+                              disabled={isWeightBlocked}
+                              onClick={() => !isWeightBlocked && setTortaNatalPeso(peso.id)}
+                              className={`p-3 border rounded-xl text-center transition-all duration-150 ${
+                                isWeightBlocked
+                                  ? "bg-gray-100 border-gray-200 text-gray-400 opacity-65 cursor-not-allowed"
+                                  : tortaNatalPeso === peso.id
+                                  ? "bg-pink-50 border-pink-500 text-pink-700 shadow-3xs cursor-pointer"
+                                  : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/10 cursor-pointer"
+                              }`}
+                            >
+                              <span className="block font-black text-xs text-neutral-800">
+                                {peso.label} {isWeightBlocked ? "(Indisponível)" : ""}
+                              </span>
+                              <span className="text-[11px] font-black text-pink-600 block mt-0.5">R$ {peso.price},00</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -1228,19 +1402,19 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             { id: "branca", label: "Branca Amanteigada" },
                             { id: "chocolate", label: "Chocolate" }
                           ].map((m) => {
-                            const isBlocked = blockedConfigs?.massas?.includes(m.id);
+                            const isBlocked = !!(blockedConfigs?.tortaNatalMassas?.includes(m.id) || blockedConfigs?.massas?.includes(m.id));
                             return (
                               <button
                                 key={m.id}
                                 type="button"
                                 disabled={isBlocked}
-                                onClick={() => setTortaNatalMassa(m.id)}
-                                className={`px-3 py-2 border rounded-xl font-bold flex-1 cursor-pointer transition-all duration-150 text-center ${
+                                onClick={() => !isBlocked && setTortaNatalMassa(m.id)}
+                                className={`px-3 py-2 border rounded-xl font-bold flex-1 transition-all duration-150 text-center ${
                                   tortaNatalMassa === m.id
-                                    ? "bg-pink-50 border-pink-500 text-pink-700"
+                                    ? "bg-pink-50 border-pink-500 text-pink-700 cursor-pointer"
                                     : isBlocked
                                     ? "bg-pink-100 border-pink-100 text-pink-800/50 opacity-70 cursor-not-allowed"
-                                    : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/20"
+                                    : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/20 cursor-pointer"
                                 }`}
                               >
                                 {m.label} {isBlocked ? "(Sem Estoque)" : ""}
@@ -1287,7 +1461,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                           "Ameixa", "Baba de moça", "Castanha de caju", "100% cacau"
                         ].map((item) => {
                           const isChecked = tortaNatalRecheiosTradicionais.includes(item);
-                          const isAdminBlocked = blockedConfigs?.recheiosTradicionais?.includes(item);
+                          const isAdminBlocked = !!(blockedConfigs?.tortaNatalRecheiosTradicionais?.includes(item) || blockedConfigs?.recheiosTradicionais?.includes(item));
                           const isLockedBySpecial = !!tortaNatalRecheioEspecial;
                           const isLockedByLimit = !isChecked && tortaNatalRecheiosTradicionais.length >= 2;
                           const isVisuallyLocked = isAdminBlocked || isLockedBySpecial || isLockedByLimit;
@@ -1361,7 +1535,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                           }
                         ].map((sp) => {
                           const isSelected = tortaNatalRecheioEspecial === sp.id;
-                          const isAdminBlocked = blockedConfigs?.recheiosEspeciais?.includes(sp.id);
+                          const isAdminBlocked = !!(blockedConfigs?.tortaNatalRecheiosEspeciais?.includes(sp.id) || blockedConfigs?.recheiosEspeciais?.includes(sp.id));
                           const isLocked = isAdminBlocked || tortaNatalRecheiosTradicionais.length > 0 || (!!tortaNatalRecheioEspecial && !isSelected);
                           return (
                             <div
@@ -1463,7 +1637,12 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       <span className="text-sm font-black text-amber-700">Valor a confirmar</span>
                     </div>
 
-                    {rabanadaQtd === 0 ? (
+                    {blockedConfigs?.rabanadaBlocked ? (
+                      <div className="px-4 py-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-not-allowed">
+                        <Lock className="w-4 h-4 text-rose-600" />
+                        <span>Indisponível / Bloqueado</span>
+                      </div>
+                    ) : rabanadaQtd === 0 ? (
                       <button
                         type="button"
                         onClick={() => setRabanadaQtd(1)}
@@ -1534,22 +1713,23 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       { id: "retangular", label: "Retangular (4 pessoas)", sub: "A partir de R$ 90" },
                       { id: "redonda", label: "Redondo Festas (10 pessoas)", sub: "A partir de R$ 150" }
                     ].map((f) => {
-                      const isBlocked = blockedConfigs?.empadaoFormas?.includes(f.id);
+                      const isBlocked = !!(blockedConfigs?.natalEmpadaoFormas?.includes(f.id) || blockedConfigs?.empadaoFormas?.includes(f.id));
                       return (
                         <button
                           key={f.id}
                           type="button"
                           disabled={isBlocked}
                           onClick={() => {
+                            if (isBlocked) return;
                             setEmpadaoForma(f.id);
                             setEmpadaoRecheio("");
                           }}
-                          className={`p-3 border rounded-xl flex-1 text-center cursor-pointer transition-all duration-150 ${
+                          className={`p-3 border rounded-xl flex-1 text-center transition-all duration-150 ${
                             empadaoForma === f.id
-                              ? "bg-pink-50 border-pink-500 text-pink-700 shadow-3xs"
+                              ? "bg-pink-50 border-pink-500 text-pink-700 shadow-3xs cursor-pointer"
                               : isBlocked
                               ? "bg-pink-100 border-pink-100 text-pink-800/50 opacity-70 cursor-not-allowed"
-                              : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/10"
+                              : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/10 cursor-pointer"
                           }`}
                         >
                           <span className="block font-black text-neutral-800">{f.label} {isBlocked ? "(Esgotado)" : ""}</span>
@@ -1571,19 +1751,19 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                           { id: "camarao", label: "Camarão Fresco", ret: 140, red: 180 }
                         ].map((s) => {
                           const precoExato = empadaoForma === "retangular" ? s.ret : s.red;
-                          const isBlocked = blockedConfigs?.empadaoRecheios?.includes(s.id);
+                          const isBlocked = !!(blockedConfigs?.natalEmpadaoRecheios?.includes(s.id) || blockedConfigs?.empadaoRecheios?.includes(s.id));
                           return (
                             <button
                               key={s.id}
                               type="button"
                               disabled={isBlocked}
-                              onClick={() => setEmpadaoRecheio(s.id)}
-                              className={`p-2.5 border rounded-xl text-center cursor-pointer transition-all duration-150 ${
+                              onClick={() => !isBlocked && setEmpadaoRecheio(s.id)}
+                              className={`p-2.5 border rounded-xl text-center transition-all duration-150 ${
                                 empadaoRecheio === s.id
-                                  ? "bg-pink-50 border-pink-500 text-pink-700 shadow-3xs"
+                                  ? "bg-pink-50 border-pink-500 text-pink-700 shadow-3xs cursor-pointer"
                                   : isBlocked
                                   ? "bg-gray-100 border-pink-100 text-pink-800/50 opacity-70 cursor-not-allowed"
-                                  : "bg-white border-pink-200 text-gray-600"
+                                  : "bg-white border-pink-200 text-gray-600 cursor-pointer"
                               }`}
                             >
                               <span className="block text-neutral-800 font-extrabold">{s.label} {isBlocked ? "(Off)" : ""}</span>
@@ -1599,7 +1779,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       <div className="grid grid-cols-2 gap-2 text-[10px]">
                         {["Requeijão Cremoso", "Geleia de Pimenta", "Cream Cheese", "Azeitonas"].map((ad) => {
                           const isChecked = empadaoAdicionais.includes(ad);
-                          const isBlocked = blockedConfigs?.empadaoAdicionais?.includes(ad);
+                          const isBlocked = !!(blockedConfigs?.natalEmpadaoAdicionais?.includes(ad) || blockedConfigs?.empadaoAdicionais?.includes(ad));
                           return (
                             <label
                               key={ad}

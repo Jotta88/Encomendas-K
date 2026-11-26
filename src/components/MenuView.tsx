@@ -242,7 +242,8 @@ export default function MenuView({
         {serviceItems.map((item) => {
           const Icon = item.icon;
           const isEncomenda = item.id === "encomenda" || item.id === "natal";
-          const isStoreClosedItem = isEncomenda && isStoreCurrentlyClosed(blockedConfigs).isClosed;
+          const isNatalBlockedItem = item.id === "natal" && !!blockedConfigs?.natalBlocked;
+          const isStoreClosedItem = (isEncomenda && isStoreCurrentlyClosed(blockedConfigs).isClosed) || isNatalBlockedItem;
           
           return (
             <button
@@ -286,12 +287,16 @@ export default function MenuView({
                   )}
                   {isStoreClosedItem && (
                     <span className="bg-rose-100 text-rose-700 text-[9px] uppercase px-1.5 py-0.5 rounded font-black ml-1">
-                      Fechada
+                      {isNatalBlockedItem ? "Bloqueado" : "Fechada"}
                     </span>
                   )}
                 </h4>
                 <p className="text-xs text-gray-600 leading-relaxed max-w-lg">
-                  {isStoreClosedItem ? "As encomendas estão temporariamente indisponíveis." : item.description}
+                  {isNatalBlockedItem
+                    ? "O Cardápio de Natal está temporariamente bloqueado pela administração."
+                    : isStoreClosedItem
+                    ? "As encomendas estão temporariamente indisponíveis."
+                    : item.description}
                 </p>
               </div>
 

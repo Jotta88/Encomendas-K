@@ -77,7 +77,19 @@ export const sanitizeBlockedConfigs = (raw: any): BlockedConfigs => {
       miniBoloTipos: [],
       miniBoloMassas: [],
       miniBoloSabores: [],
-      tortaSalgadaSabores: []
+      tortaSalgadaSabores: [],
+      natalBlocked: false,
+      boloGuirlandaBlocked: false,
+      tortaKremosaSabores: [],
+      tortaNatalModelos: [],
+      tortaNatalPesos: [],
+      tortaNatalMassas: [],
+      tortaNatalRecheiosTradicionais: [],
+      tortaNatalRecheiosEspeciais: [],
+      rabanadaBlocked: false,
+      natalEmpadaoFormas: [],
+      natalEmpadaoRecheios: [],
+      natalEmpadaoAdicionais: []
     };
   }
   return {
@@ -101,7 +113,19 @@ export const sanitizeBlockedConfigs = (raw: any): BlockedConfigs => {
     miniBoloTipos: Array.isArray(raw.miniBoloTipos) ? raw.miniBoloTipos : [],
     miniBoloMassas: Array.isArray(raw.miniBoloMassas) ? raw.miniBoloMassas : [],
     miniBoloSabores: Array.isArray(raw.miniBoloSabores) ? raw.miniBoloSabores : [],
-    tortaSalgadaSabores: Array.isArray(raw.tortaSalgadaSabores) ? raw.tortaSalgadaSabores : []
+    tortaSalgadaSabores: Array.isArray(raw.tortaSalgadaSabores) ? raw.tortaSalgadaSabores : [],
+    natalBlocked: !!raw.natalBlocked,
+    boloGuirlandaBlocked: !!raw.boloGuirlandaBlocked,
+    tortaKremosaSabores: Array.isArray(raw.tortaKremosaSabores) ? raw.tortaKremosaSabores : [],
+    tortaNatalModelos: Array.isArray(raw.tortaNatalModelos) ? raw.tortaNatalModelos : [],
+    tortaNatalPesos: Array.isArray(raw.tortaNatalPesos) ? raw.tortaNatalPesos : [],
+    tortaNatalMassas: Array.isArray(raw.tortaNatalMassas) ? raw.tortaNatalMassas : [],
+    tortaNatalRecheiosTradicionais: Array.isArray(raw.tortaNatalRecheiosTradicionais) ? raw.tortaNatalRecheiosTradicionais : [],
+    tortaNatalRecheiosEspeciais: Array.isArray(raw.tortaNatalRecheiosEspeciais) ? raw.tortaNatalRecheiosEspeciais : [],
+    rabanadaBlocked: !!raw.rabanadaBlocked,
+    natalEmpadaoFormas: Array.isArray(raw.natalEmpadaoFormas) ? raw.natalEmpadaoFormas : [],
+    natalEmpadaoRecheios: Array.isArray(raw.natalEmpadaoRecheios) ? raw.natalEmpadaoRecheios : [],
+    natalEmpadaoAdicionais: Array.isArray(raw.natalEmpadaoAdicionais) ? raw.natalEmpadaoAdicionais : []
   };
 };
 
@@ -995,7 +1019,8 @@ export default function App(): React.JSX.Element {
                 const TabIcon = tab.icon;
                 const isActive = activeTab === tab.id;
                 const isStoreEffectivelyClosed = isStoreCurrentlyClosed(blockedConfigs).isClosed;
-                const isTabDisabled = (tab.id === "encomenda" || tab.id === "natal") && isStoreEffectivelyClosed;
+                const isNatalMenuBlocked = tab.id === "natal" && !!blockedConfigs?.natalBlocked;
+                const isTabDisabled = ((tab.id === "encomenda" || tab.id === "natal") && isStoreEffectivelyClosed) || isNatalMenuBlocked;
                 return (
                   <button
                     key={tab.id}
