@@ -68,7 +68,8 @@ export default function MenuView({
       title: "Pedidos de Natal",
       description: "Cardápio especial de Natal: Bolo Guirlanda, Torta Kremosa, Tortas de Natal, Rabanadas e Empadões.",
       icon: TreePine,
-      iconBg: "bg-emerald-100 text-emerald-800",
+      iconBg: "bg-emerald-600 text-white shadow-md",
+      isNatalCard: true
     }] : []),
     {
       id: "rastreamento",
@@ -260,7 +261,11 @@ export default function MenuView({
                   onNavigate(item.id);
                 }
               }}
-              className={`text-left w-full p-4 rounded-2xl bg-white border border-pink-100/50 hover:border-amber-400:border-pink-900 hover:shadow-md transition-all duration-300 group flex items-start sm:items-center gap-4 relative overflow-hidden card-brand ${
+              className={`text-left w-full p-4 rounded-2xl transition-all duration-300 group flex items-start sm:items-center gap-4 relative overflow-hidden ${
+                (item as any).isNatalCard
+                  ? "bg-gradient-to-r from-emerald-50/90 via-white to-rose-50/70 border-2 border-emerald-400/80 hover:border-emerald-600 shadow-md ring-1 ring-emerald-200 card-brand"
+                  : "bg-white border border-pink-100/50 hover:border-amber-400 hover:shadow-md card-brand"
+              } ${
                 isStoreClosedItem ? "opacity-60 cursor-not-allowed grayscale" : "cursor-pointer"
               }`}
               id={`service-nav-${item.id}`}
@@ -271,9 +276,14 @@ export default function MenuView({
               
               <div className="flex-1 space-y-1">
                 <h4 className={`font-extrabold text-sm sm:text-base transition-colors flex items-center gap-1.5 ${
-                  isStoreClosedItem ? "text-gray-600" : "text-gray-800 group-hover"
+                  isStoreClosedItem ? "text-gray-600" : "text-gray-800 group-hover:text-emerald-700"
                 }`}>
                   {item.title}
+                  {(item as any).isNatalCard && (
+                    <span className="bg-emerald-600 text-white text-[9px] uppercase px-2 py-0.5 rounded-full font-black ml-1.5 shadow-2xs animate-pulse">
+                      Natal 🎄
+                    </span>
+                  )}
                   {isStoreClosedItem && (
                     <span className="bg-rose-100 text-rose-700 text-[9px] uppercase px-1.5 py-0.5 rounded font-black ml-1">
                       Fechada

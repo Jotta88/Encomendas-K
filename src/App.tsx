@@ -953,9 +953,7 @@ export default function App(): React.JSX.Element {
       />
 
       {/* Main Container */}
-      <main className={`flex-grow w-full mx-auto px-4 sm:px-6 py-4 space-y-6 relative z-10 transition-all duration-300 ${
-        activeTab === "admin" ? "max-w-[1600px] lg:px-8" : "max-w-5xl"
-      }`}>
+      <main className="flex-grow w-full mx-auto px-4 sm:px-6 py-4 space-y-6 relative z-10 transition-all duration-300 max-w-7xl">
         
         {/* PWA INSTALL BANNER */}
         {deferredPrompt && (
@@ -1124,7 +1122,7 @@ export default function App(): React.JSX.Element {
           )}
 
           {activeTab === "chat" && loggedUserEmail && (
-            <div className="max-w-md mx-auto w-full pt-8 pb-12 px-4 fade-in">
+            <div className="max-w-4xl mx-auto w-full pt-4 pb-12 px-4 fade-in">
                <UserChatView userEmail={loggedUserEmail} supabase={supabaseService} />
             </div>
           )}

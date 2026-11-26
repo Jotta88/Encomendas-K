@@ -816,20 +816,21 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
           </div>
 
           {/* Festive Header Banner */}
-          <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-rose-700 via-red-700 to-emerald-800 text-white shadow-md border border-rose-300/30 relative overflow-hidden">
+          <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-emerald-800 via-rose-700 to-red-700 text-white shadow-lg border-2 border-amber-300/40 relative overflow-hidden">
+            <div className="absolute right-0 top-0 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 bg-white/15 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-1.5 bg-amber-300/20 border border-amber-300/40 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider text-amber-200">
                   <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Edição Especial de Natal</span>
+                  <span>Cardápio Especial de Natal 🎄</span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight">Pedidos de Natal Karolícias</h2>
+                <h2 className="text-xl sm:text-2xl font-black tracking-tight">Encomendas de Natal Karolícias</h2>
                 <p className="text-xs text-rose-100 max-w-xl leading-relaxed">
-                  Encomende nossas delícias natalinas artesanais: Bolo Guirlanda, Torta Kremosa Salgada, Tortas Temáticas de Natal, Rabanadas e Empadões.
+                  Magia e sabor artesanal para a sua ceia: Bolo Guirlanda, Torta Kremosa Salgada, Tortas Temáticas de Natal, Rabanadas e Empadões.
                 </p>
               </div>
-              <div className="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 self-start sm:self-center">
-                <Gift className="w-6 h-6 text-amber-200" />
+              <div className="w-14 h-14 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0 self-start sm:self-center shadow-md">
+                <TreePine className="w-7 h-7 text-amber-200" />
               </div>
             </div>
           </div>
