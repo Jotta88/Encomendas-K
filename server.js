@@ -83,8 +83,8 @@ app.post('/api/blocked-configs', (req, res) => {
 // Serve static files from Vite build output
 app.use(express.static(path.join(__dirname, 'dist')));
 
-// SPA Fallback: send index.html for non-API routes
-app.get('*', (req, res) => {
+// SPA Fallback: send index.html for non-API routes (compatible with Express 4 & 5)
+app.use((req, res) => {
   res.sendFile(path.join(__dirname, 'dist', 'index.html'));
 });
 
