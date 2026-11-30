@@ -214,6 +214,27 @@ export function printOrder(rawOrder: Order): void {
     return p.toLowerCase().includes("aprox") ? p : `Aprox. ${p.replace(".", ",")}`;
   };
 
+  const mapNatalBoxTamanho = (tam?: string): string => {
+    if (!isValidStr(tam)) return "Padrão";
+    const t = String(tam).trim().toUpperCase();
+    if (t === "M") return "Box M (Peso aprox. 1,200 kg)";
+    if (t === "G") return "Box G (Peso aprox. 2,050 kg)";
+    return String(tam);
+  };
+
+  const mapNatalBoxSabor = (sabor?: string): string => {
+    if (!isValidStr(sabor)) return "";
+    const map: Record<string, string> = {
+      ninho_morangos: "Ninho com morangos",
+      chocolate_morangos: "Chocolate com morangos",
+      maracuja_choc_branco: "Maracujá com chocolate branco",
+      delicia_abacaxi: "Delícia de abacaxi (não leva pedaços e bolo)",
+      sonho_valsa: "Sonho de Valsa",
+      ouro_branco: "Ouro Branco"
+    };
+    return map[sabor!] || String(sabor).replace(/_/g, " ");
+  };
+
   const mapTortaDoceRecheio = (rec?: string): string => {
     if (!isValidStr(rec)) return "";
     const map: Record<string, string> = {
@@ -449,12 +470,14 @@ export function printOrder(rawOrder: Order): void {
   }
 
   if (isTruthyFlag(order.hasTortaKremosa) || (order.hasTortaKremosa === undefined && isValidStr(order.tortaKremosaSabor))) {
+    const kremosaAdicionais = toArray(order.tortaKremosaAdicionais);
     itemsList.push({
       title: `Torta Kremosa Salgada (Natal)`,
       details: [
         `Sabor: ${order.tortaKremosaSabor === "camarao_cremoso" ? "Camarão Cremoso" : "Frango Cremoso"}`,
-        `Dimensões: 22cm de diâmetro x 3,5cm de altura (~8 pessoas)`
-      ]
+        `Dimensões: 22cm de diâmetro x 3,5cm de altura (~8 pessoas)`,
+        kremosaAdicionais.length > 0 ? `Adicionais: ${kremosaAdicionais.join(", ")}` : ""
+      ].filter(Boolean)
     });
   }
 
@@ -481,8 +504,23 @@ export function printOrder(rawOrder: Order): void {
       title: `Rabanada (Natal)`,
       details: [
         `Quantidade: ${qtd} porção(ões) (${qtd * 10} unidades)`,
-        `Valor: A confirmar / sob consulta`
+        total >= qtd * 80
+          ? `Valor da porção: R$ 80,00 (Subtotal: ${formatCurrency(qtd * 80)})`
+          : `Descrição: Porção com 10 unidades`
       ]
+    });
+  }
+
+  if (isTruthyFlag(order.hasNatalBox) || (order.hasNatalBox === undefined && (isValidStr(order.natalBoxTamanho) || isValidStr(order.natalBoxSabor)))) {
+    const tamLabel = mapNatalBoxTamanho(order.natalBoxTamanho);
+    const saborLabel = mapNatalBoxSabor(order.natalBoxSabor);
+    itemsList.push({
+      title: `Sobremesas Box (Natal)`,
+      details: [
+        `Tamanho: ${tamLabel}`,
+        saborLabel ? `Sabor: ${saborLabel}` : "",
+        `Valor: A confirmar (não informado no cardápio)`
+      ].filter(Boolean)
     });
   }
 

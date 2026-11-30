@@ -26,12 +26,14 @@ import {
   ArrowLeft,
   Send,
   Copy,
-  Lock
+  Lock,
+  CheckCircle2
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
 import { BlockedConfigs } from "../types";
 import { prepareFileForUpload, MAX_IMAGE_SIZE_BEFORE_COMPRESSION, MAX_PDF_SIZE_BEFORE_COMPRESSION, PreparedUpload } from "../utils/fileOptimization";
+import ProductImageThumbnail from "./ProductImageThumbnail";
 
 function generatePixPayload(chave: string, nomeRemetente: string, cidade: string, valor: string): string {
   const pad = (s: string) => s.length.toString().padStart(2, "0");
@@ -1257,16 +1259,24 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
                         })}
                       </div>
                     </div>
-                    {/* REFERENCE PHOTO SECTION - REDUCED SIZE IN MOBILE */}
-                    <div className="rounded-xl overflow-hidden border border-pink-100 p-1 bg-pink-50 group/zoom relative">
-                      <img 
-                        src="https://i.ibb.co/KpLbyJML/modelo-de-torta.png" 
-                        alt="Catálogo Geral Karolícias" 
-                        className="w-full h-auto object-cover rounded-lg group-hover/zoom:scale-110 transition-transform duration-500"
-                        referrerPolicy="no-referrer"
+                    {/* REFERENCE PHOTO SECTION - STANDARDIZED CLICKABLE THUMBNAIL */}
+                    <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-pink-50/50 border border-pink-100">
+                      <ProductImageThumbnail
+                        src="https://i.ibb.co/KpLbyJML/modelo-de-torta.png"
+                        alt="Catálogo Geral Karolícias"
+                        caption="Catálogo de Modelos de Confeite (1 a 6)"
+                        subcaption="Toque para ampliar e escolher o número do modelo desejado"
+                        fit="contain"
+                        aspectClass="aspect-[4/3]"
+                        sizeClass="w-[104px] sm:w-[124px] md:w-[136px]"
                       />
-                      <div className="absolute inset-0 bg-black/20 opacity-0 group-hover/zoom:opacity-100 transition-opacity flex items-center justify-center">
-                        <Sparkles className="w-8 h-8 text-white animate-pulse" />
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <span className="block text-[11px] font-black text-pink-800">
+                          Catálogo Geral (Modelos 1 a 6)
+                        </span>
+                        <p className="text-[10px] font-medium text-gray-500 leading-snug">
+                          Toque na miniatura ao lado para ampliar o catálogo de confeites e escolher o seu número.
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -1622,13 +1632,21 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
             )}
           </div>
 
-          <div className="mb-4 rounded-xl border border-pink-100 overflow-hidden">
-            <img 
-              src="https://i.ibb.co/4nnJP87M/b457b859-201f-444d-a6fc-44d19bb23e8d.jpg" 
-              alt="Empadão de Frango" 
-              className="w-full h-32 object-cover"
-              referrerPolicy="no-referrer"
+          <div className="mb-4 flex items-center gap-3.5 p-2.5 rounded-2xl bg-pink-50/40 border border-pink-100">
+            <ProductImageThumbnail
+              src="https://i.ibb.co/4nnJP87M/b457b859-201f-444d-a6fc-44d19bb23e8d.jpg"
+              alt="Empadão de Frango"
+              caption="Empadão Artesanal Karolícias"
+              subcaption="Formatos Retangular (4 pessoas) e Redondo Festas (10 pessoas)"
+              aspectClass="aspect-[4/3]"
+              sizeClass="w-[96px] sm:w-[116px] md:w-[128px]"
             />
+            <div className="flex-1 min-w-0 space-y-1">
+              <span className="block text-xs font-black text-gray-800">Empadão Artesanal</span>
+              <p className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                Massa amanteigada artesanal com recheio cremoso. Toque na miniatura para ampliar.
+              </p>
+            </div>
           </div>
 
           <div className="space-y-4 text-xs font-bold text-gray-700">
@@ -1751,13 +1769,22 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
             )}
           </div>
 
-          <div className="mb-4 rounded-xl border border-pink-100 overflow-hidden">
-            <img 
-              src="https://i.ibb.co/zhNTfyf2/sobremesa-no-box-tamanhos.jpg" 
-              alt="Tamanhos Sobremesa no Box" 
-              className="w-full h-32 object-cover"
-              referrerPolicy="no-referrer"
+          <div className="mb-4 flex items-center gap-3.5 p-2.5 rounded-2xl bg-pink-50/40 border border-pink-100">
+            <ProductImageThumbnail
+              src="https://i.ibb.co/zhNTfyf2/sobremesa-no-box-tamanhos.jpg"
+              alt="Tamanhos Sobremesa no Box"
+              caption="Tamanhos Sobremesa no Box"
+              subcaption="Pequeno (950ml), Médio (1,45L) e Grande (2,2L)"
+              fit="contain"
+              aspectClass="aspect-[4/3]"
+              sizeClass="w-[104px] sm:w-[124px] md:w-[136px]"
             />
+            <div className="flex-1 min-w-0 space-y-1">
+              <span className="block text-xs font-black text-gray-800">Guia Visual de Tamanhos</span>
+              <p className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                Toque na imagem para ampliar e comparar os tamanhos Pequeno, Médio e Grande no Box.
+              </p>
+            </div>
           </div>
 
           <div className="space-y-4 text-xs font-bold text-gray-700">
@@ -1853,13 +1880,21 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
             )}
           </div>
 
-          <div className="mb-4 rounded-xl border border-pink-100 overflow-hidden">
-            <img 
-              src="https://i.ibb.co/Fbk51C34/mini-salgados.jpg" 
-              alt="Mini Salgados Fritos" 
-              className="w-full h-32 object-cover"
-              referrerPolicy="no-referrer"
+          <div className="mb-4 flex items-center gap-3.5 p-2.5 rounded-2xl bg-pink-50/40 border border-pink-100">
+            <ProductImageThumbnail
+              src="https://i.ibb.co/Fbk51C34/mini-salgados.jpg"
+              alt="Mini Salgados Fritos"
+              caption="Mini Salgados Fritos (18g cada)"
+              subcaption="Porções de 50 ou 100 unidades • Coxinha, Risole, Quibe e Bolinha de Queijo"
+              aspectClass="aspect-[4/3]"
+              sizeClass="w-[96px] sm:w-[116px] md:w-[128px]"
             />
+            <div className="flex-1 min-w-0 space-y-1">
+              <span className="block text-xs font-black text-gray-800">Mini Salgados Fritos • 18g</span>
+              <p className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                Salgadinhos crocantes preparados na hora para sua comemoração. Toque na foto para ampliar.
+              </p>
+            </div>
           </div>
 
           <div className="space-y-4 text-xs font-bold text-gray-700">
@@ -1994,61 +2029,84 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
             )}
           </div>
 
-          <div className="mb-4 rounded-xl border border-pink-100 overflow-hidden bg-pink-50/30 p-1.5">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-lg overflow-hidden border border-pink-100 bg-white">
-                <img 
-                  src="https://i.ibb.co/VpNQTbkW/mini-bolo-1.jpg" 
-                  alt="Mini Bolo Opção 1" 
-                  className="w-full h-44 sm:h-36 object-cover"
-                  referrerPolicy="no-referrer"
-                />
-                <span className="block text-center text-[10px] font-bold text-gray-700 py-1 bg-white border-t border-pink-50">Opção 1</span>
-              </div>
-              <div className="rounded-lg overflow-hidden border border-pink-100 bg-white">
-                <img 
-                  src="https://i.ibb.co/JN0chFY/mini-bolo-2.jpg" 
-                  alt="Mini Bolo Opção 2" 
-                  className="w-full h-44 sm:h-36 object-cover"
-                  referrerPolicy="no-referrer"
-                />
-                <span className="block text-center text-[10px] font-bold text-gray-700 py-1 bg-white border-t border-pink-50">Opção 2</span>
-              </div>
-            </div>
-          </div>
-          
           <div className="space-y-4 text-xs font-bold text-gray-700">
             <div>
               <p className="text-[10px] text-gray-500 mb-2 leading-relaxed">
                 Nossos Mini Bolos possuem tamanho único de aprox. 450g. Perfeitos para presentear seu pai! Valor: <strong>R$ 60,00</strong>.
               </p>
-              <label className="block mb-1.5">Deseja encomendar um Mini Bolo?</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label className="block mb-2">Deseja encomendar um Mini Bolo?</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
-                  { id: "1", label: "Mini Bolo Opção 1", sub: "R$ 60,00" },
-                  { id: "2", label: "Mini Bolo Opção 2", sub: "R$ 60,00" }
+                  {
+                    id: "1",
+                    label: "Mini Bolo Opção 1",
+                    sub: "R$ 60,00",
+                    img: "https://i.ibb.co/VpNQTbkW/mini-bolo-1.jpg"
+                  },
+                  {
+                    id: "2",
+                    label: "Mini Bolo Opção 2",
+                    sub: "R$ 60,00",
+                    img: "https://i.ibb.co/JN0chFY/mini-bolo-2.jpg"
+                  }
                 ].map((b) => {
                   const isBlocked = blockedConfigs.miniBoloTipos?.includes(b.id);
+                  const isSelected = miniBoloTipo === b.id;
+                  const selectMiniBolo = () => {
+                    if (isBlocked) return;
+                    setMiniBoloTipo(b.id);
+                    if (!miniBoloMassa) setMiniBoloMassa("branca");
+                  };
                   return (
-                    <button
+                    <div
                       key={b.id}
-                      type="button"
-                      disabled={isBlocked}
-                      onClick={() => {
-                        setMiniBoloTipo(b.id);
-                        if (!miniBoloMassa) setMiniBoloMassa("branca");
+                      role="button"
+                      tabIndex={isBlocked ? -1 : 0}
+                      aria-disabled={isBlocked}
+                      aria-pressed={isSelected}
+                      onClick={selectMiniBolo}
+                      onKeyDown={(e) => {
+                        if (isBlocked) return;
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          selectMiniBolo();
+                        }
                       }}
-                      className={`p-2 border rounded-xl text-left cursor-pointer transition-all duration-150 ${
-                        miniBoloTipo === b.id 
-                          ? "bg-pink-50 border-pink-500 text-pink-700 shadow-3xs" 
+                      className={`p-2.5 border rounded-2xl text-left transition-all duration-150 flex items-center gap-3 relative ${
+                        isSelected
+                          ? "bg-pink-50 border-pink-500 ring-2 ring-pink-200 text-pink-700 shadow-3xs cursor-pointer"
                           : isBlocked
                           ? "bg-pink-100 border-pink-100 text-pink-800/50 opacity-70 cursor-not-allowed"
-                          : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/10"
+                          : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/15 cursor-pointer"
                       }`}
                     >
-                      <div className="font-bold">{b.label} {isBlocked ? " (Off)" : ""}</div>
-                      <div className="text-[10px] opacity-70 leading-tight mt-0.5">{b.sub}</div>
-                    </button>
+                      <ProductImageThumbnail
+                        src={b.img}
+                        alt={b.label}
+                        caption={b.label}
+                        subcaption="Tamanho único aprox. 450g • R$ 60,00"
+                        aspectClass="aspect-square"
+                        sizeClass="w-[88px] sm:w-[104px] md:w-[112px]"
+                      />
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="flex items-start justify-between gap-1.5">
+                          <span className={`font-black text-xs leading-tight ${isSelected ? "text-pink-700" : "text-gray-900"}`}>
+                            {b.label}
+                          </span>
+                          {isBlocked ? (
+                            <span className="shrink-0 bg-rose-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full">
+                              Off
+                            </span>
+                          ) : isSelected ? (
+                            <span className="shrink-0 bg-pink-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                              <CheckCircle2 className="w-2.5 h-2.5" /> Ok
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="text-[11px] font-black text-pink-600 leading-tight">{b.sub}</div>
+                        <div className="text-[10px] text-gray-500 font-medium">Aprox. 450g</div>
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -2156,20 +2214,25 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
             )}
           </div>
 
-          <div className="mb-4 rounded-xl border border-pink-100 overflow-hidden">
-            <img 
-              src="https://i.ibb.co/cKW8z3hj/torta-salgada.jpg" 
-              alt="Torta Salgada" 
-              className="w-full h-56 sm:h-40 object-cover"
-              referrerPolicy="no-referrer"
+          <div className="mb-4 flex items-center gap-3.5 p-2.5 rounded-2xl bg-pink-50/40 border border-pink-100">
+            <ProductImageThumbnail
+              src="https://i.ibb.co/cKW8z3hj/torta-salgada.jpg"
+              alt="Torta Salgada"
+              caption="Torta Salgada"
+              subcaption="Pão de forma intercalado com recheio, cenoura, batata palha e requeijão • Serve ~8 pessoas"
+              aspectClass="aspect-[4/3]"
+              sizeClass="w-[96px] sm:w-[116px] md:w-[128px]"
             />
+            <div className="flex-1 min-w-0 space-y-1">
+              <span className="block text-xs font-black text-gray-800">Torta Salgada Especial</span>
+              <p className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                Deliciosa torta de pão de forma intercalada com recheio, cenoura e batata palha, finalizada com requeijão.
+              </p>
+            </div>
           </div>
 
           <div className="space-y-4 text-xs font-bold text-gray-700">
             <div>
-              <p className="text-[10px] text-gray-500 mb-3 leading-relaxed">
-                Deliciosa torta de pão de forma intercalada com recheio, cenoura e batata palha, finalizada com requeijão.
-              </p>
               <label className="block mb-1.5">Selecione o sabor da sua Torta Salgada:</label>
               <div className="grid grid-cols-1 gap-2.5">
                 {[

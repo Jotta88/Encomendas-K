@@ -13,9 +13,9 @@ export function isValidOrder(o: any): boolean {
 
   const hasProducts = !!(
     o.hasTorta || o.hasEmpadao || o.hasBox || o.hasMiniSalgados || o.hasMiniBolo || o.hasTortaSalgada || o.hasTortaDoce ||
-    o.isNatalOrder || o.hasBoloGuirlanda || o.hasTortaKremosa || o.hasTortaNatal || o.hasRabanada ||
+    o.isNatalOrder || o.hasBoloGuirlanda || o.hasTortaKremosa || o.hasTortaNatal || o.hasRabanada || o.hasNatalBox ||
     o.tortaTamanho || o.tortaDoceTamanho || o.empadaoForma || o.empadaoTipo || o.boxTamanho || o.boxTam ||
-    o.miniSalgadoQtd || o.miniBoloTipo || o.tortaSalgadaSabor || o.tortaNatalModelo || o.tortaKremosaSabor ||
+    o.miniSalgadoQtd || o.miniBoloTipo || o.tortaSalgadaSabor || o.tortaNatalModelo || o.tortaKremosaSabor || o.natalBoxTamanho ||
     (Array.isArray(o.items) && o.items.length > 0) ||
     (typeof o.items === "string" && o.items.length > 10)
   );
@@ -876,7 +876,8 @@ export class SupabaseService {
           itemsObj.hasTortaDoce !== undefined ||
           itemsObj.isNatalOrder !== undefined ||
           itemsObj.hasTortaNatal !== undefined ||
-          itemsObj.hasBoloGuirlanda !== undefined
+          itemsObj.hasBoloGuirlanda !== undefined ||
+          itemsObj.hasNatalBox !== undefined
         );
       return {
         ...(isFullOrderObj ? itemsObj : {}),

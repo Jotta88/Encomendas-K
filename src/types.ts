@@ -68,6 +68,7 @@ export interface Order {
   boloGuirlandaQtd?: number;
   hasTortaKremosa?: boolean;
   tortaKremosaSabor?: string;
+  tortaKremosaAdicionais?: string[];
   hasTortaNatal?: boolean;
   tortaNatalModelo?: string;
   tortaNatalPeso?: string;
@@ -76,6 +77,9 @@ export interface Order {
   tortaNatalRecheioEspecial?: string;
   hasRabanada?: boolean;
   rabanadaQtd?: number;
+  hasNatalBox?: boolean;
+  natalBoxTamanho?: string;
+  natalBoxSabor?: string;
   receipt_base64?: string;
   receipt_url?: string;
   comprovante?: string;
@@ -142,6 +146,7 @@ export interface BlockedConfigs {
   natalBlocked?: boolean;
   boloGuirlandaBlocked?: boolean;
   tortaKremosaSabores?: string[];
+  tortaKremosaAdicionais?: string[];
   tortaNatalModelos?: string[];
   tortaNatalPesos?: string[];
   tortaNatalMassas?: string[];
@@ -151,6 +156,8 @@ export interface BlockedConfigs {
   natalEmpadaoFormas?: string[];
   natalEmpadaoRecheios?: string[];
   natalEmpadaoAdicionais?: string[];
+  natalBoxTamanhos?: string[];
+  natalBoxSabores?: string[];
 }
 
 export interface SaksRequest {

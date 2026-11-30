@@ -81,6 +81,7 @@ export const sanitizeBlockedConfigs = (raw: any): BlockedConfigs => {
       natalBlocked: false,
       boloGuirlandaBlocked: false,
       tortaKremosaSabores: [],
+      tortaKremosaAdicionais: [],
       tortaNatalModelos: [],
       tortaNatalPesos: [],
       tortaNatalMassas: [],
@@ -89,7 +90,9 @@ export const sanitizeBlockedConfigs = (raw: any): BlockedConfigs => {
       rabanadaBlocked: false,
       natalEmpadaoFormas: [],
       natalEmpadaoRecheios: [],
-      natalEmpadaoAdicionais: []
+      natalEmpadaoAdicionais: [],
+      natalBoxTamanhos: [],
+      natalBoxSabores: []
     };
   }
   return {
@@ -117,6 +120,7 @@ export const sanitizeBlockedConfigs = (raw: any): BlockedConfigs => {
     natalBlocked: !!raw.natalBlocked,
     boloGuirlandaBlocked: !!raw.boloGuirlandaBlocked,
     tortaKremosaSabores: Array.isArray(raw.tortaKremosaSabores) ? raw.tortaKremosaSabores : [],
+    tortaKremosaAdicionais: Array.isArray(raw.tortaKremosaAdicionais) ? raw.tortaKremosaAdicionais : [],
     tortaNatalModelos: Array.isArray(raw.tortaNatalModelos) ? raw.tortaNatalModelos : [],
     tortaNatalPesos: Array.isArray(raw.tortaNatalPesos) ? raw.tortaNatalPesos : [],
     tortaNatalMassas: Array.isArray(raw.tortaNatalMassas) ? raw.tortaNatalMassas : [],
@@ -125,7 +129,9 @@ export const sanitizeBlockedConfigs = (raw: any): BlockedConfigs => {
     rabanadaBlocked: !!raw.rabanadaBlocked,
     natalEmpadaoFormas: Array.isArray(raw.natalEmpadaoFormas) ? raw.natalEmpadaoFormas : [],
     natalEmpadaoRecheios: Array.isArray(raw.natalEmpadaoRecheios) ? raw.natalEmpadaoRecheios : [],
-    natalEmpadaoAdicionais: Array.isArray(raw.natalEmpadaoAdicionais) ? raw.natalEmpadaoAdicionais : []
+    natalEmpadaoAdicionais: Array.isArray(raw.natalEmpadaoAdicionais) ? raw.natalEmpadaoAdicionais : [],
+    natalBoxTamanhos: Array.isArray(raw.natalBoxTamanhos) ? raw.natalBoxTamanhos : [],
+    natalBoxSabores: Array.isArray(raw.natalBoxSabores) ? raw.natalBoxSabores : []
   };
 };
 

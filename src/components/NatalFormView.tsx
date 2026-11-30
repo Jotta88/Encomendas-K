@@ -20,11 +20,13 @@ import {
   Send,
   Copy,
   Lock,
-  TreePine
+  TreePine,
+  CheckCircle2
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { BlockedConfigs } from "../types";
 import { prepareFileForUpload, MAX_IMAGE_SIZE_BEFORE_COMPRESSION, MAX_PDF_SIZE_BEFORE_COMPRESSION, PreparedUpload } from "../utils/fileOptimization";
+import ProductImageThumbnail from "./ProductImageThumbnail";
 
 function generatePixPayload(chave: string, nomeRemetente: string, cidade: string, valor: string): string {
   const pad = (s: string) => s.length.toString().padStart(2, "0");
@@ -83,7 +85,7 @@ const NATAL_TORTAS_MODELOS: NatalTortaModel[] = [
     id: "Modelo 1",
     nome: "Modelo 1 - Cobertura em Chantininho",
     subtitulo: "Topo Feliz Natal Incluso",
-    imagem: "/assets/natal/natal_img_4.jpg",
+    imagem: "/assets/natal/torta-modelo-1.jpg",
     opcoesPeso: [
       { id: "1.4kg", label: "Aprox. 1,4kg", price: 160 },
       { id: "2.2kg", label: "Aprox. 2,2kg", price: 240 },
@@ -94,7 +96,7 @@ const NATAL_TORTAS_MODELOS: NatalTortaModel[] = [
     id: "Modelo 2",
     nome: "Modelo 2 - Cobertura em Chantinho",
     subtitulo: "Decoração natalina com morangos e cerejas",
-    imagem: "/assets/natal/natal_img_5.jpg",
+    imagem: "/assets/natal/torta-modelo-2.jpg",
     opcoesPeso: [
       { id: "1.4kg", label: "Aprox. 1,4kg", price: 150 },
       { id: "2.2kg", label: "Aprox. 2,2kg", price: 240 },
@@ -105,7 +107,7 @@ const NATAL_TORTAS_MODELOS: NatalTortaModel[] = [
     id: "Modelo 3",
     nome: "Modelo 3 - Em Ganache de Chocolate",
     subtitulo: "Cobertura em ganache com brigadeiros e pérolas douradas",
-    imagem: "/assets/natal/natal_img_6.jpg",
+    imagem: "/assets/natal/torta-modelo-3.jpg",
     opcoesPeso: [
       { id: "1.6kg", label: "Aprox. 1,6kg", price: 200 },
       { id: "2.6kg", label: "Aprox. 2,6kg", price: 370 }
@@ -115,13 +117,33 @@ const NATAL_TORTAS_MODELOS: NatalTortaModel[] = [
     id: "Modelo 4",
     nome: "Modelo 4 - Cobertura em Merengue",
     subtitulo: "Merengue maçaricado com frutas frescas",
-    imagem: "/assets/natal/natal_img_7.jpg",
+    imagem: "/assets/natal/torta-modelo-4.jpg",
     opcoesPeso: [
       { id: "1.3kg", label: "Aprox. 1,3kg", price: 150 },
       { id: "1.8kg", label: "Aprox. 1,8kg", price: 220 }
     ]
   }
 ];
+
+const NATAL_BOX_TAMANHOS = [
+  { id: "M", label: "Box M", peso: "Peso aproximado: 1,200 kg" },
+  { id: "G", label: "Box G", peso: "Peso aproximado: 2,050 kg" }
+];
+
+const NATAL_BOX_SABORES = [
+  { id: "ninho_morangos", label: "Ninho com morangos", note: "" },
+  { id: "chocolate_morangos", label: "Chocolate com morangos", note: "" },
+  { id: "maracuja_choc_branco", label: "Maracujá com chocolate branco", note: "" },
+  { id: "delicia_abacaxi", label: "Delícia de abacaxi", note: "Não leva pedaços e bolo" },
+  { id: "sonho_valsa", label: "Sonho de Valsa", note: "" },
+  { id: "ouro_branco", label: "Ouro Branco", note: "" }
+];
+
+const EMPADAO_RECHEIO_LABELS: Record<string, string> = {
+  frango: "Frango",
+  camarao: "Camarão",
+  carne_sol: "Carne de sol"
+};
 
 export default function NatalFormView({ onBackToMenu, supabaseService, blockedConfigs }: NatalFormViewProps): React.JSX.Element {
   const getInitialDraft = () => {
@@ -145,6 +167,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
   // PRODUCT 2: TORTA KREMOSA SALGADA
   const [tortaKremosaSabor, setTortaKremosaSabor] = useState<string>(draft?.tortaKremosaSabor || "");
+  const [tortaKremosaAdicionais, setTortaKremosaAdicionais] = useState<string[]>(draft?.tortaKremosaAdicionais || []);
 
   // PRODUCT 3: TORTAS DE NATAL (MODELOS 1 A 4)
   const [tortaNatalModelo, setTortaNatalModelo] = useState<string>(draft?.tortaNatalModelo || "");
@@ -160,6 +183,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
   const [empadaoForma, setEmpadaoForma] = useState<string>(draft?.empadaoForma || "");
   const [empadaoRecheio, setEmpadaoRecheio] = useState<string>(draft?.empadaoRecheio || "");
   const [empadaoAdicionais, setEmpadaoAdicionais] = useState<string[]>(draft?.empadaoAdicionais || []);
+
+  // PRODUCT 6: SOBREMESAS BOX
+  const [natalBoxTamanho, setNatalBoxTamanho] = useState<string>(draft?.natalBoxTamanho || "");
+  const [natalBoxSabor, setNatalBoxSabor] = useState<string>(draft?.natalBoxSabor || "");
 
   // FILE UPLOAD AND METRICS
   const [comprovante, setComprovante] = useState<File | null>(null);
@@ -185,12 +212,14 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
   const [redVelvetDataMin, setRedVelvetDataMin] = useState("");
   const [ninhoFrutasDataMin, setNinhoFrutasDataMin] = useState("");
 
-  // PRICING TABLES FROM PDF
+  // PRICING TABLES FROM UPDATED CARDAPIO
   const PRECO_BOLO_GUIRLANDA = 180;
   const PRECOS_TORTA_KREMOSA: Record<string, number> = {
     frango_cremoso: 150,
     camarao_cremoso: 180
   };
+  const PRECO_TORTA_KREMOSA_ADICIONAL = 5;
+  const PRECO_RABANADA = 80;
   const PRECOS_EMPADAO = {
     retangular: { frango: 90, carne_sol: 120, camarao: 140 },
     redonda: { frango: 150, carne_sol: 180, camarao: 180 }
@@ -198,6 +227,19 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
   const ADICIONAIS_EMPADAO_VAL = {
     retangular: 5,
     redonda: 15
+  };
+
+  const isEmpadaoAdicionalBlocked = (ad: string): boolean => {
+    const aliases: Record<string, string[]> = {
+      Requeijão: ["Requeijão", "Requeijão Cremoso"],
+      Azeitona: ["Azeitona", "Azeitonas"],
+      "Cream Cheese": ["Cream Cheese"],
+      Passas: ["Passas"]
+    };
+    const checks = aliases[ad] || [ad];
+    return checks.some(
+      (name) => !!blockedConfigs?.natalEmpadaoAdicionais?.includes(name) || !!blockedConfigs?.empadaoAdicionais?.includes(name)
+    );
   };
 
   useEffect(() => {
@@ -235,6 +277,15 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     }
     if (tortaKremosaSabor && blockedConfigs.tortaKremosaSabores?.includes(tortaKremosaSabor)) {
       setTortaKremosaSabor("");
+      setTortaKremosaAdicionais([]);
+    }
+    if (tortaKremosaAdicionais.length > 0) {
+      const filteredKremosa = tortaKremosaAdicionais.filter(
+        ad => !blockedConfigs.tortaKremosaAdicionais?.includes(ad)
+      );
+      if (filteredKremosa.length !== tortaKremosaAdicionais.length) {
+        setTortaKremosaAdicionais(filteredKremosa);
+      }
     }
     if (tortaNatalModelo && blockedConfigs.tortaNatalModelos?.includes(tortaNatalModelo)) {
       setTortaNatalModelo("");
@@ -272,11 +323,18 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     }
     if (empadaoAdicionais.length > 0) {
       const filteredAds = empadaoAdicionais.filter(
-        ad => !blockedConfigs.natalEmpadaoAdicionais?.includes(ad) && !blockedConfigs.empadaoAdicionais?.includes(ad)
+        ad => !isEmpadaoAdicionalBlocked(ad)
       );
       if (filteredAds.length !== empadaoAdicionais.length) {
         setEmpadaoAdicionais(filteredAds);
       }
+    }
+    if (natalBoxTamanho && blockedConfigs.natalBoxTamanhos?.includes(natalBoxTamanho)) {
+      setNatalBoxTamanho("");
+      setNatalBoxSabor("");
+    }
+    if (natalBoxSabor && blockedConfigs.natalBoxSabores?.includes(natalBoxSabor)) {
+      setNatalBoxSabor("");
     }
   }, [blockedConfigs]);
 
@@ -290,7 +348,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       tortaKremosaSabor ||
       tortaNatalModelo ||
       rabanadaQtd > 0 ||
-      empadaoForma
+      empadaoForma ||
+      natalBoxTamanho
     );
 
     if (!hasAnyContent) {
@@ -307,6 +366,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       horarioRetirada,
       boloGuirlandaQtd,
       tortaKremosaSabor,
+      tortaKremosaAdicionais,
       tortaNatalModelo,
       tortaNatalPeso,
       tortaNatalMassa,
@@ -315,7 +375,9 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       rabanadaQtd,
       empadaoForma,
       empadaoRecheio,
-      empadaoAdicionais
+      empadaoAdicionais,
+      natalBoxTamanho,
+      natalBoxSabor
     };
     try {
       localStorage.setItem("karolicias_draft_natal_v1", JSON.stringify(draftData));
@@ -327,6 +389,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     horarioRetirada,
     boloGuirlandaQtd,
     tortaKremosaSabor,
+    tortaKremosaAdicionais,
     tortaNatalModelo,
     tortaNatalPeso,
     tortaNatalMassa,
@@ -335,7 +398,9 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     rabanadaQtd,
     empadaoForma,
     empadaoRecheio,
-    empadaoAdicionais
+    empadaoAdicionais,
+    natalBoxTamanho,
+    natalBoxSabor
   ]);
 
   const handleTelefoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -463,10 +528,19 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     }
   };
 
-  const handleEmpadaoAdicionaisToggle = (val: string, checked: boolean) => {
-    if (blockedConfigs?.natalEmpadaoAdicionais?.includes(val) || blockedConfigs?.empadaoAdicionais?.includes(val)) return;
+  const handleTortaKremosaAdicionaisToggle = (val: string, checked: boolean) => {
+    if (blockedConfigs?.tortaKremosaAdicionais?.includes(val)) return;
     if (checked) {
-      setEmpadaoAdicionais(prev => [...prev, val]);
+      setTortaKremosaAdicionais(prev => (prev.includes(val) ? prev : [...prev, val]));
+    } else {
+      setTortaKremosaAdicionais(prev => prev.filter(a => a !== val));
+    }
+  };
+
+  const handleEmpadaoAdicionaisToggle = (val: string, checked: boolean) => {
+    if (isEmpadaoAdicionalBlocked(val)) return;
+    if (checked) {
+      setEmpadaoAdicionais(prev => (prev.includes(val) ? prev : [...prev, val]));
     } else {
       setEmpadaoAdicionais(prev => prev.filter(a => a !== val));
     }
@@ -479,9 +553,14 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     return boloGuirlandaQtd > 0 ? boloGuirlandaQtd * PRECO_BOLO_GUIRLANDA : 0;
   };
 
+  const getTortaKremosaAdicionaisPrice = (): number => {
+    if (!tortaKremosaSabor || tortaKremosaAdicionais.length === 0) return 0;
+    return tortaKremosaAdicionais.length * PRECO_TORTA_KREMOSA_ADICIONAL;
+  };
+
   const getTortaKremosaPrice = (): number => {
     if (!tortaKremosaSabor) return 0;
-    return PRECOS_TORTA_KREMOSA[tortaKremosaSabor] || 0;
+    return (PRECOS_TORTA_KREMOSA[tortaKremosaSabor] || 0) + getTortaKremosaAdicionaisPrice();
   };
 
   const getTortaNatalPrice = (): number => {
@@ -490,14 +569,15 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     return pesoOpt ? pesoOpt.price : 0;
   };
 
+  const getRabanadaPrice = (): number => {
+    return rabanadaQtd > 0 ? rabanadaQtd * PRECO_RABANADA : 0;
+  };
+
   const getEmpadaoBasePrice = (): number => {
-    if (!empadaoForma) return 0;
+    if (!empadaoForma || !empadaoRecheio) return 0;
     const map = PRECOS_EMPADAO[empadaoForma as keyof typeof PRECOS_EMPADAO];
     if (!map) return 0;
-    if (empadaoRecheio && (map as any)[empadaoRecheio]) {
-      return (map as any)[empadaoRecheio];
-    }
-    return map.frango || 0;
+    return (map as any)[empadaoRecheio] || 0;
   };
 
   const getEmpadaoAdicionaisPrice = (): number => {
@@ -510,6 +590,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     getBoloGuirlandaPrice() +
     getTortaKremosaPrice() +
     getTortaNatalPrice() +
+    getRabanadaPrice() +
     getEmpadaoBasePrice() +
     getEmpadaoAdicionaisPrice();
 
@@ -596,8 +677,9 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     const hasTortaNatal = !!tortaNatalModelo;
     const hasRabanada = rabanadaQtd > 0;
     const hasEmpadaoOrdered = !!empadaoForma;
+    const hasNatalBoxOrdered = !!natalBoxTamanho;
 
-    if (!hasBoloGuirlanda && !hasTortaKremosa && !hasTortaNatal && !hasRabanada && !hasEmpadaoOrdered) {
+    if (!hasBoloGuirlanda && !hasTortaKremosa && !hasTortaNatal && !hasRabanada && !hasEmpadaoOrdered && !hasNatalBoxOrdered) {
       setGenericError("Por favor selecione pelo menos um item do Cardápio de Natal para realizar a encomenda.");
       return;
     }
@@ -612,9 +694,15 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       return;
     }
 
-    if (hasTortaKremosa && blockedConfigs?.tortaKremosaSabores?.includes(tortaKremosaSabor)) {
-      setGenericError("O sabor selecionado de Torta Kremosa Salgada está bloqueado/esgotado.");
-      return;
+    if (hasTortaKremosa) {
+      if (blockedConfigs?.tortaKremosaSabores?.includes(tortaKremosaSabor)) {
+        setGenericError("O sabor selecionado de Torta Kremosa Salgada está bloqueado/esgotado.");
+        return;
+      }
+      if (tortaKremosaAdicionais.some(ad => blockedConfigs?.tortaKremosaAdicionais?.includes(ad))) {
+        setGenericError("Um dos adicionais selecionados na Torta Kremosa Salgada está bloqueado.");
+        return;
+      }
     }
 
     if (hasTortaNatal) {
@@ -664,25 +752,40 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
     if (hasEmpadaoOrdered) {
       if (blockedConfigs?.natalEmpadaoFormas?.includes(empadaoForma) || blockedConfigs?.empadaoFormas?.includes(empadaoForma)) {
-        setGenericError("O formato de Empadão selecionado está bloqueado/esgotado.");
+        setGenericError("A categoria de Empadão selecionada está bloqueada/esgotada.");
         return;
       }
       if (!empadaoRecheio) {
-        setGenericError("Por favor, selecione o sabor do recheio do seu Empadão (Frango Supremo, Carne de Sol ou Camarão Fresco).");
+        setGenericError("Por favor, selecione o sabor do recheio do seu Empadão (Frango, Camarão ou Carne de sol).");
         return;
       }
       if (blockedConfigs?.natalEmpadaoRecheios?.includes(empadaoRecheio) || blockedConfigs?.empadaoRecheios?.includes(empadaoRecheio)) {
         setGenericError("O sabor de Empadão selecionado está bloqueado/esgotado.");
         return;
       }
-      if (empadaoAdicionais.some(ad => blockedConfigs?.natalEmpadaoAdicionais?.includes(ad) || blockedConfigs?.empadaoAdicionais?.includes(ad))) {
+      if (empadaoAdicionais.some(ad => isEmpadaoAdicionalBlocked(ad))) {
         setGenericError("Um dos adicionais do Empadão selecionado está bloqueado.");
         return;
       }
     }
 
+    if (hasNatalBoxOrdered) {
+      if (blockedConfigs?.natalBoxTamanhos?.includes(natalBoxTamanho)) {
+        setGenericError("O tamanho selecionado de Sobremesas Box está bloqueado/esgotado.");
+        return;
+      }
+      if (!natalBoxSabor) {
+        setGenericError("Por favor, selecione o sabor da sua Sobremesa Box na seção Sobremesas Box.");
+        return;
+      }
+      if (blockedConfigs?.natalBoxSabores?.includes(natalBoxSabor)) {
+        setGenericError("O sabor selecionado de Sobremesas Box está bloqueado/esgotado.");
+        return;
+      }
+    }
+
     if (totalGeral <= 0) {
-      setGenericError("O valor da Rabanada ainda está sob consulta. Para fechar o pedido pelo portal com pagamento de 50%, adicione outro item com valor definido ou consulte nossa equipe no suporte.");
+      setGenericError("As Sobremesas Box não possuem preço definido no cardápio. Para não finalizar com valor inventado ou cálculo indevido, adicione um produto com valor cadastrado ou consulte nossa equipe no suporte.");
       return;
     }
 
@@ -729,14 +832,23 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     if (
       (boloGuirlandaQtd > 0 && blockedConfigs?.boloGuirlandaBlocked) ||
       (tortaKremosaSabor && blockedConfigs?.tortaKremosaSabores?.includes(tortaKremosaSabor)) ||
+      (tortaKremosaAdicionais.some(ad => blockedConfigs?.tortaKremosaAdicionais?.includes(ad))) ||
       (tortaNatalModelo && blockedConfigs?.tortaNatalModelos?.includes(tortaNatalModelo)) ||
       (tortaNatalPeso && blockedConfigs?.tortaNatalPesos?.includes(tortaNatalPeso)) ||
       (rabanadaQtd > 0 && blockedConfigs?.rabanadaBlocked) ||
       (empadaoForma && (blockedConfigs?.natalEmpadaoFormas?.includes(empadaoForma) || blockedConfigs?.empadaoFormas?.includes(empadaoForma))) ||
-      (empadaoRecheio && (blockedConfigs?.natalEmpadaoRecheios?.includes(empadaoRecheio) || blockedConfigs?.empadaoRecheios?.includes(empadaoRecheio)))
+      (empadaoRecheio && (blockedConfigs?.natalEmpadaoRecheios?.includes(empadaoRecheio) || blockedConfigs?.empadaoRecheios?.includes(empadaoRecheio))) ||
+      (empadaoAdicionais.some(ad => isEmpadaoAdicionalBlocked(ad))) ||
+      (natalBoxTamanho && blockedConfigs?.natalBoxTamanhos?.includes(natalBoxTamanho)) ||
+      (natalBoxSabor && blockedConfigs?.natalBoxSabores?.includes(natalBoxSabor))
     ) {
       setShowConfirmModal(false);
       setGenericError("Um dos itens selecionados no seu pedido acabou de ser bloqueado pela administração.");
+      return;
+    }
+    if (totalGeral <= 0) {
+      setShowConfirmModal(false);
+      setGenericError("Não é possível finalizar o pedido sem valor total definido.");
       return;
     }
 
@@ -788,6 +900,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
         hasTortaKremosa: !!tortaKremosaSabor,
         tortaKremosaSabor: tortaKremosaSabor || null,
+        tortaKremosaAdicionais: tortaKremosaSabor ? tortaKremosaAdicionais : [],
 
         hasTortaNatal: !!tortaNatalModelo && !!tortaNatalPeso,
         tortaNatalModelo: tortaNatalModelo || null,
@@ -803,6 +916,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
         empadaoForma: empadaoForma || null,
         empadaoRecheio: empadaoRecheio || null,
         empadaoAdicionais: empadaoAdicionais || [],
+
+        hasNatalBox: !!natalBoxTamanho && !!natalBoxSabor,
+        natalBoxTamanho: natalBoxTamanho || null,
+        natalBoxSabor: natalBoxSabor || null,
 
         receipt_url: receipt_url || comprovanteBase64,
         receipt_base64: receipt_url || comprovanteBase64,
@@ -845,6 +962,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     setHorarioRetirada("");
     setBoloGuirlandaQtd(0);
     setTortaKremosaSabor("");
+    setTortaKremosaAdicionais([]);
     setTortaNatalModelo("");
     setTortaNatalPeso("");
     setTortaNatalMassa("");
@@ -854,6 +972,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     setEmpadaoForma("");
     setEmpadaoRecheio("");
     setEmpadaoAdicionais([]);
+    setNatalBoxTamanho("");
+    setNatalBoxSabor("");
     setComprovante(null);
     setOptimizationResult(null);
     setPixCopied(false);
@@ -872,6 +992,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     }, 400);
   };
 
+  const clearTortaKremosa = () => {
+    setTortaKremosaSabor("");
+    setTortaKremosaAdicionais([]);
+  };
+
   const clearTortaNatal = () => {
     setTortaNatalModelo("");
     setTortaNatalPeso("");
@@ -884,6 +1009,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     setEmpadaoForma("");
     setEmpadaoRecheio("");
     setEmpadaoAdicionais([]);
+  };
+
+  const clearNatalBox = () => {
+    setNatalBoxTamanho("");
+    setNatalBoxSabor("");
   };
 
   const { isClosed: isStoreEffectivelyClosed, reason: storeClosedReason } = isStoreCurrentlyClosed(blockedConfigs);
@@ -960,7 +1090,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 </div>
                 <h2 className="text-xl sm:text-2xl font-black tracking-tight">Encomendas de Natal Karolícias</h2>
                 <p className="text-xs text-rose-100 max-w-xl leading-relaxed">
-                  Magia e sabor artesanal para a sua ceia: Bolo Guirlanda, Torta Kremosa Salgada, Tortas Temáticas de Natal, Rabanadas e Empadões.
+                  Magia e sabor artesanal para a sua ceia: Bolo Guirlanda, Torta Kremosa Salgada, Tortas Temáticas de Natal, Rabanadas, Empadões e Sobremesas Box.
                 </p>
               </div>
               <div className="w-14 h-14 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0 self-start sm:self-center shadow-md">
@@ -1111,71 +1241,70 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                <div className="sm:col-span-5 rounded-2xl overflow-hidden border border-pink-100 bg-pink-50">
-                  <img
-                    src="/assets/natal/natal_img_1.jpg"
+              <div className="space-y-4 text-xs">
+                <div className="flex items-start gap-3.5 sm:gap-5">
+                  <ProductImageThumbnail
+                    src="/assets/natal/bolo-guirlanda.jpg"
                     alt="Bolo Guirlanda"
-                    className="w-full h-56 sm:h-48 object-cover"
-                    referrerPolicy="no-referrer"
+                    caption="Novidade: Bolo Guirlanda"
+                    subcaption="Bolo Matilda com briganache de chocolate, morangos e brigadeiros • ~1,1kg • Serve ~6 pessoas • R$ 180,00"
+                    aspectClass="aspect-[2/3]"
+                    sizeClass="w-[96px] sm:w-[118px] md:w-[128px]"
                   />
-                </div>
-                <div className="sm:col-span-7 space-y-3 text-xs">
-                  <div>
-                    <span className="inline-block bg-rose-100 text-rose-700 text-[10px] font-black uppercase px-2 py-0.5 rounded-md mb-1">
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <span className="inline-block bg-rose-100 text-rose-700 text-[10px] font-black uppercase px-2 py-0.5 rounded-md">
                       Novidade Natal
                     </span>
-                    <h4 className="font-black text-base text-gray-900">Bolo Guirlanda</h4>
-                    <p className="text-gray-600 font-medium leading-relaxed mt-1">
-                      Delicioso Bolo Matilda com decoração em briganache de chocolate, morangos e brigadeiros.
+                    <h4 className="font-black text-base text-gray-900 leading-snug">Bolo Guirlanda</h4>
+                    <p className="text-gray-600 font-medium leading-relaxed">
+                      Delicioso bolo Matilda com decoração em briganache de chocolate, morangos e brigadeiros.
                     </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 text-[11px] font-bold text-gray-700">
-                    <span className="bg-pink-50 border border-pink-100 px-2.5 py-1 rounded-lg">Peso médio: Aprox. 1,1kg</span>
-                    <span className="bg-pink-50 border border-pink-100 px-2.5 py-1 rounded-lg">Serve em média 6 pessoas</span>
-                  </div>
-
-                  <div className="pt-1 flex items-center justify-between gap-3 flex-wrap">
-                    <div>
-                      <span className="text-[10px] text-gray-500 font-bold uppercase block">Valor unitário</span>
-                      <span className="text-lg font-black text-pink-600">R$ 180,00</span>
+                    <div className="flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-bold text-gray-700 pt-0.5">
+                      <span className="bg-pink-50 border border-pink-100 px-2.5 py-1 rounded-lg">Peso médio: Aprox. 1,1kg</span>
+                      <span className="bg-pink-50 border border-pink-100 px-2.5 py-1 rounded-lg">Serve em média 6 pessoas</span>
                     </div>
+                  </div>
+                </div>
 
-                    {blockedConfigs?.boloGuirlandaBlocked ? (
-                      <div className="px-4 py-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-not-allowed">
-                        <Lock className="w-4 h-4 text-rose-600" />
-                        <span>Indisponível / Bloqueado</span>
-                      </div>
-                    ) : boloGuirlandaQtd === 0 ? (
+                <div className="pt-3 border-t border-pink-100 flex items-center justify-between gap-3 flex-wrap">
+                  <div>
+                    <span className="text-[10px] text-gray-500 font-bold uppercase block">Valor unitário</span>
+                    <span className="text-lg font-black text-pink-600">R$ 180,00</span>
+                  </div>
+
+                  {blockedConfigs?.boloGuirlandaBlocked ? (
+                    <div className="px-4 py-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-not-allowed">
+                      <Lock className="w-4 h-4 text-rose-600" />
+                      <span>Indisponível / Bloqueado</span>
+                    </div>
+                  ) : boloGuirlandaQtd === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setBoloGuirlandaQtd(1)}
+                      className="px-4 py-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer flex items-center gap-1.5"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Selecionar Bolo Guirlanda</span>
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2 bg-pink-50 border border-pink-300 rounded-xl p-1">
                       <button
                         type="button"
-                        onClick={() => setBoloGuirlandaQtd(1)}
-                        className="px-4 py-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer flex items-center gap-1.5"
+                        onClick={() => setBoloGuirlandaQtd(Math.max(0, boloGuirlandaQtd - 1))}
+                        className="w-8 h-8 rounded-lg bg-white border border-pink-200 flex items-center justify-center text-pink-700 hover:bg-pink-100 cursor-pointer"
                       >
-                        <Plus className="w-4 h-4" />
-                        <span>Selecionar Bolo Guirlanda</span>
+                        <Minus className="w-3.5 h-3.5" />
                       </button>
-                    ) : (
-                      <div className="flex items-center gap-2 bg-pink-50 border border-pink-300 rounded-xl p-1">
-                        <button
-                          type="button"
-                          onClick={() => setBoloGuirlandaQtd(Math.max(0, boloGuirlandaQtd - 1))}
-                          className="w-8 h-8 rounded-lg bg-white border border-pink-200 flex items-center justify-center text-pink-700 hover:bg-pink-100 cursor-pointer"
-                        >
-                          <Minus className="w-3.5 h-3.5" />
-                        </button>
-                        <span className="px-3 font-black text-pink-800 text-sm">{boloGuirlandaQtd} un</span>
-                        <button
-                          type="button"
-                          onClick={() => setBoloGuirlandaQtd(boloGuirlandaQtd + 1)}
-                          className="w-8 h-8 rounded-lg bg-pink-600 text-white flex items-center justify-center hover:bg-pink-700 cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                      <span className="px-3 font-black text-pink-800 text-sm">{boloGuirlandaQtd} un</span>
+                      <button
+                        type="button"
+                        onClick={() => setBoloGuirlandaQtd(boloGuirlandaQtd + 1)}
+                        className="w-8 h-8 rounded-lg bg-pink-600 text-white flex items-center justify-center hover:bg-pink-700 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1190,7 +1319,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 {tortaKremosaSabor && (
                   <button
                     type="button"
-                    onClick={() => setTortaKremosaSabor("")}
+                    onClick={clearTortaKremosa}
                     className="text-[10px] font-bold text-rose-500 bg-rose-50 border border-rose-100 hover:bg-rose-100 px-2 py-1 rounded-lg transition flex items-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -1201,7 +1330,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
               <div className="space-y-4 text-xs font-bold text-gray-700">
                 <p className="text-[11px] text-gray-600 font-semibold leading-relaxed">
-                  22 cm de diâmetro, 3,5cm de altura • Serve em média 8 pessoas. Escolha o sabor abaixo:
+                  22 cm de diâmetro, 3,5 cm de altura • Serve em média 8 pessoas. Escolha o sabor abaixo:
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1210,24 +1339,44 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       id: "frango_cremoso",
                       label: "Frango Cremoso",
                       price: 150,
-                      img: "/assets/natal/natal_img_2.jpg"
+                      img: "/assets/natal/torta-kremosa-salgada.jpg"
                     },
                     {
                       id: "camarao_cremoso",
                       label: "Camarão Cremoso",
                       price: 180,
-                      img: "/assets/natal/natal_img_3.jpg"
+                      img: "/assets/natal/torta-kremosa-camarao.jpg"
                     }
                   ].map((item) => {
                     const isSelected = tortaKremosaSabor === item.id;
                     const isBlocked = !!blockedConfigs?.tortaKremosaSabores?.includes(item.id);
                     return (
-                      <button
+                      <div
                         key={item.id}
-                        type="button"
-                        disabled={isBlocked}
-                        onClick={() => !isBlocked && setTortaKremosaSabor(isSelected ? "" : item.id)}
-                        className={`border rounded-2xl overflow-hidden text-left transition-all duration-150 flex flex-col relative ${
+                        role="button"
+                        tabIndex={isBlocked ? -1 : 0}
+                        aria-disabled={isBlocked}
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          if (isBlocked) return;
+                          if (isSelected) {
+                            clearTortaKremosa();
+                          } else {
+                            setTortaKremosaSabor(item.id);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (isBlocked) return;
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            if (isSelected) {
+                              clearTortaKremosa();
+                            } else {
+                              setTortaKremosaSabor(item.id);
+                            }
+                          }
+                        }}
+                        className={`border rounded-2xl p-3 text-left transition-all duration-150 flex items-center gap-3.5 relative ${
                           isBlocked
                             ? "bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed grayscale"
                             : isSelected
@@ -1235,34 +1384,77 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             : "bg-white border-pink-200 hover:bg-pink-50/20 cursor-pointer"
                         }`}
                       >
-                        {isBlocked && (
-                          <span className="absolute top-2.5 right-2.5 bg-rose-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full flex items-center gap-1 shadow">
-                            <Lock className="w-3 h-3" /> Indisponível
-                          </span>
-                        )}
-                        <img
+                        <ProductImageThumbnail
                           src={item.img}
                           alt={`Torta Kremosa ${item.label}`}
-                          className="w-full h-44 object-cover"
-                          referrerPolicy="no-referrer"
+                          caption={`Torta Kremosa Salgada • ${item.label}`}
+                          subcaption={`22cm x 3,5cm • ~8 pessoas • R$ ${item.price},00`}
+                          aspectClass="aspect-[3/4]"
+                          sizeClass="w-[88px] sm:w-[104px] md:w-[114px]"
                         />
-                        <div className="p-3.5 flex items-center justify-between gap-2">
-                          <div>
-                            <span className={`block font-black text-sm ${isSelected ? "text-pink-700" : "text-gray-900"}`}>
-                              {item.label} {isBlocked ? "(Bloqueado)" : ""}
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <span className={`block font-black text-sm leading-tight ${isSelected ? "text-pink-700" : "text-gray-900"}`}>
+                              {item.label}
                             </span>
-                            <span className="text-[10px] text-gray-500 font-semibold block mt-0.5">
-                              22cm x 3,5cm • ~8 pessoas
+                            {isBlocked ? (
+                              <span className="shrink-0 bg-rose-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <Lock className="w-2.5 h-2.5" /> Off
+                              </span>
+                            ) : isSelected ? (
+                              <span className="shrink-0 bg-pink-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <CheckCircle2 className="w-2.5 h-2.5" /> Selecionado
+                              </span>
+                            ) : null}
+                          </div>
+                          <span className="text-[10px] text-gray-500 font-semibold block">
+                            22cm x 3,5cm • ~8 pessoas
+                          </span>
+                          <div className="pt-0.5">
+                            <span className="inline-block text-sm font-black text-pink-600">
+                              R$ {item.price},00
                             </span>
                           </div>
-                          <span className="text-sm font-black text-pink-600 shrink-0">
-                            R$ {item.price},00
-                          </span>
                         </div>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
+
+                {tortaKremosaSabor && (
+                  <div className="space-y-2 pt-2 border-t border-pink-100">
+                    <label className="block">Adicionais Opcionais (+R$ 5,00 cada):</label>
+                    <div className="grid grid-cols-2 gap-2 text-[11px]">
+                      {["Azeitona", "Passas"].map((ad) => {
+                        const isChecked = tortaKremosaAdicionais.includes(ad);
+                        const isBlocked = !!blockedConfigs?.tortaKremosaAdicionais?.includes(ad);
+                        return (
+                          <label
+                            key={ad}
+                            className={`p-2.5 border rounded-xl flex items-center justify-between transition-all duration-150 ${
+                              isChecked
+                                ? "bg-amber-50/50 border-amber-400 text-neutral-800 font-black cursor-pointer"
+                                : isBlocked
+                                ? "bg-gray-100 border-pink-100 text-gray-400 cursor-not-allowed opacity-70"
+                                : "bg-white border-pink-200 text-gray-700 hover:bg-pink-50/20 cursor-pointer"
+                            }`}
+                          >
+                            <span className="truncate pr-1">
+                              {ad} (+R$ 5,00) {isBlocked ? "(Off)" : ""}
+                            </span>
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              disabled={isBlocked}
+                              onChange={(e) => handleTortaKremosaAdicionaisToggle(ad, e.target.checked)}
+                              className="accent-amber-500"
+                            />
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1294,10 +1486,12 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       const isModelBlocked = !!blockedConfigs?.tortaNatalModelos?.includes(modelo.id);
                       const firstAvailablePeso = modelo.opcoesPeso.find(p => !blockedConfigs?.tortaNatalPesos?.includes(p.id))?.id || "";
                       return (
-                        <button
+                        <div
                           key={modelo.id}
-                          type="button"
-                          disabled={isModelBlocked}
+                          role="button"
+                          tabIndex={isModelBlocked ? -1 : 0}
+                          aria-disabled={isModelBlocked}
+                          aria-pressed={isSelected}
                           onClick={() => {
                             if (isModelBlocked) return;
                             if (isSelected) {
@@ -1307,7 +1501,19 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                               setTortaNatalPeso(firstAvailablePeso);
                             }
                           }}
-                          className={`border rounded-2xl overflow-hidden text-left transition-all duration-150 flex flex-col relative ${
+                          onKeyDown={(e) => {
+                            if (isModelBlocked) return;
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              if (isSelected) {
+                                clearTortaNatal();
+                              } else {
+                                setTortaNatalModelo(modelo.id);
+                                setTortaNatalPeso(firstAvailablePeso);
+                              }
+                            }
+                          }}
+                          className={`border rounded-2xl p-3 text-left transition-all duration-150 flex items-start gap-3.5 relative ${
                             isModelBlocked
                               ? "bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed grayscale"
                               : isSelected
@@ -1315,27 +1521,33 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                               : "bg-white border-pink-200 hover:bg-pink-50/20 cursor-pointer"
                           }`}
                         >
-                          {isModelBlocked && (
-                            <span className="absolute top-2.5 right-2.5 bg-rose-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full flex items-center gap-1 shadow">
-                              <Lock className="w-3 h-3" /> Indisponível
-                            </span>
-                          )}
-                          <img
+                          <ProductImageThumbnail
                             src={modelo.imagem}
                             alt={modelo.nome}
-                            className="w-full h-48 object-cover"
-                            referrerPolicy="no-referrer"
+                            caption={modelo.nome}
+                            subcaption={modelo.subtitulo}
+                            aspectClass="aspect-[3/4]"
+                            sizeClass="w-[90px] sm:w-[108px] md:w-[116px]"
                           />
-                          <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
-                            <div>
+                          <div className="flex-1 min-w-0 space-y-1.5">
+                            <div className="flex items-start justify-between gap-2">
                               <span className={`block font-black text-xs leading-snug ${isSelected ? "text-pink-700" : "text-gray-900"}`}>
-                                {modelo.nome} {isModelBlocked ? "(Bloqueado)" : ""}
+                                {modelo.nome}
                               </span>
-                              <span className="text-[10px] text-gray-500 font-semibold block mt-0.5">
-                                {modelo.subtitulo}
-                              </span>
+                              {isModelBlocked ? (
+                                <span className="shrink-0 bg-rose-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                                  <Lock className="w-2.5 h-2.5" /> Off
+                                </span>
+                              ) : isSelected ? (
+                                <span className="shrink-0 bg-pink-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                                  <CheckCircle2 className="w-2.5 h-2.5" /> Selecionado
+                                </span>
+                              ) : null}
                             </div>
-                            <div className="flex flex-wrap gap-1.5 pt-1">
+                            <span className="text-[10px] text-gray-500 font-semibold block leading-snug">
+                              {modelo.subtitulo}
+                            </span>
+                            <div className="flex flex-wrap gap-1 pt-1">
                               {modelo.opcoesPeso.map((p) => {
                                 const isWeightOff = !!blockedConfigs?.tortaNatalPesos?.includes(p.id);
                                 return (
@@ -1353,7 +1565,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                               })}
                             </div>
                           </div>
-                        </button>
+                        </div>
                       );
                     })}
                   </div>
@@ -1610,79 +1822,80 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                <div className="sm:col-span-5 rounded-2xl overflow-hidden border border-pink-100 bg-pink-50">
-                  <img
-                    src="/assets/natal/natal_img_8.jpg"
+              <div className="space-y-4 text-xs">
+                <div className="flex items-start gap-3.5 sm:gap-5">
+                  <ProductImageThumbnail
+                    src="/assets/natal/rabanada.jpg"
                     alt="Rabanada Natalina"
-                    className="w-full h-48 object-cover"
-                    referrerPolicy="no-referrer"
+                    caption="Rabanada • Porção com 10 Unidades"
+                    subcaption="O gostinho do Natal que a gente ama • R$ 80,00"
+                    aspectClass="aspect-[2/3]"
+                    sizeClass="w-[96px] sm:w-[118px] md:w-[128px]"
                   />
-                </div>
-                <div className="sm:col-span-7 space-y-3 text-xs">
-                  <div>
-                    <h4 className="font-black text-base text-gray-900">Porção com 10 Unidades</h4>
-                    <p className="text-gray-600 font-medium leading-relaxed mt-1">
-                      Rabanadas artesanais tradicionais polvilhadas com açúcar e canela.
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <h4 className="font-black text-base text-gray-900 leading-snug">
+                      Rabanada • Porção com 10 Unidades
+                    </h4>
+                    <p className="text-gray-600 font-medium leading-relaxed">
+                      O gostinho do Natal que a gente ama.
                     </p>
-                  </div>
-
-                  <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-800 font-bold">
-                    Valor sob consulta (preço não informado no PDF do cardápio). Você pode incluí-la junto a outros itens do pedido.
-                  </div>
-
-                  <div className="pt-1 flex items-center justify-between gap-3 flex-wrap">
-                    <div>
-                      <span className="text-[10px] text-gray-500 font-bold uppercase block">Porção (10 un)</span>
-                      <span className="text-sm font-black text-amber-700">Valor a confirmar</span>
+                    <div className="flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-bold text-gray-700 pt-0.5">
+                      <span className="bg-pink-50 border border-pink-100 px-2.5 py-1 rounded-lg">Porção com 10 unidades</span>
                     </div>
+                  </div>
+                </div>
 
-                    {blockedConfigs?.rabanadaBlocked ? (
-                      <div className="px-4 py-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-not-allowed">
-                        <Lock className="w-4 h-4 text-rose-600" />
-                        <span>Indisponível / Bloqueado</span>
-                      </div>
-                    ) : rabanadaQtd === 0 ? (
+                <div className="pt-3 border-t border-pink-100 flex items-center justify-between gap-3 flex-wrap">
+                  <div>
+                    <span className="text-[10px] text-gray-500 font-bold uppercase block">Valor da porção (10 un)</span>
+                    <span className="text-lg font-black text-pink-600">R$ 80,00</span>
+                  </div>
+
+                  {blockedConfigs?.rabanadaBlocked ? (
+                    <div className="px-4 py-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-not-allowed">
+                      <Lock className="w-4 h-4 text-rose-600" />
+                      <span>Indisponível / Bloqueado</span>
+                    </div>
+                  ) : rabanadaQtd === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setRabanadaQtd(1)}
+                      className="px-4 py-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer flex items-center gap-1.5"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Adicionar Porção</span>
+                    </button>
+                  ) : (
+                    <div className="flex items-center gap-2 bg-pink-50 border border-pink-300 rounded-xl p-1">
                       <button
                         type="button"
-                        onClick={() => setRabanadaQtd(1)}
-                        className="px-4 py-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer flex items-center gap-1.5"
+                        onClick={() => setRabanadaQtd(Math.max(0, rabanadaQtd - 1))}
+                        className="w-8 h-8 rounded-lg bg-white border border-pink-200 flex items-center justify-center text-pink-700 hover:bg-pink-100 cursor-pointer"
                       >
-                        <Plus className="w-4 h-4" />
-                        <span>Adicionar Porção</span>
+                        <Minus className="w-3.5 h-3.5" />
                       </button>
-                    ) : (
-                      <div className="flex items-center gap-2 bg-pink-50 border border-pink-300 rounded-xl p-1">
-                        <button
-                          type="button"
-                          onClick={() => setRabanadaQtd(Math.max(0, rabanadaQtd - 1))}
-                          className="w-8 h-8 rounded-lg bg-white border border-pink-200 flex items-center justify-center text-pink-700 hover:bg-pink-100 cursor-pointer"
-                        >
-                          <Minus className="w-3.5 h-3.5" />
-                        </button>
-                        <span className="px-3 font-black text-pink-800 text-sm">
-                          {rabanadaQtd} {rabanadaQtd === 1 ? "porção" : "porções"} ({rabanadaQtd * 10} un)
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setRabanadaQtd(rabanadaQtd + 1)}
-                          className="w-8 h-8 rounded-lg bg-pink-600 text-white flex items-center justify-center hover:bg-pink-700 cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                      <span className="px-3 font-black text-pink-800 text-sm">
+                        {rabanadaQtd} {rabanadaQtd === 1 ? "porção" : "porções"} ({rabanadaQtd * 10} un)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setRabanadaQtd(rabanadaQtd + 1)}
+                        className="w-8 h-8 rounded-lg bg-pink-600 text-white flex items-center justify-center hover:bg-pink-700 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* SEÇÃO 6: EMPADÕES */}
+            {/* SEÇÃO 6: EMPADÕES (EMPADÃO REDONDO E EMPADÃO RETANGULAR) */}
             <div className="bg-white rounded-3xl p-5 border border-pink-100/50 shadow-sm relative overflow-hidden card-brand">
               <div className="flex items-center justify-between border-b border-pink-100 pb-3 mb-4">
                 <h3 className="font-extrabold text-gray-800 text-sm flex items-center gap-1.5">
                   <ShoppingBag className="w-4.5 h-4.5 text-pink-500" />
-                  6. Empadões
+                  6. Empadões (Empadão Redondo & Empadão Retangular)
                 </h3>
                 {empadaoForma && (
                   <button
@@ -1696,99 +1909,162 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 )}
               </div>
 
-              <div className="mb-4 rounded-xl border border-pink-100 overflow-hidden">
-                <img
-                  src="https://i.ibb.co/4nnJP87M/b457b859-201f-444d-a6fc-44d19bb23e8d.jpg"
-                  alt="Empadão Karolícias"
-                  className="w-full h-32 object-cover"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-
               <div className="space-y-4 text-xs font-bold text-gray-700">
+                {/* PRIMEIRO: OPÇÕES DE TIPO DE EMPADÃO COM MINIATURAS CLICÁVEIS */}
                 <div>
-                  <label className="block mb-1.5">Formato do Empadão:</label>
-                  <div className="flex gap-3">
+                  <label className="block mb-2">1. Escolha o Tipo de Empadão:</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {[
-                      { id: "retangular", label: "Retangular (4 pessoas)", sub: "A partir de R$ 90" },
-                      { id: "redonda", label: "Redondo Festas (10 pessoas)", sub: "A partir de R$ 150" }
+                      {
+                        id: "redonda",
+                        label: "Empadão Redondo",
+                        sub: "Frango: R$ 150 | Camarão: R$ 180 | Carne de sol: R$ 180",
+                        extraInfo: "Adicionais: R$ 15,00 cada",
+                        img: "/assets/natal/empadao-redondo.jpg"
+                      },
+                      {
+                        id: "retangular",
+                        label: "Empadão Retangular",
+                        sub: "Frango: R$ 90 | Camarão: R$ 140 | Carne de sol: R$ 120",
+                        extraInfo: "Adicionais: R$ 5,00 cada",
+                        img: "/assets/natal/empadao-retangular.jpg"
+                      }
                     ].map((f) => {
                       const isBlocked = !!(blockedConfigs?.natalEmpadaoFormas?.includes(f.id) || blockedConfigs?.empadaoFormas?.includes(f.id));
+                      const isSelected = empadaoForma === f.id;
                       return (
-                        <button
+                        <div
                           key={f.id}
-                          type="button"
-                          disabled={isBlocked}
+                          role="button"
+                          tabIndex={isBlocked ? -1 : 0}
+                          aria-disabled={isBlocked}
+                          aria-pressed={isSelected}
                           onClick={() => {
                             if (isBlocked) return;
-                            setEmpadaoForma(f.id);
-                            setEmpadaoRecheio("");
+                            if (isSelected) {
+                              clearEmpadao();
+                            } else {
+                              setEmpadaoForma(f.id);
+                              setEmpadaoRecheio("");
+                            }
                           }}
-                          className={`p-3 border rounded-xl flex-1 text-center transition-all duration-150 ${
-                            empadaoForma === f.id
-                              ? "bg-pink-50 border-pink-500 text-pink-700 shadow-3xs cursor-pointer"
-                              : isBlocked
-                              ? "bg-pink-100 border-pink-100 text-pink-800/50 opacity-70 cursor-not-allowed"
-                              : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/10 cursor-pointer"
+                          onKeyDown={(e) => {
+                            if (isBlocked) return;
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              if (isSelected) {
+                                clearEmpadao();
+                              } else {
+                                setEmpadaoForma(f.id);
+                                setEmpadaoRecheio("");
+                              }
+                            }
+                          }}
+                          className={`border rounded-2xl p-3 text-left transition-all duration-150 flex items-center gap-3.5 relative ${
+                            isBlocked
+                              ? "bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed grayscale"
+                              : isSelected
+                              ? "bg-pink-50 border-pink-500 ring-2 ring-pink-200 shadow-sm cursor-pointer"
+                              : "bg-white border-pink-200 hover:bg-pink-50/20 cursor-pointer"
                           }`}
                         >
-                          <span className="block font-black text-neutral-800">{f.label} {isBlocked ? "(Esgotado)" : ""}</span>
-                          <span className="text-[10px] text-pink-600 block mt-0.5">{f.sub}</span>
-                        </button>
+                          <ProductImageThumbnail
+                            src={f.img}
+                            alt={f.label}
+                            caption={f.label}
+                            subcaption={`${f.sub} • ${f.extraInfo}`}
+                            aspectClass="aspect-[3/4]"
+                            sizeClass="w-[88px] sm:w-[104px] md:w-[112px]"
+                          />
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <span className={`block font-black text-sm leading-tight ${isSelected ? "text-pink-700" : "text-gray-900"}`}>
+                                {f.label}
+                              </span>
+                              {isBlocked ? (
+                                <span className="shrink-0 bg-rose-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                                  <Lock className="w-2.5 h-2.5" /> Off
+                                </span>
+                              ) : isSelected ? (
+                                <span className="shrink-0 bg-pink-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                                  <CheckCircle2 className="w-2.5 h-2.5" /> Selecionado
+                                </span>
+                              ) : null}
+                            </div>
+                            <span className="text-[10px] text-gray-600 font-semibold block leading-snug">
+                              {f.sub}
+                            </span>
+                            <span className="text-[10px] text-pink-600 font-black block">
+                              {f.extraInfo}
+                            </span>
+                          </div>
+                        </div>
                       );
                     })}
                   </div>
                 </div>
 
+                {/* SEGUNDO E TERCEIRO: ÁREA INDEPENDENTE ABAIXO PARA RECHEIOS E ADICIONAIS */}
                 {empadaoForma && (
-                  <>
-                    <div className="space-y-2 pt-1">
-                      <label className="block">Selecione o Sabor do Recheio:</label>
+                  <div className="space-y-4 pt-2 border-t border-pink-100">
+                    {/* SEGUNDO: RECHEIOS DO TIPO SELECIONADO */}
+                    <div className="bg-pink-50/40 border border-pink-200/80 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                      <label className="block text-pink-800 font-black">
+                        2. Recheios ({empadaoForma === "redonda" ? "Empadão Redondo" : "Empadão Retangular"}):
+                      </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {[
-                          { id: "frango", label: "Frango Supremo", ret: 90, red: 150 },
-                          { id: "carne_sol", label: "Carne de Sol", ret: 120, red: 180 },
-                          { id: "camarao", label: "Camarão Fresco", ret: 140, red: 180 }
+                          { id: "frango", label: "Frango", ret: 90, red: 150 },
+                          { id: "camarao", label: "Camarão", ret: 140, red: 180 },
+                          { id: "carne_sol", label: "Carne de sol", ret: 120, red: 180 }
                         ].map((s) => {
                           const precoExato = empadaoForma === "retangular" ? s.ret : s.red;
                           const isBlocked = !!(blockedConfigs?.natalEmpadaoRecheios?.includes(s.id) || blockedConfigs?.empadaoRecheios?.includes(s.id));
+                          const isRecheioSelected = empadaoRecheio === s.id;
                           return (
                             <button
                               key={s.id}
                               type="button"
                               disabled={isBlocked}
                               onClick={() => !isBlocked && setEmpadaoRecheio(s.id)}
-                              className={`p-2.5 border rounded-xl text-center transition-all duration-150 ${
-                                empadaoRecheio === s.id
-                                  ? "bg-pink-50 border-pink-500 text-pink-700 shadow-3xs cursor-pointer"
+                              className={`p-3 border rounded-xl text-center transition-all duration-150 ${
+                                isRecheioSelected
+                                  ? "bg-white border-pink-500 ring-2 ring-pink-200 text-pink-700 shadow-xs cursor-pointer"
                                   : isBlocked
                                   ? "bg-gray-100 border-pink-100 text-pink-800/50 opacity-70 cursor-not-allowed"
-                                  : "bg-white border-pink-200 text-gray-600 cursor-pointer"
+                                  : "bg-white border-pink-200 text-gray-700 hover:bg-pink-50/30 cursor-pointer"
                               }`}
                             >
-                              <span className="block text-neutral-800 font-extrabold">{s.label} {isBlocked ? "(Off)" : ""}</span>
-                              <span className="text-[10px] text-pink-600 font-black block mt-0.5">R$ {precoExato},00</span>
+                              <span className="block text-neutral-800 font-extrabold text-xs">
+                                {s.label} {isBlocked ? "(Off)" : ""}
+                              </span>
+                              <span className="text-[11px] text-pink-600 font-black block mt-0.5">
+                                R$ {precoExato},00
+                              </span>
                             </button>
                           );
                         })}
                       </div>
                     </div>
 
-                    <div className="space-y-1.5 pt-1">
-                      <label className="block">Adicionais Extras (+R$ {empadaoForma === "retangular" ? "5" : "15"},00 cada):</label>
-                      <div className="grid grid-cols-2 gap-2 text-[10px]">
-                        {["Requeijão Cremoso", "Geleia de Pimenta", "Cream Cheese", "Azeitonas"].map((ad) => {
+                    {/* TERCEIRO: ADICIONAIS DO TIPO SELECIONADO */}
+                    <div className="bg-amber-50/30 border border-amber-200/80 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                      <label className="block text-amber-900 font-black">
+                        3. Adicionais Opcionais (+R$ {empadaoForma === "retangular" ? "5,00" : "15,00"} cada):
+                      </label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                        {["Requeijão", "Cream Cheese", "Passas", "Azeitona"].map((ad) => {
                           const isChecked = empadaoAdicionais.includes(ad);
-                          const isBlocked = !!(blockedConfigs?.natalEmpadaoAdicionais?.includes(ad) || blockedConfigs?.empadaoAdicionais?.includes(ad));
+                          const isBlocked = isEmpadaoAdicionalBlocked(ad);
                           return (
                             <label
                               key={ad}
-                              className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition-all duration-150 ${
+                              className={`p-2.5 border rounded-xl flex items-center justify-between transition-all duration-150 ${
                                 isChecked
-                                  ? "bg-amber-50/40 border-amber-300 text-neutral-800 font-black"
+                                  ? "bg-amber-50 border-amber-400 text-neutral-900 font-black cursor-pointer shadow-2xs"
                                   : isBlocked
-                                  ? "bg-white border-pink-200 text-pink-800/50 cursor-not-allowed opacity-70"
-                                  : "bg-white border-pink-200 text-gray-600"
+                                  ? "bg-gray-50 border-pink-100 text-gray-400 cursor-not-allowed opacity-70"
+                                  : "bg-white border-pink-200 text-gray-700 hover:bg-amber-50/40 cursor-pointer"
                               }`}
                             >
                               <span className="truncate pr-1">{ad} {isBlocked ? "(Off)" : ""}</span>
@@ -1797,23 +2073,146 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                 checked={isChecked}
                                 disabled={isBlocked}
                                 onChange={(e) => handleEmpadaoAdicionaisToggle(ad, e.target.checked)}
-                                className="accent-amber-500"
+                                className="accent-amber-500 shrink-0"
                               />
                             </label>
                           );
                         })}
                       </div>
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
             </div>
 
-            {/* SEÇÃO 7: COMPROVANTE DE PAGAMENTO E CONFERÊNCIA */}
+            {/* SEÇÃO 7: SOBREMESAS BOX */}
+            <div className="bg-white rounded-3xl p-5 border border-pink-100/50 shadow-sm relative overflow-hidden card-brand">
+              <div className="flex items-center justify-between border-b border-pink-100 pb-3 mb-4">
+                <h3 className="font-extrabold text-gray-800 text-sm flex items-center gap-1.5">
+                  <Gift className="w-4.5 h-4.5 text-pink-500" />
+                  7. Sobremesas Box
+                </h3>
+                {natalBoxTamanho && (
+                  <button
+                    type="button"
+                    onClick={clearNatalBox}
+                    className="text-[10px] font-bold text-rose-500 bg-rose-50 border border-rose-100 hover:bg-rose-100 px-2 py-1 rounded-lg transition flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Limpar</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-4 text-xs font-bold text-gray-700">
+                <div className="flex items-start gap-3.5 sm:gap-5">
+                  <ProductImageThumbnail
+                    src="/assets/natal/sobremesas-box.jpg"
+                    alt="Sobremesas Box Karolícias"
+                    caption="Sobremesas Box"
+                    subcaption="Tamanhos Box M (~1,200 kg) e Box G (~2,050 kg) • Valor a confirmar"
+                    aspectClass="aspect-[2/3]"
+                    sizeClass="w-[96px] sm:w-[118px] md:w-[128px]"
+                  />
+
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <span className="inline-block bg-pink-100 text-pink-700 text-[10px] font-black uppercase px-2 py-0.5 rounded-md">
+                      Sobremesas na Box
+                    </span>
+                    <h4 className="font-black text-base text-gray-900">Sobremesas Box</h4>
+                    <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 font-bold leading-relaxed">
+                      Preço não informado no cardápio (valor a confirmar). Selecione o tamanho e o sabor desejado — nenhum preço é inventado ou cobrado automaticamente.
+                    </p>
+                  </div>
+                </div>
+
+                {/* TAMANHOS */}
+                <div className="space-y-2 pt-2 border-t border-pink-100">
+                  <label className="block">Escolha o Tamanho:</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {NATAL_BOX_TAMANHOS.map((tam) => {
+                      const isBlocked = !!blockedConfigs?.natalBoxTamanhos?.includes(tam.id);
+                      const isSelected = natalBoxTamanho === tam.id;
+                      return (
+                        <button
+                          key={tam.id}
+                          type="button"
+                          disabled={isBlocked}
+                          onClick={() => {
+                            if (isBlocked) return;
+                            if (isSelected) {
+                              clearNatalBox();
+                            } else {
+                              setNatalBoxTamanho(tam.id);
+                            }
+                          }}
+                          className={`p-3 border rounded-xl text-left transition-all duration-150 ${
+                            isBlocked
+                              ? "bg-gray-100 border-gray-200 text-gray-400 opacity-65 cursor-not-allowed"
+                              : isSelected
+                              ? "bg-pink-50 border-pink-500 text-pink-700 ring-2 ring-pink-200 shadow-3xs cursor-pointer"
+                              : "bg-white border-pink-200 text-gray-700 hover:bg-pink-50/20 cursor-pointer"
+                          }`}
+                        >
+                          <span className="block font-black text-xs text-neutral-900">
+                            {tam.label} {isBlocked ? "(Indisponível)" : ""}
+                          </span>
+                          <span className="text-[10px] text-gray-500 font-semibold block mt-0.5">
+                            {tam.peso}
+                          </span>
+                          <span className="text-[10px] font-black text-amber-700 block mt-1">
+                            Valor a confirmar
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* SABORES */}
+                {natalBoxTamanho && (
+                  <div className="space-y-2 pt-2 border-t border-pink-100">
+                    <label className="block text-pink-700">Escolha o Sabor ({natalBoxTamanho === "G" ? "Box G" : "Box M"}):</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {NATAL_BOX_SABORES.map((sab) => {
+                        const isBlocked = !!blockedConfigs?.natalBoxSabores?.includes(sab.id);
+                        const isSelected = natalBoxSabor === sab.id;
+                        return (
+                          <button
+                            key={sab.id}
+                            type="button"
+                            disabled={isBlocked}
+                            onClick={() => !isBlocked && setNatalBoxSabor(isSelected ? "" : sab.id)}
+                            className={`p-2.5 border rounded-xl text-left transition-all duration-150 ${
+                              isBlocked
+                                ? "bg-gray-100 border-gray-200 text-gray-400 opacity-65 cursor-not-allowed"
+                                : isSelected
+                                ? "bg-pink-50 border-pink-500 text-pink-700 shadow-3xs cursor-pointer"
+                                : "bg-white border-pink-200 text-gray-700 hover:bg-pink-50/20 cursor-pointer"
+                            }`}
+                          >
+                            <span className="block font-extrabold text-xs text-neutral-800">
+                              {sab.label} {isBlocked ? "(Off)" : ""}
+                            </span>
+                            {sab.note && (
+                              <span className="text-[10px] text-rose-600 font-semibold block mt-0.5">
+                                ({sab.note})
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* SEÇÃO 8: COMPROVANTE DE PAGAMENTO E CONFERÊNCIA */}
             <div className="bg-white rounded-3xl p-5 border border-pink-100/50 shadow-sm relative overflow-hidden card-brand">
               <h3 className="font-extrabold text-gray-800 text-sm border-b border-pink-100 pb-3 mb-4 flex items-center gap-1.5">
                 <CreditCard className="w-4.5 h-4.5 text-pink-500" />
-                7. Comprovante de Pagamento (Entrada de 50%) *
+                8. Comprovante de Pagamento (Entrada de 50%) *
               </h3>
 
               <div className="space-y-4 text-xs font-bold text-gray-700">
@@ -1867,6 +2266,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             Torta Kremosa Salgada • {tortaKremosaSabor === "frango_cremoso" ? "Frango Cremoso" : "Camarão Cremoso"}
                           </span>
                           <p className="text-[11px] text-gray-600 font-medium">22cm x 3,5cm • Serve em média 8 pessoas</p>
+                          {tortaKremosaAdicionais.length > 0 && (
+                            <p className="text-[11px] text-gray-600 font-medium">
+                              Adicionais: {tortaKremosaAdicionais.join(", ")} (+R$ {getTortaKremosaAdicionaisPrice().toFixed(2)})
+                            </p>
+                          )}
                         </div>
                         <span className="font-black text-pink-600 text-xs">R$ {getTortaKremosaPrice().toFixed(2)}</span>
                       </div>
@@ -1893,9 +2297,9 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                           <span className="font-extrabold text-gray-800">
                             Rabanada ({rabanadaQtd} {rabanadaQtd === 1 ? "porção" : "porções"} • {rabanadaQtd * 10} un)
                           </span>
-                          <p className="text-[11px] text-gray-600 font-medium">Porção com 10 unidades</p>
+                          <p className="text-[11px] text-gray-600 font-medium">O gostinho do Natal que a gente ama • R$ 80,00 / porção</p>
                         </div>
-                        <span className="font-black text-amber-700 text-xs">A confirmar</span>
+                        <span className="font-black text-pink-600 text-xs">R$ {getRabanadaPrice().toFixed(2)}</span>
                       </div>
                     )}
 
@@ -1903,11 +2307,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       <div className="bg-white p-2.5 rounded-xl border border-pink-100 flex items-start justify-between gap-2 shadow-3xs">
                         <div>
                           <span className="font-extrabold text-gray-800">
-                            Empadão {empadaoForma === "retangular" ? "Retangular" : "Redondo"} • {empadaoRecheio || "A selecionar"}
+                            {empadaoForma === "retangular" ? "Empadão Retangular" : "Empadão Redondo"} • {EMPADAO_RECHEIO_LABELS[empadaoRecheio] || "A selecionar"}
                           </span>
                           {empadaoAdicionais.length > 0 && (
                             <p className="text-[11px] text-gray-600 font-medium">
-                              Adicionais: {empadaoAdicionais.join(", ")} (+R$ {getEmpadaoAdicionaisPrice()})
+                              Adicionais: {empadaoAdicionais.join(", ")} (+R$ {getEmpadaoAdicionaisPrice().toFixed(2)})
                             </p>
                           )}
                         </div>
@@ -1917,7 +2321,21 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       </div>
                     )}
 
-                    {boloGuirlandaQtd === 0 && !tortaKremosaSabor && !tortaNatalModelo && rabanadaQtd === 0 && !empadaoForma && (
+                    {natalBoxTamanho && (
+                      <div className="bg-white p-2.5 rounded-xl border border-pink-100 flex items-start justify-between gap-2 shadow-3xs">
+                        <div>
+                          <span className="font-extrabold text-gray-800">
+                            Sobremesas Box • {natalBoxTamanho === "G" ? "Box G (~2,050 kg)" : "Box M (~1,200 kg)"}
+                          </span>
+                          <p className="text-[11px] text-gray-600 font-medium">
+                            Sabor: {NATAL_BOX_SABORES.find(s => s.id === natalBoxSabor)?.label || "A selecionar"}
+                          </p>
+                        </div>
+                        <span className="font-black text-amber-700 text-xs">Valor a confirmar</span>
+                      </div>
+                    )}
+
+                    {boloGuirlandaQtd === 0 && !tortaKremosaSabor && !tortaNatalModelo && rabanadaQtd === 0 && !empadaoForma && !natalBoxTamanho && (
                       <p className="text-pink-700 font-semibold italic text-center py-1 bg-white rounded-xl border border-pink-100">
                         Selecione produtos nas seções acima para montar seu pedido de Natal.
                       </p>
@@ -2077,6 +2495,9 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       <p className="text-neutral-800 font-bold">
                         {tortaKremosaSabor === "frango_cremoso" ? "Frango Cremoso" : "Camarão Cremoso"}
                       </p>
+                      {tortaKremosaAdicionais.length > 0 && (
+                        <p>Adicionais: {tortaKremosaAdicionais.join(", ")} (+R$ {getTortaKremosaAdicionaisPrice().toFixed(2)})</p>
+                      )}
                     </div>
                   )}
 
@@ -2096,7 +2517,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     <div className="space-y-1 border-t border-pink-100 pt-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] text-gray-500 font-bold uppercase">RABANADA</span>
-                        <span className="font-black text-amber-700">A confirmar</span>
+                        <span className="font-black text-pink-600">R$ {getRabanadaPrice().toFixed(2)}</span>
                       </div>
                       <p className="text-neutral-800 font-bold">{rabanadaQtd} porção(ões) com 10 unidades</p>
                     </div>
@@ -2110,8 +2531,22 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                           R$ {(getEmpadaoBasePrice() + getEmpadaoAdicionaisPrice()).toFixed(2)}
                         </span>
                       </div>
-                      <p className="text-neutral-800 font-bold">Forma {empadaoForma === "retangular" ? "Retangular" : "Redonda"} de {empadaoRecheio}</p>
+                      <p className="text-neutral-800 font-bold">
+                        {empadaoForma === "retangular" ? "Empadão Retangular" : "Empadão Redondo"} • {EMPADAO_RECHEIO_LABELS[empadaoRecheio] || empadaoRecheio}
+                      </p>
                       {empadaoAdicionais.length > 0 && <p>Adicionais: {empadaoAdicionais.join(", ")}</p>}
+                    </div>
+                  )}
+
+                  {natalBoxTamanho && (
+                    <div className="space-y-1 border-t border-pink-100 pt-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] text-gray-500 font-bold uppercase">SOBREMESAS BOX</span>
+                        <span className="font-black text-amber-700">A confirmar</span>
+                      </div>
+                      <p className="text-neutral-800 font-bold">
+                        {natalBoxTamanho === "G" ? "Box G (~2,050 kg)" : "Box M (~1,200 kg)"} • {NATAL_BOX_SABORES.find(s => s.id === natalBoxSabor)?.label || natalBoxSabor}
+                      </p>
                     </div>
                   )}
 

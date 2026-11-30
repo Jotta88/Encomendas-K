@@ -242,9 +242,12 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
   }
 
   if (order.hasTortaKremosa) {
+    const kremosaAds = Array.isArray(order.tortaKremosaAdicionais) && order.tortaKremosaAdicionais.length > 0
+      ? ` • Adicionais: ${order.tortaKremosaAdicionais.join(", ")}`
+      : "";
     items.push({
       type: "tortaSalgada",
-      label: `Torta Kremosa Salgada: ${order.tortaKremosaSabor === "camarao_cremoso" ? "Camarão Cremoso" : "Frango Cremoso"}`
+      label: `Torta Kremosa Salgada: ${order.tortaKremosaSabor === "camarao_cremoso" ? "Camarão Cremoso" : "Frango Cremoso"}${kremosaAds}`
     });
   }
 
@@ -268,7 +271,24 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
   if (order.hasRabanada) {
     items.push({
       type: "box",
-      label: `Rabanada (${order.rabanadaQtd || 1} porção(ões) c/ 10 un - Valor a confirmar)`
+      label: `Rabanada (${order.rabanadaQtd || 1} porção(ões) c/ 10 un)`
+    });
+  }
+
+  if (order.hasNatalBox) {
+    const natalBoxFlavors: Record<string, string> = {
+      ninho_morangos: "Ninho com morangos",
+      chocolate_morangos: "Chocolate com morangos",
+      maracuja_choc_branco: "Maracujá com chocolate branco",
+      delicia_abacaxi: "Delícia de abacaxi (não leva pedaços e bolo)",
+      sonho_valsa: "Sonho de Valsa",
+      ouro_branco: "Ouro Branco"
+    };
+    const tamStr = order.natalBoxTamanho === "G" ? "Box G (~2,050 kg)" : "Box M (~1,200 kg)";
+    const sabStr = (order.natalBoxSabor && natalBoxFlavors[order.natalBoxSabor]) || order.natalBoxSabor || "";
+    items.push({
+      type: "box",
+      label: `Sobremesas Box (Natal) ${tamStr}${sabStr ? ` - ${sabStr}` : ""} (Valor a confirmar)`
     });
   }
 
