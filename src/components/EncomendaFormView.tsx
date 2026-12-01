@@ -219,6 +219,14 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
     }
   }, [dataRetirada, blockedConfigs]);
 
+  // Auto-clear blocked Morangos Extras selection if blocked by admin
+  useEffect(() => {
+    if (blockedConfigs?.adicionaisTorta?.includes("morangos_extras") && (hasMorangoAdicional || morangoTamanho)) {
+      setHasMorangoAdicional(false);
+      setMorangoTamanho("");
+    }
+  }, [blockedConfigs?.adicionaisTorta, hasMorangoAdicional, morangoTamanho]);
+
   // Persist form selections to localStorage draft
   useEffect(() => {
     if (isResettingRef.current) return;
@@ -470,7 +478,7 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
   };
 
   const getTortaMorangoPrice = (): number => {
-    if (!tortaTamanho || !hasMorangoAdicional) return 0;
+    if (!tortaTamanho || !hasMorangoAdicional || blockedConfigs?.adicionaisTorta?.includes("morangos_extras")) return 0;
     const tam = (morangoTamanho || tortaTamanho) as keyof typeof PRECOS_MORANGOS;
     return PRECOS_MORANGOS[tam] || 0;
   };
@@ -675,6 +683,10 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
         setGenericError("É necessário escolher o modelo de decoração da sua torta (Opções de 1 a 6).");
         return;
       }
+      if (hasMorangoAdicional && blockedConfigs?.adicionaisTorta?.includes("morangos_extras")) {
+        setGenericError("O adicional de Morangos Extras foi bloqueado pela administração. Desmarque-o para continuar.");
+        return;
+      }
       if (hasMorangoAdicional && !morangoTamanho) {
         setMorangoTamanho(tortaTamanho);
       }
@@ -733,6 +745,11 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
     if (isSlotBlocked(dataRetirada, horarioRetirada, blockedConfigs)) {
       setShowConfirmModal(false);
       setGenericError("O horário selecionado foi bloqueado para esta data. Por favor, escolha outro horário.");
+      return;
+    }
+    if (tortaTamanho && hasMorangoAdicional && blockedConfigs?.adicionaisTorta?.includes("morangos_extras")) {
+      setShowConfirmModal(false);
+      setGenericError("O adicional de Morangos Extras acabou de ser bloqueado pela administração.");
       return;
     }
 
@@ -1567,46 +1584,66 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
                 </div>
 
                 {/* ADICIONAL DE MORANGO */}
-                <div className="space-y-3 pt-2">
-                  <label className="block border-b border-pink-100 pb-1 mb-2">Adicionais Extras:</label>
-                  
-                  <div className={`p-3 border rounded-xl transition duration-150 space-y-3 ${
-                    hasMorangoAdicional ? "bg-amber-50/20 border-pink-300" : "bg-white border-pink-200"
-                  }`}>
-                    <label className="flex items-center gap-2 cursor-pointer font-bold select-none text-neutral-800">
-                      <input 
-                        type="checkbox"
-                        checked={hasMorangoAdicional}
-                        onChange={(e) => {
-                          setHasMorangoAdicional(e.target.checked);
-                          if (!e.target.checked) setMorangoTamanho("");
-                          else if (tortaTamanho) setMorangoTamanho(tortaTamanho);
-                        }}
-                        className="accent-pink-600"
-                      />
-                      <span>Adicionar Morangos Extras?</span>
-                    </label>
+                {(() => {
+                  const isMorangoBlocked = !!blockedConfigs?.adicionaisTorta?.includes("morangos_extras");
+                  return (
+                    <div className="space-y-3 pt-2">
+                      <label className="block border-b border-pink-100 pb-1 mb-2">Adicionais Extras:</label>
+                      
+                      <div className={`p-3 border rounded-xl transition duration-150 space-y-3 ${
+                        isMorangoBlocked
+                          ? "bg-gray-50 border-gray-200 text-gray-400 opacity-70 cursor-not-allowed"
+                          : hasMorangoAdicional
+                          ? "bg-amber-50/20 border-pink-300"
+                          : "bg-white border-pink-200"
+                      }`}>
+                        <label className={`flex items-center justify-between gap-2 font-bold select-none ${
+                          isMorangoBlocked ? "cursor-not-allowed text-gray-500" : "cursor-pointer text-neutral-800"
+                        }`}>
+                          <span className="flex items-center gap-2">
+                            <input 
+                              type="checkbox"
+                              disabled={isMorangoBlocked}
+                              checked={!isMorangoBlocked && hasMorangoAdicional}
+                              onChange={(e) => {
+                                if (isMorangoBlocked) return;
+                                setHasMorangoAdicional(e.target.checked);
+                                if (!e.target.checked) setMorangoTamanho("");
+                                else if (tortaTamanho) setMorangoTamanho(tortaTamanho);
+                              }}
+                              className="accent-pink-600 disabled:opacity-50"
+                            />
+                            <span>Adicionar Morangos Extras? {isMorangoBlocked ? "(Indisponível)" : ""}</span>
+                          </span>
+                          {isMorangoBlocked && (
+                            <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase bg-rose-100 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-md shrink-0">
+                              <Lock className="w-2.5 h-2.5" /> Bloqueado
+                            </span>
+                          )}
+                        </label>
 
-                    {hasMorangoAdicional && (
-                      <div className="flex gap-2">
-                        {["P", "M", "G"].filter(tam => !tortaTamanho || tam === tortaTamanho).map((tam) => (
-                          <button
-                            key={tam}
-                            type="button"
-                            onClick={() => setMorangoTamanho(tam)}
-                            className={`p-2 border rounded-lg flex-1 text-center font-bold tracking-tight cursor-pointer transition-colors ${
-                              morangoTamanho === tam 
-                                ? "bg-pink-100 border-pink-500 text-pink-700" 
-                                : "bg-white border-gray-250 text-gray-600 hover:bg-pink-50/20"
-                            }`}
-                          >
-                            Tamanho {tam} (+R$ {PRECOS_MORANGOS[tam as keyof typeof PRECOS_MORANGOS]},00)
-                          </button>
-                        ))}
+                        {!isMorangoBlocked && hasMorangoAdicional && (
+                          <div className="flex gap-2">
+                            {["P", "M", "G"].filter(tam => !tortaTamanho || tam === tortaTamanho).map((tam) => (
+                              <button
+                                key={tam}
+                                type="button"
+                                onClick={() => setMorangoTamanho(tam)}
+                                className={`p-2 border rounded-lg flex-1 text-center font-bold tracking-tight cursor-pointer transition-colors ${
+                                  morangoTamanho === tam 
+                                    ? "bg-pink-100 border-pink-500 text-pink-700" 
+                                    : "bg-white border-gray-250 text-gray-600 hover:bg-pink-50/20"
+                                }`}
+                              >
+                                Tamanho {tam} (+R$ {PRECOS_MORANGOS[tam as keyof typeof PRECOS_MORANGOS]},00)
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                </div>
+                    </div>
+                  );
+                })()}
               </>
             )}
 

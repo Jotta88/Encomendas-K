@@ -35,7 +35,9 @@ import {
   collection, 
   getDocs, 
   doc, 
-  getDoc 
+  getDoc,
+  setDoc,
+  onSnapshot
 } from "firebase/firestore";
 
 // Primary Supabase database for ALL NEW WRITES and primary reads
@@ -1432,42 +1434,55 @@ export class SupabaseService {
   // --- APP SETTINGS & BLOCKED CONFIGS ---
   public async getBlockedConfigs(): Promise<any> {
     let supaValue: any = null;
+    let fbValue: any = null;
+    let fbUpdatedMs = 0;
 
     const client = this.getClient();
-    if (client) {
+    const legClient = this.getLegacyClient();
+
+    const [supaRes, fbRes] = await Promise.allSettled([
+      client
+        ? client.from("app_settings").select("*").eq("id", "blocked_configs").single()
+        : Promise.resolve({ data: null }),
+      getDoc(doc(db, "app_settings", "blocked_configs"))
+    ]);
+
+    if (supaRes.status === "fulfilled" && (supaRes.value as any)?.data?.value) {
+      supaValue = (supaRes.value as any).data.value;
+    }
+
+    if (!supaValue && legClient) {
       try {
-        const { data } = await client.from("app_settings").select("*").eq("id", "blocked_configs").single();
+        const { data } = await legClient.from("app_settings").select("*").eq("id", "blocked_configs").single();
         if (data?.value) supaValue = data.value;
       } catch {}
     }
 
-    if (!supaValue) {
-      const legClient = this.getLegacyClient();
-      if (legClient) {
-        try {
-          const { data } = await legClient.from("app_settings").select("*").eq("id", "blocked_configs").single();
-          if (data?.value) supaValue = data.value;
-        } catch {}
+    if (fbRes.status === "fulfilled" && fbRes.value.exists()) {
+      const fbData = fbRes.value.data();
+      if (fbData?.value) {
+        fbValue = fbData.value;
+        fbUpdatedMs = Number(fbValue?._updatedAt || 0) || (fbData?.updatedAt ? Date.parse(fbData.updatedAt) || 0 : 0);
       }
     }
 
-    if (!supaValue) {
-      try {
-        const fbDoc = await getDoc(doc(db, "app_settings", "blocked_configs"));
-        if (fbDoc.exists() && fbDoc.data()?.value) {
-          supaValue = fbDoc.data().value;
-        }
-      } catch {}
+    const supaUpdatedMs = Number(supaValue?._updatedAt || 0);
+    let chosenValue: any = null;
+
+    if (supaValue && fbValue) {
+      chosenValue = fbUpdatedMs > supaUpdatedMs ? fbValue : supaValue;
+    } else {
+      chosenValue = supaValue || fbValue;
     }
 
-    if (supaValue) {
-      this.latestBlockedConfigs = supaValue;
+    if (chosenValue) {
+      this.latestBlockedConfigs = chosenValue;
       fetch("/api/blocked-configs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(supaValue)
+        body: JSON.stringify(chosenValue)
       }).catch(() => {});
-      return supaValue;
+      return chosenValue;
     }
 
     try {
@@ -1508,30 +1523,80 @@ export class SupabaseService {
       } catch {}
     }
 
+    let unsubFirestore: (() => void) | null = null;
+    try {
+      unsubFirestore = onSnapshot(
+        doc(db, "app_settings", "blocked_configs"),
+        (snap) => {
+          if (snap.exists() && snap.data()?.value) {
+            const fbVal = snap.data().value;
+            const fbTs = Number(fbVal?._updatedAt || 0);
+            const curTs = Number(this.latestBlockedConfigs?._updatedAt || 0);
+            if (!this.latestBlockedConfigs || fbTs >= curTs) {
+              this.latestBlockedConfigs = fbVal;
+              callback(fbVal);
+            }
+          }
+        },
+        () => {}
+      );
+    } catch {}
+
     return () => {
       if (intervalId) clearInterval(intervalId);
       if (channel && client) client.removeChannel(channel);
+      if (unsubFirestore) unsubFirestore();
     };
   }
 
   public async updateBlockedConfigs(config: any): Promise<boolean> {
-    this.latestBlockedConfigs = config;
+    const nowMs = Date.now();
+    const payloadWithTs = {
+      ...config,
+      _updatedAt: nowMs
+    };
+    this.latestBlockedConfigs = payloadWithTs;
+
     const client = this.getClient();
+    let supaOk = false;
+    let fbOk = false;
+
     if (client) {
       try {
-        await client.from("app_settings").upsert({ id: "blocked_configs", value: config });
-      } catch {}
+        const { error } = await client
+          .from("app_settings")
+          .upsert({ id: "blocked_configs", value: payloadWithTs });
+        if (!error) supaOk = true;
+        else console.warn("Supabase app_settings upsert error:", error.message);
+      } catch (err) {
+        console.warn("Supabase app_settings upsert exception:", err);
+      }
+    }
+
+    try {
+      await setDoc(
+        doc(db, "app_settings", "blocked_configs"),
+        {
+          id: "blocked_configs",
+          value: payloadWithTs,
+          updatedAt: new Date(nowMs).toISOString()
+        },
+        { merge: true }
+      );
+      fbOk = true;
+    } catch (err) {
+      console.warn("Firestore app_settings setDoc error:", err);
     }
 
     try {
       await fetch("/api/blocked-configs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config)
+        body: JSON.stringify(payloadWithTs)
       });
     } catch {}
 
-    return true;
+    return supaOk || fbOk;
   }
 
   // --- MODIFICATION LOGS ---

@@ -2693,6 +2693,32 @@ export default function AdminView({
                 })}
               </div>
             </div>
+
+            {/* Adicionais Extras da Torta Inteira */}
+            <div className="space-y-2">
+              <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Adicionais Extras da Torta Inteira Bloqueados</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {OPTIONS_TORTAS.adicionais.map((ad) => {
+                  const isBlocked = (blockedConfigs.adicionaisTorta || []).includes(ad);
+                  const labelMap: Record<string, string> = {
+                    morangos_extras: "Adicionar Morangos Extras (Torta Inteira)"
+                  };
+                  return (
+                    <button
+                      key={ad}
+                      type="button"
+                      onClick={() => toggleBlock("adicionaisTorta", ad)}
+                      className={`p-2.5 border text-xs text-left font-bold rounded-xl flex items-center justify-between cursor-pointer transition ${
+                        isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
+                      }`}
+                    >
+                      <span>{labelMap[ad] || ad}</span>
+                      {isBlocked ? <Lock className="w-3.5 h-3.5 text-rose-600 shrink-0" /> : <Unlock className="w-3.5 h-3.5 text-gray-500 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </section>
 
           {/* EMPADÕES RESTRICTIONS BAR */}

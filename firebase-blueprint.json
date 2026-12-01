@@ -55,6 +55,13 @@
       "rules": [
         "allow read, write: if true;"
       ]
+    },
+    {
+      "name": "app_settings",
+      "description": "Store global application settings including blocked_configs",
+      "rules": [
+        "allow read, write: if true;"
+      ]
     }
   ]
 }
