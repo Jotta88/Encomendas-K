@@ -284,11 +284,21 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
       sonho_valsa: "Sonho de Valsa",
       ouro_branco: "Ouro Branco"
     };
+    const natalBoxPrices: Record<string, { M: number; G: number }> = {
+      ninho_morangos: { M: 240, G: 340 },
+      chocolate_morangos: { M: 240, G: 340 },
+      sonho_valsa: { M: 240, G: 340 },
+      ouro_branco: { M: 240, G: 340 },
+      delicia_abacaxi: { M: 220, G: 320 },
+      maracuja_choc_branco: { M: 220, G: 320 }
+    };
+    const tamKey = order.natalBoxTamanho === "G" ? "G" : "M";
     const tamStr = order.natalBoxTamanho === "G" ? "Box G (~2,050 kg)" : "Box M (~1,200 kg)";
     const sabStr = (order.natalBoxSabor && natalBoxFlavors[order.natalBoxSabor]) || order.natalBoxSabor || "";
+    const boxPrice = order.natalBoxSabor && natalBoxPrices[order.natalBoxSabor] ? natalBoxPrices[order.natalBoxSabor][tamKey] : 0;
     items.push({
       type: "box",
-      label: `Sobremesas Box (Natal) ${tamStr}${sabStr ? ` - ${sabStr}` : ""} (Valor a confirmar)`
+      label: `Sobremesas Box (Natal) ${tamStr}${sabStr ? ` - ${sabStr}` : ""}${boxPrice > 0 ? ` (R$ ${boxPrice.toFixed(2).replace(".", ",")})` : ""}`
     });
   }
 

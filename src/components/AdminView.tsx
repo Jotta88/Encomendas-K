@@ -4236,11 +4236,24 @@ export default function AdminView({
                           <p className="text-[11px] text-gray-700">
                             Tamanho: <strong>{selectedOrder.natalBoxTamanho === "G" ? "Box G (~2,050 kg)" : "Box M (~1,200 kg)"}</strong>
                           </p>
-                          {selectedOrder.natalBoxSabor && (
-                            <p className="text-[11px] text-gray-700">
-                              Sabor: <strong>{selectedOrder.natalBoxSabor.replace(/_/g, " ")}</strong> • Valor: <strong>A confirmar</strong>
-                            </p>
-                          )}
+                          {selectedOrder.natalBoxSabor && (() => {
+                            const boxPriceMap: Record<string, { M: number; G: number }> = {
+                              ninho_morangos: { M: 240, G: 340 },
+                              chocolate_morangos: { M: 240, G: 340 },
+                              sonho_valsa: { M: 240, G: 340 },
+                              ouro_branco: { M: 240, G: 340 },
+                              delicia_abacaxi: { M: 220, G: 320 },
+                              maracuja_choc_branco: { M: 220, G: 320 }
+                            };
+                            const tamKey = selectedOrder.natalBoxTamanho === "G" ? "G" : "M";
+                            const boxPrice = boxPriceMap[selectedOrder.natalBoxSabor]?.[tamKey];
+                            return (
+                              <p className="text-[11px] text-gray-700">
+                                Sabor: <strong>{selectedOrder.natalBoxSabor.replace(/_/g, " ")}</strong>
+                                {boxPrice ? <> • Valor: <strong>R$ {boxPrice.toFixed(2)}</strong></> : null}
+                              </p>
+                            );
+                          })()}
                         </div>
                       )}
                     </div>

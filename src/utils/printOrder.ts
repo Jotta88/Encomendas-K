@@ -514,12 +514,22 @@ export function printOrder(rawOrder: Order): void {
   if (isTruthyFlag(order.hasNatalBox) || (order.hasNatalBox === undefined && (isValidStr(order.natalBoxTamanho) || isValidStr(order.natalBoxSabor)))) {
     const tamLabel = mapNatalBoxTamanho(order.natalBoxTamanho);
     const saborLabel = mapNatalBoxSabor(order.natalBoxSabor);
+    const boxPrices: Record<string, { M: number; G: number }> = {
+      ninho_morangos: { M: 240, G: 340 },
+      chocolate_morangos: { M: 240, G: 340 },
+      sonho_valsa: { M: 240, G: 340 },
+      ouro_branco: { M: 240, G: 340 },
+      delicia_abacaxi: { M: 220, G: 320 },
+      maracuja_choc_branco: { M: 220, G: 320 }
+    };
+    const tamKey = String(order.natalBoxTamanho || "").trim().toUpperCase() === "G" ? "G" : "M";
+    const boxPrice = order.natalBoxSabor && boxPrices[order.natalBoxSabor] ? boxPrices[order.natalBoxSabor][tamKey] : 0;
     itemsList.push({
       title: `Sobremesas Box (Natal)`,
       details: [
         `Tamanho: ${tamLabel}`,
         saborLabel ? `Sabor: ${saborLabel}` : "",
-        `Valor: A confirmar (não informado no cardápio)`
+        boxPrice > 0 ? `Valor: ${formatCurrency(boxPrice)}` : ""
       ].filter(Boolean)
     });
   }

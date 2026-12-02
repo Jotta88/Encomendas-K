@@ -228,6 +228,14 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     retangular: 5,
     redonda: 15
   };
+  const PRECOS_NATAL_BOX: Record<string, { M: number; G: number }> = {
+    ninho_morangos: { M: 240, G: 340 },
+    chocolate_morangos: { M: 240, G: 340 },
+    sonho_valsa: { M: 240, G: 340 },
+    ouro_branco: { M: 240, G: 340 },
+    delicia_abacaxi: { M: 220, G: 320 },
+    maracuja_choc_branco: { M: 220, G: 320 }
+  };
 
   const isEmpadaoAdicionalBlocked = (ad: string): boolean => {
     const aliases: Record<string, string[]> = {
@@ -586,13 +594,21 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     return empadaoAdicionais.length * unitPrice;
   };
 
+  const getNatalBoxPrice = (): number => {
+    if (!natalBoxTamanho || !natalBoxSabor) return 0;
+    const prices = PRECOS_NATAL_BOX[natalBoxSabor];
+    if (!prices) return 0;
+    return natalBoxTamanho === "G" ? prices.G : natalBoxTamanho === "M" ? prices.M : 0;
+  };
+
   const totalGeral =
     getBoloGuirlandaPrice() +
     getTortaKremosaPrice() +
     getTortaNatalPrice() +
     getRabanadaPrice() +
     getEmpadaoBasePrice() +
-    getEmpadaoAdicionaisPrice();
+    getEmpadaoAdicionaisPrice() +
+    getNatalBoxPrice();
 
   // FILE UPLOAD
   const handleDragOver = (e: React.DragEvent) => {
@@ -785,7 +801,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     }
 
     if (totalGeral <= 0) {
-      setGenericError("As Sobremesas Box não possuem preço definido no cardápio. Para não finalizar com valor inventado ou cálculo indevido, adicione um produto com valor cadastrado ou consulte nossa equipe no suporte.");
+      setGenericError("Por favor selecione pelo menos um produto com valor definido para finalizar seu pedido.");
       return;
     }
 
@@ -2110,7 +2126,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     src="/assets/natal/sobremesas-box.jpg"
                     alt="Sobremesas Box Karolícias"
                     caption="Sobremesas Box"
-                    subcaption="Tamanhos Box M (~1,200 kg) e Box G (~2,050 kg) • Valor a confirmar"
+                    subcaption="Box M (~1,200 kg) e Box G (~2,050 kg) • R$ 220,00 a R$ 340,00"
                     aspectClass="aspect-[2/3]"
                     sizeClass="w-[96px] sm:w-[118px] md:w-[128px]"
                   />
@@ -2120,9 +2136,16 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       Sobremesas na Box
                     </span>
                     <h4 className="font-black text-base text-gray-900">Sobremesas Box</h4>
-                    <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 font-bold leading-relaxed">
-                      Preço não informado no cardápio (valor a confirmar). Selecione o tamanho e o sabor desejado — nenhum preço é inventado ou cobrado automaticamente.
-                    </p>
+                    <div className="text-[11px] text-gray-700 bg-pink-50/70 border border-pink-100 rounded-xl p-2.5 font-semibold leading-relaxed space-y-1">
+                      <p>
+                        <strong className="text-pink-700">Ninho com morangos, Chocolate com morangos, Sonho de Valsa e Ouro Branco:</strong>{" "}
+                        Em média 1,200 kg - R$ 240,00 • Em média 2,050 kg - R$ 340,00
+                      </p>
+                      <p>
+                        <strong className="text-pink-700">Delícia de abacaxi e Maracujá:</strong>{" "}
+                        Em média 1,2 kg - R$ 220,00 • Em média 2,050 kg - R$ 320,00
+                      </p>
+                    </div>
                   </div>
                 </div>
 
@@ -2133,6 +2156,12 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     {NATAL_BOX_TAMANHOS.map((tam) => {
                       const isBlocked = !!blockedConfigs?.natalBoxTamanhos?.includes(tam.id);
                       const isSelected = natalBoxTamanho === tam.id;
+                      const selectedFlavorPrice =
+                        natalBoxSabor && PRECOS_NATAL_BOX[natalBoxSabor]
+                          ? tam.id === "G"
+                            ? PRECOS_NATAL_BOX[natalBoxSabor].G
+                            : PRECOS_NATAL_BOX[natalBoxSabor].M
+                          : null;
                       return (
                         <button
                           key={tam.id}
@@ -2160,8 +2189,12 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                           <span className="text-[10px] text-gray-500 font-semibold block mt-0.5">
                             {tam.peso}
                           </span>
-                          <span className="text-[10px] font-black text-amber-700 block mt-1">
-                            Valor a confirmar
+                          <span className="text-[11px] font-black text-pink-600 block mt-1">
+                            {selectedFlavorPrice !== null
+                              ? `R$ ${selectedFlavorPrice.toFixed(2)}`
+                              : tam.id === "M"
+                              ? "R$ 220,00 ou R$ 240,00 (conforme sabor)"
+                              : "R$ 320,00 ou R$ 340,00 (conforme sabor)"}
                           </span>
                         </button>
                       );
@@ -2177,6 +2210,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       {NATAL_BOX_SABORES.map((sab) => {
                         const isBlocked = !!blockedConfigs?.natalBoxSabores?.includes(sab.id);
                         const isSelected = natalBoxSabor === sab.id;
+                        const priceMap = PRECOS_NATAL_BOX[sab.id];
+                        const priceForSize = priceMap ? (natalBoxTamanho === "G" ? priceMap.G : priceMap.M) : 0;
                         return (
                           <button
                             key={sab.id}
@@ -2191,9 +2226,16 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                 : "bg-white border-pink-200 text-gray-700 hover:bg-pink-50/20 cursor-pointer"
                             }`}
                           >
-                            <span className="block font-extrabold text-xs text-neutral-800">
-                              {sab.label} {isBlocked ? "(Off)" : ""}
-                            </span>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="block font-extrabold text-xs text-neutral-800">
+                                {sab.label} {isBlocked ? "(Off)" : ""}
+                              </span>
+                              {priceForSize > 0 && (
+                                <span className="font-black text-pink-600 text-xs shrink-0">
+                                  R$ {priceForSize.toFixed(2)}
+                                </span>
+                              )}
+                            </div>
                             {sab.note && (
                               <span className="text-[10px] text-rose-600 font-semibold block mt-0.5">
                                 ({sab.note})
@@ -2331,7 +2373,9 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             Sabor: {NATAL_BOX_SABORES.find(s => s.id === natalBoxSabor)?.label || "A selecionar"}
                           </p>
                         </div>
-                        <span className="font-black text-amber-700 text-xs">Valor a confirmar</span>
+                        <span className="font-black text-pink-600 text-xs">
+                          {natalBoxSabor ? `R$ ${getNatalBoxPrice().toFixed(2)}` : "Selecione o sabor"}
+                        </span>
                       </div>
                     )}
 
@@ -2542,7 +2586,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     <div className="space-y-1 border-t border-pink-100 pt-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] text-gray-500 font-bold uppercase">SOBREMESAS BOX</span>
-                        <span className="font-black text-amber-700">A confirmar</span>
+                        <span className="font-black text-pink-600">R$ {getNatalBoxPrice().toFixed(2)}</span>
                       </div>
                       <p className="text-neutral-800 font-bold">
                         {natalBoxTamanho === "G" ? "Box G (~2,050 kg)" : "Box M (~1,200 kg)"} • {NATAL_BOX_SABORES.find(s => s.id === natalBoxSabor)?.label || natalBoxSabor}
