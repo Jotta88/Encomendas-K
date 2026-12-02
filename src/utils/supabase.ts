@@ -1,4 +1,4 @@
-import { isStoreCurrentlyClosed, isSlotBlocked } from "./storeStatus";
+import { isStoreCurrentlyClosed, isSlotBlocked, isDateFullyBlocked } from "./storeStatus";
 
 export function isValidOrder(o: any): boolean {
   if (!o) return false;
@@ -977,11 +977,10 @@ export class SupabaseService {
   public async createOrder(order: any): Promise<any> {
     // Validação estrita: Bloqueio às 19:30 e respeito total às configurações de bloqueio
     let configs = this.latestBlockedConfigs;
-    if (!configs) {
-      try {
-        configs = await this.getBlockedConfigs();
-      } catch {}
-    }
+    try {
+      const freshConfigs = await this.getBlockedConfigs();
+      if (freshConfigs) configs = freshConfigs;
+    } catch {}
 
     const closureCheck = isStoreCurrentlyClosed(configs || undefined);
     if (closureCheck.isClosed) {
@@ -990,7 +989,7 @@ export class SupabaseService {
 
     const pDate = order.pickupDate || order.deliveryDate || "";
     const pTime = order.pickupTime || order.deliveryTime || "";
-    if (pDate && pTime && isSlotBlocked(pDate, pTime, configs || undefined)) {
+    if (!pDate || !pTime || isDateFullyBlocked(pDate, configs || undefined) || isSlotBlocked(pDate, pTime, configs || undefined)) {
       throw new Error(`A data (${pDate}) ou o horário (${pTime}) selecionado está bloqueado e não aceita novas solicitações.`);
     }
 

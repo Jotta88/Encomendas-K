@@ -46,6 +46,7 @@ import AdminChatView from "./AdminChatView";
 import AdminStorageTools from "./AdminStorageTools";
 import { normalizeDateToISO, formatDateToBR, getTodayISO } from "../utils/dateUtils";
 import { printOrder } from "../utils/printOrder";
+import { ALL_CLOCK_HOURS } from "../utils/storeStatus";
 import { 
   BarChart, 
   Bar, 
@@ -614,6 +615,18 @@ export default function AdminView({
     );
   };
 
+  const handleBlockAllHoursGlobal = () => {
+    const currentHours = blockedConfigs.hours || [];
+    const merged = Array.from(new Set([...currentHours, ...ALL_CLOCK_HOURS]));
+    const updated = { ...blockedConfigs, hours: merged };
+    saveAndApplyBlockedConfigs(updated);
+    logAdminAction(
+      "Bloqueou TODOS os horários do relógio (00:00 às 23:00)",
+      "Bloqueio global em lote para todos os 24 horários do relógio",
+      "Horários"
+    );
+  };
+
   const handleClearAllBlockedHours = () => {
     if (window.confirm("Deseja realmente remover TODOS os bloqueios de horários?")) {
       const updated = { ...blockedConfigs, hours: [] };
@@ -827,7 +840,7 @@ export default function AdminView({
     tamanhos: ["P", "M", "G"]
   };
 
-  const TIME_SLOTS = ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"];
+  const TIME_SLOTS = ALL_CLOCK_HOURS;
 
   // DASHBOARD CALCULATIONS
   const getDashboardData = () => {
@@ -2495,7 +2508,7 @@ export default function AdminView({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-pink-100 pb-2 mb-2 gap-4">
               <h4 className="font-extrabold text-neutral-800 text-sm flex items-center gap-1.5">
                 <Clock className="w-4.5 h-4.5 text-pink-600" />
-                Bloquear Horários de Retirada
+                Bloquear Horários (00:00 às 23:00)
               </h4>
               <div className="flex flex-wrap items-center gap-2">
                  <span className="text-xs font-bold text-gray-500">Filtrar/Gerenciar por Data:</span>
@@ -2510,11 +2523,21 @@ export default function AdminView({
                      Ver Geral / Todos os Dias
                    </button>
                  ) : (
-                   (blockedConfigs.hours || []).length > 0 && (
-                     <button type="button" onClick={handleClearAllBlockedHours} className="text-[10px] font-bold text-rose-700 bg-rose-100 hover:bg-rose-200 px-2 py-1 rounded-lg transition-colors cursor-pointer">
-                       Limpar Todos os Horários
+                   <>
+                     <button
+                       type="button"
+                       onClick={handleBlockAllHoursGlobal}
+                       className="text-[10px] font-bold text-white bg-rose-600 hover:bg-rose-700 px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
+                     >
+                       <Lock className="w-3 h-3" />
+                       <span>Bloquear Todos (00h–23h)</span>
                      </button>
-                   )
+                     {(blockedConfigs.hours || []).length > 0 && (
+                       <button type="button" onClick={handleClearAllBlockedHours} className="text-[10px] font-bold text-rose-700 bg-rose-100 hover:bg-rose-200 px-2 py-1 rounded-lg transition-colors cursor-pointer">
+                         Limpar Todos os Horários
+                       </button>
+                     )}
+                   </>
                  )}
               </div>
             </div>
@@ -2546,11 +2569,11 @@ export default function AdminView({
               </div>
             ) : (
               <p className="text-xs text-gray-600 font-bold">
-                Clique nos horários abaixo para bloqueá-los em <strong>TODOS OS DIAS</strong>. Para bloquear horários de uma data específica, escolha a data no campo acima.
+                Clique nos horários do relógio (00:00 às 23:00) para bloquear pedidos e retiradas em <strong>TODOS OS DIAS</strong>. Enquanto um horário estiver bloqueado, ninguém conseguirá fazer pedido naquele horário.
               </p>
             )}
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[10px] font-bold">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-[10px] font-bold">
               {TIME_SLOTS.map((slot) => {
                 const targetSlot = hoursDateFilter ? `${hoursDateFilter}|${slot}` : slot;
                 const isBlocked = (blockedConfigs.hours || []).includes(targetSlot);

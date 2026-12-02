@@ -1,5 +1,10 @@
 import { BlockedConfigs } from '../types';
 
+export const ALL_CLOCK_HOURS = Array.from(
+  { length: 24 },
+  (_, i) => `${String(i).padStart(2, '0')}:00`
+);
+
 export const OPERATIONAL_TIME_SLOTS = [
   '10:00',
   '11:00',
@@ -31,6 +36,7 @@ export function getBrasiliaTime(): {
     minute: 'numeric',
     second: 'numeric',
     hour12: false,
+    hourCycle: 'h23',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit'
@@ -42,7 +48,8 @@ export function getBrasiliaTime(): {
     partMap[p.type] = p.value;
   });
 
-  const hour = parseInt(partMap.hour, 10);
+  const rawHour = parseInt(partMap.hour, 10);
+  const hour = rawHour === 24 ? 0 : rawHour;
   const minutes = parseInt(partMap.minute, 10);
   const seconds = parseInt(partMap.second, 10);
   const dateStr = `${partMap.year}-${partMap.month}-${partMap.day}`;
@@ -76,8 +83,30 @@ export function isStoreCurrentlyClosed(blockedConfigs?: BlockedConfigs): {
     };
   }
 
-  // 2. Bloqueio automático após as 19:30 (solicitações permitidas apenas até as 19:30)
-  const { isPast19h, timeFormatted } = getBrasiliaTime();
+  const { hour, dateStr, isPast19h, timeFormatted } = getBrasiliaTime();
+  const currentHourSlot = `${String(hour).padStart(2, '0')}:00`;
+
+  // 2. Bloqueio por horário do relógio (00:00 às 23:00): bloqueia pedidos durante qualquer hora bloqueada
+  if (blockedConfigs?.hours && blockedConfigs.hours.length > 0) {
+    const isAllClockBlocked = ALL_CLOCK_HOURS.every((slot) => blockedConfigs.hours.includes(slot));
+    const isAllOperationalBlocked = OPERATIONAL_TIME_SLOTS.every((slot) => blockedConfigs.hours.includes(slot));
+
+    if (isAllClockBlocked || isAllOperationalBlocked) {
+      return {
+        isClosed: true,
+        reason: 'Todos os horários para novas encomendas estão bloqueados pela administração no momento.'
+      };
+    }
+
+    if (isSlotBlocked(dateStr, currentHourSlot, blockedConfigs)) {
+      return {
+        isClosed: true,
+        reason: `Os pedidos estão bloqueados neste horário (${currentHourSlot}). Tente novamente em um horário liberado.`
+      };
+    }
+  }
+
+  // 3. Bloqueio automático após as 19:30 (solicitações permitidas apenas até as 19:30)
   if (isPast19h || blockedConfigs?.closeAfter19) {
     if (isPast19h) {
       return {
