@@ -293,7 +293,7 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
       maracuja_choc_branco: { M: 220, G: 320 }
     };
     const tamKey = order.natalBoxTamanho === "G" ? "G" : "M";
-    const tamStr = order.natalBoxTamanho === "G" ? "Box G (~2,050 kg)" : "Box M (~1,200 kg)";
+    const tamStr = order.natalBoxTamanho === "G" ? "Tam G (~2,050 kg)" : "Tam M (~1,200 kg)";
     const sabStr = (order.natalBoxSabor && natalBoxFlavors[order.natalBoxSabor]) || order.natalBoxSabor || "";
     const boxPrice = order.natalBoxSabor && natalBoxPrices[order.natalBoxSabor] ? natalBoxPrices[order.natalBoxSabor][tamKey] : 0;
     items.push({

@@ -3419,8 +3419,8 @@ export default function AdminView({
                 <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Tamanhos Sobremesas Box (Natal)</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] font-bold">
                   {[
-                    { id: "M", label: "Box M (peso aprox. 1,200 kg)" },
-                    { id: "G", label: "Box G (peso aprox. 2,050 kg)" }
+                    { id: "M", label: "Tam M (peso aprox. 1,200 kg)" },
+                    { id: "G", label: "Tam G (peso aprox. 2,050 kg)" }
                   ].map((t) => {
                     const isBlocked = (blockedConfigs.natalBoxTamanhos || []).includes(t.id);
                     return (
@@ -4234,7 +4234,7 @@ export default function AdminView({
                             <span>SOBREMESAS BOX (NATAL)</span>
                           </div>
                           <p className="text-[11px] text-gray-700">
-                            Tamanho: <strong>{selectedOrder.natalBoxTamanho === "G" ? "Box G (~2,050 kg)" : "Box M (~1,200 kg)"}</strong>
+                            Tamanho: <strong>{selectedOrder.natalBoxTamanho === "G" ? "Tam G (~2,050 kg)" : "Tam M (~1,200 kg)"}</strong>
                           </p>
                           {selectedOrder.natalBoxSabor && (() => {
                             const boxPriceMap: Record<string, { M: number; G: number }> = {

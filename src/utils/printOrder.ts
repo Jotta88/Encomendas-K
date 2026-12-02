@@ -217,8 +217,8 @@ export function printOrder(rawOrder: Order): void {
   const mapNatalBoxTamanho = (tam?: string): string => {
     if (!isValidStr(tam)) return "Padrão";
     const t = String(tam).trim().toUpperCase();
-    if (t === "M") return "Box M (Peso aprox. 1,200 kg)";
-    if (t === "G") return "Box G (Peso aprox. 2,050 kg)";
+    if (t === "M") return "Tam M (Peso aprox. 1,200 kg)";
+    if (t === "G") return "Tam G (Peso aprox. 2,050 kg)";
     return String(tam);
   };
 
