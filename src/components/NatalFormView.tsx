@@ -126,8 +126,8 @@ const NATAL_TORTAS_MODELOS: NatalTortaModel[] = [
 ];
 
 const NATAL_BOX_TAMANHOS = [
-  { id: "M", label: "Tam M", peso: "Peso aproximado: 1,200 kg" },
-  { id: "G", label: "Tam G", peso: "Peso aproximado: 2,050 kg" }
+  { id: "M", label: "Em média 1,200 kg" },
+  { id: "G", label: "Em média 2,050 kg" }
 ];
 
 const NATAL_BOX_SABORES = [
@@ -2142,7 +2142,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     src="/assets/natal/sobremesas-box.jpg"
                     alt="Sobremesas Box Karolícias"
                     caption="Sobremesas Box"
-                    subcaption="Tam M (~1,200 kg) e Tam G (~2,050 kg) • R$ 220,00 a R$ 340,00"
+                    subcaption="Em média 1,200 kg e 2,050 kg • R$ 220,00 a R$ 340,00"
                     aspectClass="aspect-[2/3]"
                     sizeClass="w-[96px] sm:w-[118px] md:w-[128px]"
                   />
@@ -2165,9 +2165,9 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                   </div>
                 </div>
 
-                {/* TAMANHOS */}
+                {/* TAMANHOS / PESOS */}
                 <div className="space-y-2 pt-2 border-t border-pink-100">
-                  <label className="block">Escolha o Tamanho:</label>
+                  <label className="block">Escolha a Opção de Peso:</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {NATAL_BOX_TAMANHOS.map((tam) => {
                       const isBlocked = !!blockedConfigs?.natalBoxTamanhos?.includes(tam.id);
@@ -2202,9 +2202,6 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                           <span className="block font-black text-xs text-neutral-900">
                             {tam.label} {isBlocked ? "(Indisponível)" : ""}
                           </span>
-                          <span className="text-[10px] text-gray-500 font-semibold block mt-0.5">
-                            {tam.peso}
-                          </span>
                           <span className="text-[11px] font-black text-pink-600 block mt-1">
                             {selectedFlavorPrice !== null
                               ? `R$ ${selectedFlavorPrice.toFixed(2)}`
@@ -2223,7 +2220,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                   <div className="space-y-2 pt-2 border-t border-pink-100">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
                       <label className="block text-pink-700 font-extrabold text-xs">
-                        Escolha o Sabor ({natalBoxTamanho === "G" ? "Tam G" : "Tam M"}):
+                        Escolha o Sabor ({natalBoxTamanho === "G" ? "Em média 2,050 kg" : "Em média 1,200 kg"}):
                       </label>
                       <span className="text-[10px] text-gray-500 font-semibold">
                         Toque na foto para ampliar
@@ -2235,7 +2232,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                         const isSelected = natalBoxSabor === sab.id;
                         const priceMap = PRECOS_NATAL_BOX[sab.id];
                         const priceForSize = priceMap ? (natalBoxTamanho === "G" ? priceMap.G : priceMap.M) : 0;
-                        const tamLabel = natalBoxTamanho === "G" ? "Tam G (~2,050 kg)" : "Tam M (~1,200 kg)";
+                        const tamLabel = natalBoxTamanho === "G" ? "Em média 2,050 kg" : "Em média 1,200 kg";
 
                         return (
                           <div
@@ -2294,7 +2291,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
                               <div className="pt-0.5 flex items-baseline justify-between gap-2">
                                 <span className="text-[10px] text-gray-500 font-semibold">
-                                  {natalBoxTamanho === "G" ? "Tam G (~2,050 kg)" : "Tam M (~1,200 kg)"}
+                                  {natalBoxTamanho === "G" ? "Em média 2,050 kg" : "Em média 1,200 kg"}
                                 </span>
                                 {priceForSize > 0 && (
                                   <span className="text-sm font-black text-pink-600 shrink-0">
@@ -2429,7 +2426,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       <div className="bg-white p-2.5 rounded-xl border border-pink-100 flex items-start justify-between gap-2 shadow-3xs">
                         <div>
                           <span className="font-extrabold text-gray-800">
-                            Sobremesas Box • {natalBoxTamanho === "G" ? "Tam G (~2,050 kg)" : "Tam M (~1,200 kg)"}
+                            Sobremesas Box • {natalBoxTamanho === "G" ? "Em média 2,050 kg" : "Em média 1,200 kg"}
                           </span>
                           <p className="text-[11px] text-gray-600 font-medium">
                             Sabor: {NATAL_BOX_SABORES.find(s => s.id === natalBoxSabor)?.label || "A selecionar"}
@@ -2651,7 +2648,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                         <span className="font-black text-pink-600">R$ {getNatalBoxPrice().toFixed(2)}</span>
                       </div>
                       <p className="text-neutral-800 font-bold">
-                        {natalBoxTamanho === "G" ? "Tam G (~2,050 kg)" : "Tam M (~1,200 kg)"} • {NATAL_BOX_SABORES.find(s => s.id === natalBoxSabor)?.label || natalBoxSabor}
+                        {natalBoxTamanho === "G" ? "Em média 2,050 kg" : "Em média 1,200 kg"} • {NATAL_BOX_SABORES.find(s => s.id === natalBoxSabor)?.label || natalBoxSabor}
                       </p>
                     </div>
                   )}
