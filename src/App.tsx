@@ -43,9 +43,9 @@ import AdminView from "./components/AdminView";
 import UserChatView from "./components/UserChatView";
 import { playOrderChimeSound } from "./utils/soundAlert";
 
-// Primary Supabase credentials for the app (ynbnshwexitzzyowboex)
-const FIXED_SUPABASE_URL = "https://ynbnshwexitzzyowboex.supabase.co";
-const FIXED_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InluYm5zaHdleGl0enp5b3dib2V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0MzQ3MTEsImV4cCI6MjEwODAxMDcxMX0.fFz35uYOQrp5RejzInR6gmnt-pdhyW6GAIjaedhGvQM";
+// Primary Supabase credentials for the app (uooqgfszuhybybqzcmui)
+const FIXED_SUPABASE_URL = "https://uooqgfszuhybybqzcmui.supabase.co";
+const FIXED_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVvb3FnZnN6dWh5YnlicXpjbXVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTYxMDksImV4cCI6MjExMTg3MjEwOX0.J__JbUkPgkL5aWO4-l4o8SAaovicBOdjr9IB6Z-UKss";
 
 const FIXED_CONFIG: SupabaseConfig = {
   url: FIXED_SUPABASE_URL,

@@ -37,12 +37,17 @@ import {
   doc, 
   getDoc,
   setDoc,
+  updateDoc,
   onSnapshot
 } from "firebase/firestore";
 
 // Primary Supabase database for ALL NEW WRITES and primary reads
-export const NEW_SUPABASE_URL = "https://ynbnshwexitzzyowboex.supabase.co";
-export const NEW_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InluYm5zaHdleGl0enp5b3dib2V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0MzQ3MTEsImV4cCI6MjEwODAxMDcxMX0.fFz35uYOQrp5RejzInR6gmnt-pdhyW6GAIjaedhGvQM";
+export const NEW_SUPABASE_URL = "https://uooqgfszuhybybqzcmui.supabase.co";
+export const NEW_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVvb3FnZnN6dWh5YnlicXpjbXVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTYxMDksImV4cCI6MjExMTg3MjEwOX0.J__JbUkPgkL5aWO4-l4o8SAaovicBOdjr9IB6Z-UKss";
+
+// Legacy Supabase database 0 (Previous Primary - READ-ONLY fallback for historical data & receipts)
+export const LEGACY_SUPABASE_URL_0 = "https://ynbnshwexitzzyowboex.supabase.co";
+export const LEGACY_SUPABASE_KEY_0 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InluYm5zaHdleGl0enp5b3dib2V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0MzQ3MTEsImV4cCI6MjEwODAxMDcxMX0.fFz35uYOQrp5RejzInR6gmnt-pdhyW6GAIjaedhGvQM";
 
 // Legacy Supabase database 1 (Former Primary - READ-ONLY fallback for historical data)
 export const LEGACY_SUPABASE_URL_1 = "https://agkkzrvsbojpjmyoioaw.supabase.co";
@@ -60,7 +65,7 @@ function resolveExistingReceipt(value: any): any {
   const isPdf = value.toLowerCase().endsWith(".pdf");
   const subFolder = isPdf ? "pdf/" : "";
   const cleanPath = value.startsWith("pdf/") ? value : `${subFolder}${value}`;
-  return `${NEW_SUPABASE_URL}/storage/v1/object/public/comprovantes/${cleanPath}`;
+  return `${LEGACY_SUPABASE_URL_0}/storage/v1/object/public/comprovantes/${cleanPath}`;
 }
 
 function getLocalCache<T>(key: string, defaultValue: T): T {
@@ -119,6 +124,7 @@ export interface DatabaseDiagnosticResult {
 export class SupabaseService {
   public config: SupabaseConfig | null;
   private client: SupabaseClient | null = null;
+  private legacyClient0: SupabaseClient | null = null;
   private legacyClient1: SupabaseClient | null = null;
   private legacyClient2: SupabaseClient | null = null;
   public latestBlockedConfigs: any = null;
@@ -145,6 +151,16 @@ export class SupabaseService {
     return this.client;
   }
 
+  // Legacy client 0 (Previous Primary ynbnshwexitzzyowboex - Read-Only)
+  public getLegacyClient0(): SupabaseClient | null {
+    if (!this.legacyClient0) {
+      try {
+        this.legacyClient0 = createClient(LEGACY_SUPABASE_URL_0, LEGACY_SUPABASE_KEY_0);
+      } catch {}
+    }
+    return this.legacyClient0;
+  }
+
   // Legacy client 1 (Former Primary - Read-Only)
   public getLegacyClient1(): SupabaseClient | null {
     if (!this.legacyClient1) {
@@ -167,7 +183,7 @@ export class SupabaseService {
 
   // Backwards compatibility for getLegacyClient
   public getLegacyClient(): SupabaseClient | null {
-    return this.getLegacyClient1() || this.getLegacyClient2();
+    return this.getLegacyClient0() || this.getLegacyClient1() || this.getLegacyClient2();
   }
 
   public isConfigured(): boolean {
@@ -338,7 +354,7 @@ export class SupabaseService {
         continue;
       }
 
-      // 2. Checa se já existe no novo banco de dados Supabase
+      // 2. Checa se já existe no novo banco de dados Supabase (e no banco anterior)
       if (client) {
         try {
           const { data, error } = await client
@@ -347,7 +363,16 @@ export class SupabaseService {
             .eq("protocol", pinString)
             .limit(1);
 
-          if (!error && (!data || data.length === 0)) {
+          let existsInLegacy0 = false;
+          const leg0 = this.getLegacyClient0();
+          if (leg0 && !error && (!data || data.length === 0)) {
+            try {
+              const { data: d0 } = await leg0.from("orders").select("protocol").eq("protocol", pinString).limit(1);
+              if (d0 && d0.length > 0) existsInLegacy0 = true;
+            } catch {}
+          }
+
+          if (!error && (!data || data.length === 0) && !existsInLegacy0) {
             isUnique = true;
             break;
           }
@@ -403,7 +428,16 @@ export class SupabaseService {
             .eq("protocol", pinString)
             .limit(1);
 
-          if (!error && (!data || data.length === 0)) {
+          let existsInLegacy0 = false;
+          const leg0 = this.getLegacyClient0();
+          if (leg0 && !error && (!data || data.length === 0)) {
+            try {
+              const { data: d0 } = await leg0.from("orders").select("protocol").eq("protocol", pinString).limit(1);
+              if (d0 && d0.length > 0) existsInLegacy0 = true;
+            } catch {}
+          }
+
+          if (!error && (!data || data.length === 0) && !existsInLegacy0) {
             isUnique = true;
             break;
           }
@@ -467,12 +501,23 @@ export class SupabaseService {
 
   public async deleteComprovantes(bucketName: string, storagePaths: string[]): Promise<boolean> {
     const client = this.getClient();
-    if (!client || !storagePaths || storagePaths.length === 0) return false;
+    const leg0 = this.getLegacyClient0();
+    if ((!client && !leg0) || !storagePaths || storagePaths.length === 0) return false;
     try {
       const validPaths = storagePaths.filter(p => !!p && typeof p === "string" && p.trim() !== "");
       if (validPaths.length === 0) return true;
-      const { error } = await client.storage.from(bucketName).remove(validPaths);
-      return !error;
+      let ok = false;
+      if (client) {
+        const { error } = await client.storage.from(bucketName).remove(validPaths);
+        if (!error) ok = true;
+      }
+      if (leg0) {
+        try {
+          const { error: legErr } = await leg0.storage.from(bucketName).remove(validPaths);
+          if (!legErr) ok = true;
+        } catch {}
+      }
+      return ok;
     } catch {
       return false;
     }
@@ -546,8 +591,9 @@ export class SupabaseService {
     let errorCount = 0;
 
     try {
-      const { data: dbOrders, error: fetchErr } = await client.from("orders").select("*");
-      if (fetchErr || !dbOrders) {
+      const sources: Array<{ name: string; dbClient: SupabaseClient; orders: any[] }> = [];
+      const { data: primaryOrders, error: fetchErr } = await client.from("orders").select("*");
+      if (fetchErr && !this.getLegacyClient0()) {
         return {
           success: false,
           cutoffDate: cutoffStr,
@@ -556,6 +602,15 @@ export class SupabaseService {
           errorCount: 1,
           message: fetchErr?.message || "Erro ao consultar pedidos para limpeza."
         };
+      }
+      if (primaryOrders) sources.push({ name: "primary", dbClient: client, orders: primaryOrders });
+
+      const leg0 = this.getLegacyClient0();
+      if (leg0) {
+        try {
+          const { data: legOrders } = await leg0.from("orders").select("*");
+          if (legOrders) sources.push({ name: "legacy0", dbClient: leg0, orders: legOrders });
+        } catch {}
       }
 
       const parseOrderDateHelper = (order: any): Date | null => {
@@ -614,80 +669,82 @@ export class SupabaseService {
         return Array.from(new Set(paths));
       };
 
-      for (const order of dbOrders) {
-        let itemsObj: any = null;
-        if (typeof order.items === "string") {
-          try { itemsObj = JSON.parse(order.items); } catch {}
-        } else if (order.items && typeof order.items === "object") {
-          itemsObj = order.items;
-        }
-
-        // Verifica se o pedido possui algum comprovante anexado
-        const hasDirectReceipt = !!(order.receipt_url || order.comprovante);
-        const hasItemReceipt = !!(itemsObj && (itemsObj.receipt_url || itemsObj.comprovante || itemsObj.receipt_base64 || itemsObj.comprovante_base64 || itemsObj.storage_path));
-        
-        if (!hasDirectReceipt && !hasItemReceipt) {
-          continue;
-        }
-
-        // Verifica a data do pedido contra o corte (do mês anterior ao anterior para trás)
-        const orderDate = parseOrderDateHelper(order) || (itemsObj ? parseOrderDateHelper(itemsObj) : null);
-        if (!orderDate || orderDate.getTime() >= cutoff.getTime()) {
-          continue; // Pedido recente (do mês passado ou mês atual) é preservado!
-        }
-
-        // Pedido elegível para exclusão do comprovante
-        const pathsToDelete: string[] = [];
-        if (order.receipt_url) {
-          pathsToDelete.push(...extractStoragePathsFromText(order.receipt_url, order.protocol));
-        }
-        if (order.comprovante && typeof order.comprovante === "string" && !order.comprovante.startsWith("data:")) {
-          pathsToDelete.push(...extractStoragePathsFromText(order.comprovante, order.protocol));
-        }
-        if (itemsObj) {
-          if (itemsObj.receipt_url) pathsToDelete.push(...extractStoragePathsFromText(itemsObj.receipt_url, order.protocol));
-          if (itemsObj.comprovante && !itemsObj.comprovante.startsWith("data:")) pathsToDelete.push(...extractStoragePathsFromText(itemsObj.comprovante, order.protocol));
-          if (itemsObj.storage_path) pathsToDelete.push(itemsObj.storage_path);
-        }
-
-        const uniquePaths = Array.from(new Set(pathsToDelete));
-        if (uniquePaths.length > 0) {
-          try {
-            await this.deleteComprovantes("comprovantes", uniquePaths);
-            cleanedFilesCount += uniquePaths.length;
-          } catch (storageErr) {
-            console.warn(`Aviso ao excluir comprovantes do storage para o pedido ${order.protocol}:`, storageErr);
+      for (const source of sources) {
+        for (const order of source.orders) {
+          let itemsObj: any = null;
+          if (typeof order.items === "string") {
+            try { itemsObj = JSON.parse(order.items); } catch {}
+          } else if (order.items && typeof order.items === "object") {
+            itemsObj = order.items;
           }
-        }
 
-        // Atualiza o registro no banco de dados limpando os campos de comprovante
-        try {
-          const updatePayload: any = {
-            receipt_url: null,
-            comprovante: null,
-          };
+          // Verifica se o pedido possui algum comprovante anexado
+          const hasDirectReceipt = !!(order.receipt_url || order.comprovante);
+          const hasItemReceipt = !!(itemsObj && (itemsObj.receipt_url || itemsObj.comprovante || itemsObj.receipt_base64 || itemsObj.comprovante_base64 || itemsObj.storage_path));
+          
+          if (!hasDirectReceipt && !hasItemReceipt) {
+            continue;
+          }
 
+          // Verifica a data do pedido contra o corte (do mês anterior ao anterior para trás)
+          const orderDate = parseOrderDateHelper(order) || (itemsObj ? parseOrderDateHelper(itemsObj) : null);
+          if (!orderDate || orderDate.getTime() >= cutoff.getTime()) {
+            continue; // Pedido recente (do mês passado ou mês atual) é preservado!
+          }
+
+          // Pedido elegível para exclusão do comprovante
+          const pathsToDelete: string[] = [];
+          if (order.receipt_url) {
+            pathsToDelete.push(...extractStoragePathsFromText(order.receipt_url, order.protocol));
+          }
+          if (order.comprovante && typeof order.comprovante === "string" && !order.comprovante.startsWith("data:")) {
+            pathsToDelete.push(...extractStoragePathsFromText(order.comprovante, order.protocol));
+          }
           if (itemsObj) {
-            itemsObj.receipt_url = null;
-            itemsObj.comprovante = null;
-            itemsObj.receipt_base64 = null;
-            itemsObj.comprovante_base64 = null;
-            itemsObj.storage_path = null;
-            itemsObj.comprovante_auto_cleaned = true;
-            itemsObj.comprovante_cleaned_at = new Date().toISOString();
-            updatePayload.items = JSON.stringify(itemsObj);
+            if (itemsObj.receipt_url) pathsToDelete.push(...extractStoragePathsFromText(itemsObj.receipt_url, order.protocol));
+            if (itemsObj.comprovante && !itemsObj.comprovante.startsWith("data:")) pathsToDelete.push(...extractStoragePathsFromText(itemsObj.comprovante, order.protocol));
+            if (itemsObj.storage_path) pathsToDelete.push(itemsObj.storage_path);
           }
 
-          const { error: updateErr } = await client.from("orders").update(updatePayload).eq("id", order.id);
-          if (updateErr) {
-            errorCount++;
-            console.warn(`Erro ao atualizar banco para o pedido ${order.protocol}:`, updateErr);
-          } else {
-            cleanedOrdersCount++;
+          const uniquePaths = Array.from(new Set(pathsToDelete));
+          if (uniquePaths.length > 0) {
+            try {
+              await this.deleteComprovantes("comprovantes", uniquePaths);
+              cleanedFilesCount += uniquePaths.length;
+            } catch (storageErr) {
+              console.warn(`Aviso ao excluir comprovantes do storage para o pedido ${order.protocol}:`, storageErr);
+            }
           }
-        } catch (dbErr) {
-          errorCount++;
-          console.warn(`Falha na atualização do pedido ${order.protocol}:`, dbErr);
+
+          // Atualiza o registro no banco de dados limpando os campos de comprovante
+          try {
+            const updatePayload: any = {
+              receipt_url: null,
+              comprovante: null,
+            };
+
+            if (itemsObj) {
+              itemsObj.receipt_url = null;
+              itemsObj.comprovante = null;
+              itemsObj.receipt_base64 = null;
+              itemsObj.comprovante_base64 = null;
+              itemsObj.storage_path = null;
+              itemsObj.comprovante_auto_cleaned = true;
+              itemsObj.comprovante_cleaned_at = new Date().toISOString();
+              updatePayload.items = JSON.stringify(itemsObj);
+            }
+
+            const { error: updateErr } = await source.dbClient.from("orders").update(updatePayload).eq("id", order.id);
+            if (updateErr) {
+              errorCount++;
+              console.warn(`Erro ao atualizar banco para o pedido ${order.protocol}:`, updateErr);
+            } else {
+              cleanedOrdersCount++;
+            }
+          } catch (dbErr) {
+            errorCount++;
+            console.warn(`Falha na atualização do pedido ${order.protocol}:`, dbErr);
+          }
         }
       }
 
@@ -763,6 +820,7 @@ export class SupabaseService {
   // --- ORDERS ---
   public async getOrders(queryStr?: string, recentMonthsOnly: boolean = false): Promise<Order[]> {
     let primaryOrders: any[] = [];
+    let legacyOrders0: any[] = [];
     let legacyOrders1: any[] = [];
     let legacyOrders2: any[] = [];
     let fbOrders: any[] = [];
@@ -774,7 +832,7 @@ export class SupabaseService {
     // O >= não tem limite superior, então pedidos feitos para o "mês posterior" (futuros) também entram.
     const startOfSearchISO = new Date(now.getFullYear(), now.getMonth() - 2, 1).toISOString();
 
-    // 1. Fetch from Primary Supabase (NEW DATABASE: ynbnshwexitzzyowboex.supabase.co)
+    // 1. Fetch from Primary Supabase (NEW DATABASE: uooqgfszuhybybqzcmui.supabase.co)
     const client = this.getClient();
     if (client) {
       try {
@@ -793,7 +851,23 @@ export class SupabaseService {
       }
     }
 
-    // 2. Fetch from Legacy Supabase 1 (Former Primary - READ-ONLY)
+    // 2. Fetch from Legacy Supabase 0 (Previous Primary ynbnshwexitzzyowboex - READ-ONLY)
+    const legClient0 = this.getLegacyClient0();
+    if (legClient0) {
+      try {
+        let query = legClient0.from("orders").select("*");
+        if (queryStr) {
+          query = query.or(`protocol.ilike.%${queryStr}%,clientname.ilike.%${queryStr}%,clientphone.ilike.%${queryStr}%`);
+        }
+        if (recentMonthsOnly) {
+          query = query.gte("created_at", startOfSearchISO);
+        }
+        const { data } = await query;
+        if (data && Array.isArray(data)) legacyOrders0 = data;
+      } catch {}
+    }
+
+    // 3. Fetch from Legacy Supabase 1 (Former Primary - READ-ONLY)
     const legClient1 = this.getLegacyClient1();
     if (legClient1) {
       try {
@@ -932,7 +1006,16 @@ export class SupabaseService {
       }
     });
 
-    // Primary NEW Supabase database (Highest priority)
+    // Historical Legacy 0 (Previous Primary ynbnshwexitzzyowboex)
+    legacyOrders0.forEach(rawO => {
+      const o = normalizeDbOrder(rawO);
+      if (isValidOrder(o)) {
+        const key = String(o.protocol || o.protocolo || o.id || "").trim().toUpperCase();
+        if (key) mergedMap.set(key, o);
+      }
+    });
+
+    // Primary NEW Supabase database (uooqgfszuhybybqzcmui - Highest priority)
     primaryOrders.forEach(o => {
       const normalized = normalizeDbOrder(o);
 
@@ -1000,7 +1083,7 @@ export class SupabaseService {
     // Garante que o protocolo NUNCA seja repetido e seja 100% novo
     let finalProtocol = String(order.protocol || order.protocolo || "").trim();
     if (!finalProtocol || finalProtocol === "undefined" || finalProtocol === "null") {
-      finalProtocol = await this.generateUniqueProtocol();
+      finalProtocol = isNatal ? await this.generateUniqueNatalProtocol() : await this.generateUniqueProtocol();
     } else if (client) {
       // Checa se já existe algum pedido com esse protocolo no banco novo
       try {
@@ -1011,7 +1094,7 @@ export class SupabaseService {
           .limit(1);
         if (existing && existing.length > 0) {
           // Protocolo já usado! Gera um novo e único
-          finalProtocol = await this.generateUniqueProtocol();
+          finalProtocol = isNatal ? await this.generateUniqueNatalProtocol() : await this.generateUniqueProtocol();
         }
       } catch {}
     }
@@ -1022,7 +1105,7 @@ export class SupabaseService {
       protocolo: finalProtocol
     });
 
-    const dbPayload = {
+    const corePayload = {
       id: String(order.id || ("ord_" + Date.now())),
       protocol: finalProtocol,
       clientname: order.clientName || order.clientname || order.client_name || "Cliente",
@@ -1036,6 +1119,35 @@ export class SupabaseService {
       comprovante: order.comprovante || order.receipt_url || null,
       items: fullOrderJson,
       created_at: order.created_at || order.createdAt || new Date().toISOString()
+    };
+
+    const dbPayload = {
+      ...corePayload,
+      original_file_name: order.original_file_name ?? null,
+      stored_file_name: order.stored_file_name ?? null,
+      original_size: order.original_size ?? null,
+      compressed_size: order.compressed_size ?? null,
+      compression_percentage: order.compression_percentage ?? null,
+      mime_type: order.mime_type ?? null,
+      bucket_name: order.bucket_name ?? "comprovantes",
+      storage_path: order.storage_path ?? null,
+      is_natal_order: isNatal,
+      has_bolo_guirlanda: !!order.hasBoloGuirlanda,
+      bolo_guirlanda_qtd: Number(order.boloGuirlandaQtd || 0),
+      has_torta_kremosa: !!order.hasTortaKremosa,
+      torta_kremosa_sabor: order.tortaKremosaSabor ?? null,
+      torta_kremosa_adicionais: order.tortaKremosaAdicionais ? JSON.stringify(order.tortaKremosaAdicionais) : null,
+      has_torta_natal: !!order.hasTortaNatal,
+      torta_natal_modelo: order.tortaNatalModelo ?? null,
+      torta_natal_peso: order.tortaNatalPeso ?? null,
+      torta_natal_massa: order.tortaNatalMassa ?? null,
+      torta_natal_recheios_tradicionais: order.tortaNatalRecheiosTradicionais ? JSON.stringify(order.tortaNatalRecheiosTradicionais) : null,
+      torta_natal_recheio_especial: order.tortaNatalRecheioEspecial ?? null,
+      has_rabanada: !!order.hasRabanada,
+      rabanada_qtd: Number(order.rabanadaQtd || 0),
+      has_natal_box: !!order.hasNatalBox,
+      natal_box_tamanho: order.natalBoxTamanho ?? null,
+      natal_box_sabor: order.natalBoxSabor ?? null
     };
 
     if (client) {
@@ -1057,11 +1169,8 @@ export class SupabaseService {
             totalValue: data.totalvalue ?? order.totalValue
           };
         } else if (error) {
-          console.warn("Primary Supabase createOrder error, trying fallback insert:", error);
-          const { data: d2 } = await client.from("orders").insert({
-            ...dbPayload,
-            items: order.items ? (typeof order.items === "string" ? order.items : JSON.stringify(order.items)) : null
-          }).select().single();
+          console.warn("Primary Supabase createOrder error, trying core fallback insert:", error);
+          const { data: d2 } = await client.from("orders").insert(corePayload).select().single();
           if (d2) {
             savedOrder = { ...order, ...d2, protocol: finalProtocol };
           }
@@ -1082,16 +1191,43 @@ export class SupabaseService {
 
   public async updateOrderStatus(orderId: string, protocol: string, status: string): Promise<boolean> {
     const client = this.getClient();
+    let updatedInPrimary = false;
     if (client) {
       try {
         if (orderId && !orderId.startsWith("local_")) {
-          await client.from("orders").update({ status }).eq("id", orderId);
-        } else if (protocol) {
-          await client.from("orders").update({ status }).eq("protocol", protocol);
+          const { data } = await client.from("orders").update({ status }).eq("id", orderId).select("id");
+          if (data && data.length > 0) updatedInPrimary = true;
+        }
+        if (!updatedInPrimary && protocol) {
+          const { data } = await client.from("orders").update({ status }).eq("protocol", protocol).select("id");
+          if (data && data.length > 0) updatedInPrimary = true;
         }
       } catch (e) {
         console.warn("Primary Supabase updateOrderStatus warning:", e);
       }
+    }
+
+    // Permite manipular pedidos existentes no banco anterior (sem gravar novos pedidos lá)
+    const leg0 = this.getLegacyClient0();
+    let updatedInLegacy0 = false;
+    if (leg0) {
+      try {
+        if (orderId && !orderId.startsWith("local_")) {
+          const { data } = await leg0.from("orders").update({ status }).eq("id", orderId).select("id");
+          if (data && data.length > 0) updatedInLegacy0 = true;
+        }
+        if (!updatedInLegacy0 && protocol) {
+          const { data } = await leg0.from("orders").update({ status }).eq("protocol", protocol).select("id");
+          if (data && data.length > 0) updatedInLegacy0 = true;
+        }
+      } catch {}
+    }
+
+    // Fallback para pedidos históricos que existam apenas no Firestore
+    if (!updatedInPrimary && !updatedInLegacy0 && orderId && !orderId.startsWith("local_")) {
+      try {
+        await updateDoc(doc(db, "orders", String(orderId)), { status });
+      } catch {}
     }
 
     const cached = getLocalCache<Order[]>("karolicias_orders_cache", []);
@@ -1102,20 +1238,39 @@ export class SupabaseService {
 
   public async updateOrderFields(orderId: string, orderUpdate: any): Promise<void> {
     const client = this.getClient();
-    if (client && orderId && !orderId.startsWith("local_")) {
-      try {
-        const payload: any = { ...orderUpdate };
-        if (orderUpdate.clientName) payload.clientname = orderUpdate.clientName;
-        if (orderUpdate.clientPhone) payload.clientphone = orderUpdate.clientPhone;
-        if (orderUpdate.deliveryType) payload.deliverytype = orderUpdate.deliveryType;
-        if (orderUpdate.deliveryDate) payload.deliverydate = orderUpdate.deliveryDate;
-        if (orderUpdate.deliveryTime) payload.deliverytime = orderUpdate.deliveryTime;
-        if (orderUpdate.totalValue !== undefined) payload.totalvalue = orderUpdate.totalValue;
+    if (!orderId || String(orderId).startsWith("local_")) return;
 
-        await client.from("orders").update(payload).eq("id", orderId);
+    const payload: any = { ...orderUpdate };
+    if (orderUpdate.clientName) payload.clientname = orderUpdate.clientName;
+    if (orderUpdate.clientPhone) payload.clientphone = orderUpdate.clientPhone;
+    if (orderUpdate.deliveryType) payload.deliverytype = orderUpdate.deliveryType;
+    if (orderUpdate.deliveryDate) payload.deliverydate = orderUpdate.deliveryDate;
+    if (orderUpdate.deliveryTime) payload.deliverytime = orderUpdate.deliveryTime;
+    if (orderUpdate.totalValue !== undefined) payload.totalvalue = orderUpdate.totalValue;
+
+    let updatedPrimary = false;
+    if (client) {
+      try {
+        const { data } = await client.from("orders").update(payload).eq("id", orderId).select("id");
+        if (data && data.length > 0) updatedPrimary = true;
+        else if (orderUpdate.protocol) {
+          const { data: d2 } = await client.from("orders").update(payload).eq("protocol", orderUpdate.protocol).select("id");
+          if (d2 && d2.length > 0) updatedPrimary = true;
+        }
       } catch (e) {
         console.warn("updateOrderFields error:", e);
       }
+    }
+
+    // Permite manipular/editar registros que ainda estejam no banco anterior
+    const leg0 = this.getLegacyClient0();
+    if (leg0 && !updatedPrimary) {
+      try {
+        const { data } = await leg0.from("orders").update(payload).eq("id", orderId).select("id");
+        if ((!data || data.length === 0) && orderUpdate.protocol) {
+          await leg0.from("orders").update(payload).eq("protocol", orderUpdate.protocol);
+        }
+      } catch {}
     }
   }
 
@@ -1298,15 +1453,30 @@ export class SupabaseService {
   }
 
   public async updateSaksStatus(id: string | number, status: string): Promise<boolean> {
+    const strId = String(id);
     const client = this.getClient();
-    if (client && !String(id).startsWith("local_")) {
+    let updatedPrimary = false;
+    if (client && !strId.startsWith("local_")) {
       try {
-        await client.from("saks_tickets").update({ status }).eq("id", id);
+        const { data } = await client.from("saks_tickets").update({ status }).eq("id", id).select("id");
+        if (data && data.length > 0) updatedPrimary = true;
+      } catch {}
+    }
+
+    if (!updatedPrimary && !strId.startsWith("local_")) {
+      const leg0 = this.getLegacyClient0();
+      if (leg0) {
+        try {
+          await leg0.from("saks_tickets").update({ status }).eq("id", id);
+        } catch {}
+      }
+      try {
+        await updateDoc(doc(db, "saks_tickets", strId), { status });
       } catch {}
     }
 
     const cached = getLocalCache<any[]>("karolicias_saks_tickets_cache", []);
-    const updated = cached.map(t => String(t.id) === String(id) ? { ...t, status } : t);
+    const updated = cached.map(t => String(t.id) === strId ? { ...t, status } : t);
     setLocalCache("karolicias_saks_tickets_cache", updated);
     return true;
   }
@@ -1418,9 +1588,23 @@ export class SupabaseService {
   public async updateSupportStatus(id: string | number, status: string): Promise<boolean> {
     const strId = String(id);
     const client = this.getClient();
+    let updatedPrimary = false;
     if (client && !strId.startsWith("local_")) {
       try {
-        await client.from("support_messages").update({ status }).eq("id", id);
+        const { data } = await client.from("support_messages").update({ status }).eq("id", id).select("id");
+        if (data && data.length > 0) updatedPrimary = true;
+      } catch {}
+    }
+
+    if (!updatedPrimary && !strId.startsWith("local_")) {
+      const leg0 = this.getLegacyClient0();
+      if (leg0) {
+        try {
+          await leg0.from("support_messages").update({ status }).eq("id", id);
+        } catch {}
+      }
+      try {
+        await updateDoc(doc(db, "support_messages", strId), { status });
       } catch {}
     }
 
@@ -1705,6 +1889,7 @@ export class SupabaseService {
     let supaMsgs: any[] = [];
     let fbMsgs: any[] = [];
 
+    // 1. Fetch chat messages from Primary Supabase + Previous Primary (Read-Only) + Firebase
     const client = this.getClient();
     if (client) {
       try {
@@ -1714,6 +1899,18 @@ export class SupabaseService {
           .or(`and(sender_email.eq.${u1},receiver_email.eq.${u2}),and(sender_email.eq.${u2},receiver_email.eq.${u1})`)
           .order("created_at", { ascending: true });
         if (data) supaMsgs = data;
+      } catch {}
+    }
+
+    const leg0 = this.getLegacyClient0();
+    if (leg0) {
+      try {
+        const { data } = await leg0
+          .from("chat_messages")
+          .select("*")
+          .or(`and(sender_email.eq.${u1},receiver_email.eq.${u2}),and(sender_email.eq.${u2},receiver_email.eq.${u1})`)
+          .order("created_at", { ascending: true });
+        if (data) supaMsgs = [...data, ...supaMsgs];
       } catch {}
     }
 
@@ -1749,6 +1946,7 @@ export class SupabaseService {
   }
 
   public async getUnreadCount(r: string): Promise<number> {
+    let total = 0;
     const client = this.getClient();
     if (client) {
       try {
@@ -1757,10 +1955,23 @@ export class SupabaseService {
           .select("id", { count: "exact", head: true })
           .eq("receiver_email", r)
           .eq("read", false);
-        return count || 0;
+        total += count || 0;
       } catch {}
     }
-    return 0;
+
+    const leg0 = this.getLegacyClient0();
+    if (leg0) {
+      try {
+        const { count } = await leg0
+          .from("chat_messages")
+          .select("id", { count: "exact", head: true })
+          .eq("receiver_email", r)
+          .eq("read", false);
+        total += count || 0;
+      } catch {}
+    }
+
+    return total;
   }
 
   public async getContactsWithUnread(): Promise<any[]> {
@@ -1771,6 +1982,14 @@ export class SupabaseService {
       try {
         const { data } = await client.from("chat_messages").select("*");
         if (data) allMsgs = [...data];
+      } catch {}
+    }
+
+    const leg0 = this.getLegacyClient0();
+    if (leg0) {
+      try {
+        const { data } = await leg0.from("chat_messages").select("*");
+        if (data) allMsgs = [...allMsgs, ...data];
       } catch {}
     }
 
@@ -1852,6 +2071,18 @@ export class SupabaseService {
     if (client) {
       try {
         await client
+          .from("chat_messages")
+          .update({ read: true })
+          .eq("sender_email", sender)
+          .eq("receiver_email", receiver)
+          .eq("read", false);
+      } catch {}
+    }
+
+    const leg0 = this.getLegacyClient0();
+    if (leg0) {
+      try {
+        await leg0
           .from("chat_messages")
           .update({ read: true })
           .eq("sender_email", sender)

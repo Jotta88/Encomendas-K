@@ -412,7 +412,7 @@ export default function AdminView({
         const latencyMs = Math.round(performance.now() - startTime);
         setDbTestResult({
           success: !error,
-          url: "https://ynbnshwexitzzyowboex.supabase.co",
+          url: "https://uooqgfszuhybybqzcmui.supabase.co",
           latencyMs,
           ordersCount: count || 0,
           tablesStatus: { orders: !error ? `OK (${count || 0} pedidos)` : `Erro: ${error?.message}` },
@@ -426,7 +426,7 @@ export default function AdminView({
     } catch (err: any) {
       setDbTestResult({
         success: false,
-        url: "https://ynbnshwexitzzyowboex.supabase.co",
+        url: "https://uooqgfszuhybybqzcmui.supabase.co",
         latencyMs: 0,
         ordersCount: 0,
         tablesStatus: {},
