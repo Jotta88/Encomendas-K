@@ -144,6 +144,7 @@ export interface BlockedConfigs {
   tortaDoceModelos?: string[];
   tortaDoceTamanhos?: string[];
   natalBlocked?: boolean;
+  natalHours?: string[];
   boloGuirlandaBlocked?: boolean;
   tortaKremosaSabores?: string[];
   tortaKremosaAdicionais?: string[];

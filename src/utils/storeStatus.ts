@@ -88,6 +88,30 @@ export function isStoreCurrentlyClosed(
         reason: 'O Cardápio de Pedidos de Natal está temporariamente bloqueado pela administração.'
       };
     }
+
+    const { hour, dateStr } = getBrasiliaTime();
+    const currentHourSlot = `${String(hour).padStart(2, '0')}:00`;
+
+    // Bloqueio por horário do relógio para pedidos de Natal
+    if (blockedConfigs?.natalHours && blockedConfigs.natalHours.length > 0) {
+      const isAllClockBlocked = ALL_CLOCK_HOURS.every((slot) => blockedConfigs.natalHours?.includes(slot));
+      const isAllOperationalBlocked = OPERATIONAL_TIME_SLOTS.every((slot) => blockedConfigs.natalHours?.includes(slot));
+
+      if (isAllClockBlocked || isAllOperationalBlocked) {
+        return {
+          isClosed: true,
+          reason: 'Todos os horários para pedidos de Natal estão bloqueados pela administração no momento.'
+        };
+      }
+
+      if (isSlotBlocked(dateStr, currentHourSlot, blockedConfigs, true)) {
+        return {
+          isClosed: true,
+          reason: `Os pedidos de Natal estão bloqueados neste horário (${currentHourSlot}). Tente novamente em um horário liberado.`
+        };
+      }
+    }
+
     return {
       isClosed: false,
       reason: ''
@@ -143,7 +167,7 @@ export function isStoreCurrentlyClosed(
 
 /**
  * Verifica se um horário específico para uma data está bloqueado
- * @param isNatal Se true, o bloqueio de horários de encomendas não afeta o pedido de Natal
+ * @param isNatal Se true, verifica os bloqueios de natalHours; se false, verifica hours de encomendas comuns
  */
 export function isSlotBlocked(
   dateStr: string,
@@ -151,13 +175,15 @@ export function isSlotBlocked(
   blockedConfigs?: BlockedConfigs,
   isNatal?: boolean
 ): boolean {
-  if (isNatal) return false; // Bloqueio de horários é restrito a Encomendas
   if (!slot) return true;
   if (!blockedConfigs) return false;
 
+  const targetHours = isNatal ? blockedConfigs.natalHours : blockedConfigs.hours;
+  if (!targetHours || targetHours.length === 0) return false;
+
   const dateSpecificSlot = `${dateStr}|${slot}`;
-  const isGenerallyBlocked = blockedConfigs.hours?.includes(slot);
-  const isDateSpecificBlocked = blockedConfigs.hours?.includes(dateSpecificSlot);
+  const isGenerallyBlocked = targetHours.includes(slot);
+  const isDateSpecificBlocked = targetHours.includes(dateSpecificSlot);
 
   return !!(isGenerallyBlocked || isDateSpecificBlocked);
 }
@@ -196,6 +222,8 @@ export function isDateFullyBlocked(
   isNatal?: boolean
 ): boolean {
   if (!dateStr) return false;
+  const { dateStr: hojeStr } = getBrasiliaTime();
+  if (isNatal && dateStr <= hojeStr) return true;
   if (blockedConfigs?.dates?.includes(dateStr)) return true;
 
   const availableHours = getAvailableHoursForDate(dateStr, blockedConfigs, isNatal);

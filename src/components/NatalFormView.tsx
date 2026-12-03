@@ -455,15 +455,15 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     const val = e.target.value;
     if (!val) return;
 
-    if (isDateFullyBlocked(val, blockedConfigs, true)) {
-      setGenericError("A data selecionada está indisponível para retiradas de encomendas de Natal!");
+    const { dateStr: hojeStr } = getBrasiliaTime();
+    if (val <= hojeStr) {
+      setShowSameDayModal(true);
       setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs, true));
       return;
     }
 
-    const { dateStr: hojeStr } = getBrasiliaTime();
-    if (val <= hojeStr) {
-      setShowSameDayModal(true);
+    if (isDateFullyBlocked(val, blockedConfigs, true)) {
+      setGenericError("A data selecionada está indisponível para retiradas de encomendas de Natal!");
       setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs, true));
       return;
     }
