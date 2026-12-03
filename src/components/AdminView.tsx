@@ -2508,7 +2508,7 @@ export default function AdminView({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-pink-100 pb-2 mb-2 gap-4">
               <h4 className="font-extrabold text-neutral-800 text-sm flex items-center gap-1.5">
                 <Clock className="w-4.5 h-4.5 text-pink-600" />
-                Bloquear Horários (00:00 às 23:00)
+                Bloquear Horários de Encomendas (00:00 às 23:00)
               </h4>
               <div className="flex flex-wrap items-center gap-2">
                  <span className="text-xs font-bold text-gray-500">Filtrar/Gerenciar por Data:</span>
@@ -2547,7 +2547,7 @@ export default function AdminView({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs text-pink-900 font-extrabold flex items-center gap-1.5">
                     <Calendar className="w-4 h-4 text-pink-600" />
-                    <span>Gerenciando horários do dia <strong>{formatDateToBR(hoursDateFilter)}</strong></span>
+                    <span>Gerenciando horários de encomendas do dia <strong>{formatDateToBR(hoursDateFilter)}</strong></span>
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
                     <button
@@ -2569,7 +2569,7 @@ export default function AdminView({
               </div>
             ) : (
               <p className="text-xs text-gray-600 font-bold">
-                Clique nos horários do relógio (00:00 às 23:00) para bloquear pedidos e retiradas em <strong>TODOS OS DIAS</strong>. Enquanto um horário estiver bloqueado, ninguém conseguirá fazer pedido naquele horário.
+                Clique nos horários do relógio (00:00 às 23:00) para bloquear pedidos e retiradas de <strong>ENCOMENDAS</strong> em <strong>TODOS OS DIAS</strong> (bloqueia exclusivamente encomendas comuns; o Cardápio de Natal possui seus próprios bloqueios independentes).
               </p>
             )}
 
@@ -3444,12 +3444,12 @@ export default function AdminView({
                 <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Sabores Sobremesas Box (Natal)</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[10px] font-bold">
                   {[
+                    { id: "sonho_valsa", label: "Sonho de Valsa" },
                     { id: "ninho_morangos", label: "Ninho com morangos" },
-                    { id: "chocolate_morangos", label: "Chocolate com morangos" },
+                    { id: "ouro_branco", label: "Ouro Branco" },
                     { id: "maracuja_choc_branco", label: "Maracujá com chocolate branco" },
                     { id: "delicia_abacaxi", label: "Delícia de abacaxi" },
-                    { id: "sonho_valsa", label: "Sonho de Valsa" },
-                    { id: "ouro_branco", label: "Ouro Branco" }
+                    { id: "chocolate_morangos", label: "Chocolate com morangos" }
                   ].map((sab) => {
                     const isBlocked = (blockedConfigs.natalBoxSabores || []).includes(sab.id);
                     return (

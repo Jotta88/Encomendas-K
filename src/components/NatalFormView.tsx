@@ -131,12 +131,42 @@ const NATAL_BOX_TAMANHOS = [
 ];
 
 const NATAL_BOX_SABORES = [
-  { id: "ninho_morangos", label: "Ninho com morangos", note: "" },
-  { id: "chocolate_morangos", label: "Chocolate com morangos", note: "" },
-  { id: "maracuja_choc_branco", label: "Maracujá com chocolate branco", note: "" },
-  { id: "delicia_abacaxi", label: "Delícia de abacaxi", note: "Não leva pedaços e bolo" },
-  { id: "sonho_valsa", label: "Sonho de Valsa", note: "" },
-  { id: "ouro_branco", label: "Ouro Branco", note: "" }
+  {
+    id: "sonho_valsa",
+    label: "Sonho de Valsa",
+    note: "",
+    imagem: "/assets/natal/box-sonho-de-valsa.png"
+  },
+  {
+    id: "ninho_morangos",
+    label: "Ninho com morangos",
+    note: "",
+    imagem: "/assets/natal/box-ninho-morangos.png"
+  },
+  {
+    id: "ouro_branco",
+    label: "Ouro Branco",
+    note: "",
+    imagem: "/assets/natal/box-ouro-branco.png"
+  },
+  {
+    id: "maracuja_choc_branco",
+    label: "Maracujá com chocolate branco",
+    note: "",
+    imagem: "/assets/natal/box-maracuja-chocolate-branco.png"
+  },
+  {
+    id: "delicia_abacaxi",
+    label: "Delícia de abacaxi",
+    note: "Não leva pedaços e bolo",
+    imagem: "/assets/natal/box-delicia-abacaxi.png"
+  },
+  {
+    id: "chocolate_morangos",
+    label: "Chocolate com morangos",
+    note: "",
+    imagem: "/assets/natal/box-chocolate-morangos.png"
+  }
 ];
 
 const EMPADAO_RECHEIO_LABELS: Record<string, string> = {
@@ -252,12 +282,12 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
   useEffect(() => {
     setDataRetirada((prev) => {
-      if (!prev || isDateFullyBlocked(prev, blockedConfigs)) {
-        return getNextAvailableRetrievalDate(blockedConfigs);
+      if (!prev || isDateFullyBlocked(prev, blockedConfigs, true)) {
+        return getNextAvailableRetrievalDate(blockedConfigs, true);
       }
       return prev;
     });
-  }, [blockedConfigs?.dates, blockedConfigs?.hours]);
+  }, [blockedConfigs?.dates]);
 
   useEffect(() => {
     if (!dataRetirada) {
@@ -266,7 +296,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       return;
     }
 
-    const list = getAvailableHoursForDate(dataRetirada, blockedConfigs);
+    const list = getAvailableHoursForDate(dataRetirada, blockedConfigs, true);
     setHorariosDisponiveis(list);
     if (list.length > 0) {
       if (!list.includes(horarioRetirada)) {
@@ -275,7 +305,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     } else {
       setHorarioRetirada("");
     }
-  }, [dataRetirada, blockedConfigs]);
+  }, [dataRetirada, blockedConfigs?.dates]);
 
   // Real-time enforcement: clear any selected Natal item if blocked by Admin
   useEffect(() => {
@@ -425,16 +455,16 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     const val = e.target.value;
     if (!val) return;
 
-    if (isDateFullyBlocked(val, blockedConfigs)) {
-      setGenericError("A data selecionada está indisponível para retiradas de encomendas (bloqueada ou com todos os horários preenchidos)!");
-      setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs));
+    if (isDateFullyBlocked(val, blockedConfigs, true)) {
+      setGenericError("A data selecionada está indisponível para retiradas de encomendas de Natal!");
+      setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs, true));
       return;
     }
 
     const { dateStr: hojeStr } = getBrasiliaTime();
     if (val <= hojeStr) {
       setShowSameDayModal(true);
-      setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs));
+      setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs, true));
       return;
     }
 
@@ -667,7 +697,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
   };
 
   const isBusinessHoursToOrder = (): boolean => {
-    return !isStoreCurrentlyClosed(blockedConfigs).isClosed;
+    return !isStoreCurrentlyClosed(blockedConfigs, true).isClosed;
   };
 
   const validateBeforeCheckout = (e: React.FormEvent) => {
@@ -679,12 +709,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     }
 
     if (blockedConfigs?.dates?.includes(dataRetirada)) {
-      setGenericError("A data selecionada não está mais disponível para encomendas. Por favor, escolha outra data.");
-      return;
-    }
-
-    if (isSlotBlocked(dataRetirada, horarioRetirada, blockedConfigs)) {
-      setGenericError("O horário selecionado não está disponível para esta data (horário bloqueado). Por favor, escolha outro horário.");
+      setGenericError("A data selecionada não está mais disponível para encomendas de Natal. Por favor, escolha outra data.");
       return;
     }
 
@@ -810,9 +835,9 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       return;
     }
 
-    const storeClosedCheck = isStoreCurrentlyClosed(blockedConfigs);
+    const storeClosedCheck = isStoreCurrentlyClosed(blockedConfigs, true);
     if (storeClosedCheck.isClosed) {
-      setGenericError(storeClosedCheck.reason || "Nosso horário de recebimento de encomendas encerra às 19:30. O sistema não aceita solicitações após esse horário.");
+      setGenericError(storeClosedCheck.reason || "O Cardápio de Pedidos de Natal está temporariamente bloqueado pela administração.");
       return;
     }
     if (!isBusinessHoursToOrder()) {
@@ -824,10 +849,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
   };
 
   const handleFinalSubmit = async () => {
-    const storeStatusCheck = isStoreCurrentlyClosed(blockedConfigs);
+    const storeStatusCheck = isStoreCurrentlyClosed(blockedConfigs, true);
     if (storeStatusCheck.isClosed) {
       setShowConfirmModal(false);
-      setGenericError(storeStatusCheck.reason || "A loja está fechada para novas encomendas após as 19:30.");
+      setGenericError(storeStatusCheck.reason || "O Cardápio de Pedidos de Natal foi bloqueado pela administração.");
       return;
     }
     if (blockedConfigs?.natalBlocked) {
@@ -837,12 +862,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     }
     if (blockedConfigs?.dates?.includes(dataRetirada)) {
       setShowConfirmModal(false);
-      setGenericError("A data selecionada acabou de ser bloqueada para novas encomendas. Por favor, escolha outra data.");
-      return;
-    }
-    if (isSlotBlocked(dataRetirada, horarioRetirada, blockedConfigs)) {
-      setShowConfirmModal(false);
-      setGenericError("O horário selecionado foi bloqueado para esta data. Por favor, escolha outro horário.");
+      setGenericError("A data selecionada acabou de ser bloqueada para novas encomendas de Natal. Por favor, escolha outra data.");
       return;
     }
     if (
@@ -974,7 +994,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     isResettingRef.current = true;
     setNome("");
     setTelefone("");
-    setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs));
+    setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs, true));
     setHorarioRetirada("");
     setBoloGuirlandaQtd(0);
     setTortaKremosaSabor("");
@@ -1032,9 +1052,9 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     setNatalBoxSabor("");
   };
 
-  const { isClosed: isStoreEffectivelyClosed, reason: storeClosedReason } = isStoreCurrentlyClosed(blockedConfigs);
-  const isNatalMenuBlocked = !!blockedConfigs?.natalBlocked;
-  const isFormBlocked = isStoreEffectivelyClosed || isNatalMenuBlocked;
+  const { isClosed: isNatalEffectivelyClosed, reason: natalClosedReason } = isStoreCurrentlyClosed(blockedConfigs, true);
+  const isNatalMenuBlocked = isNatalEffectivelyClosed || !!blockedConfigs?.natalBlocked;
+  const isFormBlocked = isNatalMenuBlocked;
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
@@ -1044,14 +1064,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
             <Lock className="w-8 h-8 text-rose-600" />
           </div>
           <h2 className="text-xl font-black text-rose-950">
-            {isNatalMenuBlocked && !isStoreEffectivelyClosed
-              ? "Pedidos de Natal Temporariamente Bloqueados"
-              : "Sistema Fechado para Novas Encomendas"}
+            Pedidos de Natal Temporariamente Bloqueados
           </h2>
           <p className="text-sm font-semibold text-rose-800 max-w-md mx-auto leading-relaxed">
-            {isNatalMenuBlocked && !isStoreEffectivelyClosed
-              ? "O Cardápio Especial de Natal está temporariamente pausado pela administração. Em breve retornaremos com novas vagas!"
-              : storeClosedReason || "Nosso horário de recebimento de encomendas encerra às 19:30. O sistema não aceita solicitações após esse horário. Retornaremos às 08h."}
+            {natalClosedReason || "O Cardápio Especial de Natal está temporariamente pausado pela administração. Em breve retornaremos com novas vagas!"}
           </p>
           <div className="pt-2">
             <button
@@ -1232,7 +1248,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 {horariosDisponiveis.length === 0 && dataRetirada && (
                   <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-[11px] font-bold flex items-center gap-2 mt-2">
                     <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
-                    <span>Todos os horários de retirada para esta data estão bloqueados pela administração. Por favor, selecione outra data disponível.</span>
+                    <span>A data selecionada não possui horários disponíveis para retirada. Por favor, selecione outra data disponível.</span>
                   </div>
                 )}
               </div>
@@ -2205,43 +2221,89 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 {/* SABORES */}
                 {natalBoxTamanho && (
                   <div className="space-y-2 pt-2 border-t border-pink-100">
-                    <label className="block text-pink-700">Escolha o Sabor ({natalBoxTamanho === "G" ? "Tam G" : "Tam M"}):</label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
+                      <label className="block text-pink-700 font-extrabold text-xs">
+                        Escolha o Sabor ({natalBoxTamanho === "G" ? "Tam G" : "Tam M"}):
+                      </label>
+                      <span className="text-[10px] text-gray-500 font-semibold">
+                        Toque na foto para ampliar
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {NATAL_BOX_SABORES.map((sab) => {
                         const isBlocked = !!blockedConfigs?.natalBoxSabores?.includes(sab.id);
                         const isSelected = natalBoxSabor === sab.id;
                         const priceMap = PRECOS_NATAL_BOX[sab.id];
                         const priceForSize = priceMap ? (natalBoxTamanho === "G" ? priceMap.G : priceMap.M) : 0;
+                        const tamLabel = natalBoxTamanho === "G" ? "Tam G (~2,050 kg)" : "Tam M (~1,200 kg)";
+
                         return (
-                          <button
+                          <div
                             key={sab.id}
-                            type="button"
-                            disabled={isBlocked}
-                            onClick={() => !isBlocked && setNatalBoxSabor(isSelected ? "" : sab.id)}
-                            className={`p-2.5 border rounded-xl text-left transition-all duration-150 ${
+                            role="button"
+                            tabIndex={isBlocked ? -1 : 0}
+                            onClick={() => {
+                              if (!isBlocked) {
+                                setNatalBoxSabor(isSelected ? "" : sab.id);
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if ((e.key === "Enter" || e.key === " ") && !isBlocked) {
+                                e.preventDefault();
+                                setNatalBoxSabor(isSelected ? "" : sab.id);
+                              }
+                            }}
+                            className={`border rounded-2xl p-3 text-left transition-all duration-150 flex items-center gap-3.5 relative ${
                               isBlocked
-                                ? "bg-gray-100 border-gray-200 text-gray-400 opacity-65 cursor-not-allowed"
+                                ? "bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed grayscale"
                                 : isSelected
-                                ? "bg-pink-50 border-pink-500 text-pink-700 shadow-3xs cursor-pointer"
-                                : "bg-white border-pink-200 text-gray-700 hover:bg-pink-50/20 cursor-pointer"
+                                ? "bg-pink-50 border-pink-500 ring-2 ring-pink-200 shadow-sm cursor-pointer"
+                                : "bg-white border-pink-200 hover:bg-pink-50/20 cursor-pointer"
                             }`}
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="block font-extrabold text-xs text-neutral-800">
-                                {sab.label} {isBlocked ? "(Off)" : ""}
-                              </span>
-                              {priceForSize > 0 && (
-                                <span className="font-black text-pink-600 text-xs shrink-0">
-                                  R$ {priceForSize.toFixed(2)}
+                            <ProductImageThumbnail
+                              src={sab.imagem}
+                              alt={`Sobremesa Box ${sab.label}`}
+                              caption={`Sobremesa Box • ${sab.label}`}
+                              subcaption={`${tamLabel}${priceForSize > 0 ? ` • R$ ${priceForSize.toFixed(2)}` : ""}${sab.note ? ` • ${sab.note}` : ""}`}
+                              aspectClass="aspect-[3/4]"
+                              sizeClass="w-[88px] sm:w-[100px] md:w-[108px]"
+                            />
+
+                            <div className="flex-1 min-w-0 space-y-1.5">
+                              <div className="flex items-start justify-between gap-1.5">
+                                <span className={`block font-black text-xs sm:text-sm leading-tight ${isSelected ? "text-pink-700" : "text-gray-900"}`}>
+                                  {sab.label}
+                                </span>
+                                {isBlocked ? (
+                                  <span className="shrink-0 bg-rose-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                                    <Lock className="w-2.5 h-2.5" /> Off
+                                  </span>
+                                ) : isSelected ? (
+                                  <span className="shrink-0 bg-pink-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                                    <CheckCircle2 className="w-2.5 h-2.5" /> Selecionado
+                                  </span>
+                                ) : null}
+                              </div>
+
+                              {sab.note && (
+                                <span className="text-[10px] text-rose-600 font-semibold block leading-tight">
+                                  ({sab.note})
                                 </span>
                               )}
+
+                              <div className="pt-0.5 flex items-baseline justify-between gap-2">
+                                <span className="text-[10px] text-gray-500 font-semibold">
+                                  {natalBoxTamanho === "G" ? "Tam G (~2,050 kg)" : "Tam M (~1,200 kg)"}
+                                </span>
+                                {priceForSize > 0 && (
+                                  <span className="text-sm font-black text-pink-600 shrink-0">
+                                    R$ {priceForSize.toFixed(2)}
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                            {sab.note && (
-                              <span className="text-[10px] text-rose-600 font-semibold block mt-0.5">
-                                ({sab.note})
-                              </span>
-                            )}
-                          </button>
+                          </div>
                         );
                       })}
                     </div>

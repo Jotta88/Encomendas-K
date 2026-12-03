@@ -241,9 +241,11 @@ export default function MenuView({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2" id="services-parent-grid">
         {serviceItems.map((item) => {
           const Icon = item.icon;
-          const isEncomenda = item.id === "encomenda" || item.id === "natal";
-          const isNatalBlockedItem = item.id === "natal" && !!blockedConfigs?.natalBlocked;
-          const isStoreClosedItem = (isEncomenda && isStoreCurrentlyClosed(blockedConfigs).isClosed) || isNatalBlockedItem;
+          const isEncomenda = item.id === "encomenda";
+          const isNatal = item.id === "natal";
+          const isNatalBlockedItem = isNatal && !!blockedConfigs?.natalBlocked;
+          const isEncomendaClosed = isEncomenda && isStoreCurrentlyClosed(blockedConfigs).isClosed;
+          const isStoreClosedItem = isEncomendaClosed || isNatalBlockedItem;
           
           return (
             <button

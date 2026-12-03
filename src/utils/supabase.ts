@@ -982,14 +982,15 @@ export class SupabaseService {
       if (freshConfigs) configs = freshConfigs;
     } catch {}
 
-    const closureCheck = isStoreCurrentlyClosed(configs || undefined);
+    const isNatal = !!order.isNatalOrder;
+    const closureCheck = isStoreCurrentlyClosed(configs || undefined, isNatal);
     if (closureCheck.isClosed) {
-      throw new Error(closureCheck.reason || "Nosso horário de recebimento de encomendas encerra às 19:30. O sistema não aceita solicitações após esse horário.");
+      throw new Error(closureCheck.reason || (isNatal ? "O Cardápio de Pedidos de Natal está temporariamente bloqueado pela administração." : "Nosso horário de recebimento de encomendas encerra às 19:30. O sistema não aceita solicitações após esse horário."));
     }
 
     const pDate = order.pickupDate || order.deliveryDate || "";
     const pTime = order.pickupTime || order.deliveryTime || "";
-    if (!pDate || !pTime || isDateFullyBlocked(pDate, configs || undefined) || isSlotBlocked(pDate, pTime, configs || undefined)) {
+    if (!pDate || !pTime || isDateFullyBlocked(pDate, configs || undefined, isNatal) || isSlotBlocked(pDate, pTime, configs || undefined, isNatal)) {
       throw new Error(`A data (${pDate}) ou o horário (${pTime}) selecionado está bloqueado e não aceita novas solicitações.`);
     }
 

@@ -70,12 +70,31 @@ export function getBrasiliaTime(): {
 
 /**
  * Verifica se a loja está efetivamente fechada para novas solicitações/encomendas
+ * @param blockedConfigs Configurações de bloqueio ativas
+ * @param isNatal Se true, valida apenas os bloqueios próprios de Natal (natalBlocked), ignorando bloqueios de horários de encomendas
  */
-export function isStoreCurrentlyClosed(blockedConfigs?: BlockedConfigs): {
+export function isStoreCurrentlyClosed(
+  blockedConfigs?: BlockedConfigs,
+  isNatal?: boolean
+): {
   isClosed: boolean;
   reason: string;
 } {
-  // 1. Bloqueio manual direto pelo painel de administração
+  // Pedidos de Natal possuem seus próprios bloqueios exclusivos
+  if (isNatal) {
+    if (blockedConfigs?.natalBlocked) {
+      return {
+        isClosed: true,
+        reason: 'O Cardápio de Pedidos de Natal está temporariamente bloqueado pela administração.'
+      };
+    }
+    return {
+      isClosed: false,
+      reason: ''
+    };
+  }
+
+  // 1. Bloqueio manual direto pelo painel de administração (aplica-se a encomendas comuns)
   if (blockedConfigs?.isStoreClosed) {
     return {
       isClosed: true,
@@ -86,7 +105,7 @@ export function isStoreCurrentlyClosed(blockedConfigs?: BlockedConfigs): {
   const { hour, dateStr, isPast19h, timeFormatted } = getBrasiliaTime();
   const currentHourSlot = `${String(hour).padStart(2, '0')}:00`;
 
-  // 2. Bloqueio por horário do relógio (00:00 às 23:00): bloqueia pedidos durante qualquer hora bloqueada
+  // 2. Bloqueio por horário do relógio (00:00 às 23:00): bloqueia encomendas comuns durante qualquer hora bloqueada
   if (blockedConfigs?.hours && blockedConfigs.hours.length > 0) {
     const isAllClockBlocked = ALL_CLOCK_HOURS.every((slot) => blockedConfigs.hours.includes(slot));
     const isAllOperationalBlocked = OPERATIONAL_TIME_SLOTS.every((slot) => blockedConfigs.hours.includes(slot));
@@ -101,12 +120,12 @@ export function isStoreCurrentlyClosed(blockedConfigs?: BlockedConfigs): {
     if (isSlotBlocked(dateStr, currentHourSlot, blockedConfigs)) {
       return {
         isClosed: true,
-        reason: `Os pedidos estão bloqueados neste horário (${currentHourSlot}). Tente novamente em um horário liberado.`
+        reason: `Os pedidos de encomendas estão bloqueados neste horário (${currentHourSlot}). Tente novamente em um horário liberado.`
       };
     }
   }
 
-  // 3. Bloqueio automático após as 19:30 (solicitações permitidas apenas até as 19:30)
+  // 3. Bloqueio automático após as 19:30 (solicitações de encomendas permitidas apenas até as 19:30)
   if (isPast19h || blockedConfigs?.closeAfter19) {
     if (isPast19h) {
       return {
@@ -124,8 +143,15 @@ export function isStoreCurrentlyClosed(blockedConfigs?: BlockedConfigs): {
 
 /**
  * Verifica se um horário específico para uma data está bloqueado
+ * @param isNatal Se true, o bloqueio de horários de encomendas não afeta o pedido de Natal
  */
-export function isSlotBlocked(dateStr: string, slot: string, blockedConfigs?: BlockedConfigs): boolean {
+export function isSlotBlocked(
+  dateStr: string,
+  slot: string,
+  blockedConfigs?: BlockedConfigs,
+  isNatal?: boolean
+): boolean {
+  if (isNatal) return false; // Bloqueio de horários é restrito a Encomendas
   if (!slot) return true;
   if (!blockedConfigs) return false;
 
@@ -139,7 +165,11 @@ export function isSlotBlocked(dateStr: string, slot: string, blockedConfigs?: Bl
 /**
  * Retorna a lista de horários de retirada disponíveis para uma determinada data
  */
-export function getAvailableHoursForDate(dateStr: string, blockedConfigs?: BlockedConfigs): string[] {
+export function getAvailableHoursForDate(
+  dateStr: string,
+  blockedConfigs?: BlockedConfigs,
+  isNatal?: boolean
+): string[] {
   if (!dateStr) return [];
 
   // Se a data inteira estiver na lista de bloqueio de datas
@@ -149,7 +179,7 @@ export function getAvailableHoursForDate(dateStr: string, blockedConfigs?: Block
 
   const list: string[] = [];
   for (const slot of OPERATIONAL_TIME_SLOTS) {
-    if (!isSlotBlocked(dateStr, slot, blockedConfigs)) {
+    if (isNatal || !isSlotBlocked(dateStr, slot, blockedConfigs, isNatal)) {
       list.push(slot);
     }
   }
@@ -160,18 +190,25 @@ export function getAvailableHoursForDate(dateStr: string, blockedConfigs?: Block
 /**
  * Verifica se uma data está completamente bloqueada (ou na lista de datas, ou com todos os horários bloqueados)
  */
-export function isDateFullyBlocked(dateStr: string, blockedConfigs?: BlockedConfigs): boolean {
+export function isDateFullyBlocked(
+  dateStr: string,
+  blockedConfigs?: BlockedConfigs,
+  isNatal?: boolean
+): boolean {
   if (!dateStr) return false;
   if (blockedConfigs?.dates?.includes(dateStr)) return true;
 
-  const availableHours = getAvailableHoursForDate(dateStr, blockedConfigs);
+  const availableHours = getAvailableHoursForDate(dateStr, blockedConfigs, isNatal);
   return availableHours.length === 0;
 }
 
 /**
  * Encontra a próxima data válida e disponível para encomenda, ignorando datas bloqueadas
  */
-export function getNextAvailableRetrievalDate(blockedConfigs?: BlockedConfigs): string {
+export function getNextAvailableRetrievalDate(
+  blockedConfigs?: BlockedConfigs,
+  isNatal?: boolean
+): string {
   const { dateStr } = getBrasiliaTime();
   const [y, m, d] = dateStr.split('-').map(Number);
   const data = new Date(y, m - 1, d);
@@ -180,7 +217,7 @@ export function getNextAvailableRetrievalDate(blockedConfigs?: BlockedConfigs): 
   let attempts = 0;
   while (attempts < 60) {
     const curDateStr = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
-    if (!isDateFullyBlocked(curDateStr, blockedConfigs)) {
+    if (!isDateFullyBlocked(curDateStr, blockedConfigs, isNatal)) {
       return curDateStr;
     }
     data.setDate(data.getDate() + 1);
