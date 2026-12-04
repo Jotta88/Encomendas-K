@@ -287,7 +287,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       }
       return prev;
     });
-  }, [blockedConfigs?.dates]);
+  }, [blockedConfigs]);
 
   useEffect(() => {
     if (!dataRetirada) {
@@ -305,7 +305,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
     } else {
       setHorarioRetirada("");
     }
-  }, [dataRetirada, blockedConfigs?.dates]);
+  }, [dataRetirada, blockedConfigs]);
 
   // Real-time enforcement: clear any selected Natal item if blocked by Admin
   useEffect(() => {
@@ -453,18 +453,27 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
   const validateDateRetrieval = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
-    if (!val) return;
+    if (!val) {
+      const nextValid = getNextAvailableRetrievalDate(blockedConfigs, true);
+      e.target.value = nextValid;
+      setDataRetirada(nextValid);
+      return;
+    }
 
     const { dateStr: hojeStr } = getBrasiliaTime();
     if (val <= hojeStr) {
+      const nextValid = getNextAvailableRetrievalDate(blockedConfigs, true);
+      e.target.value = nextValid;
       setShowSameDayModal(true);
-      setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs, true));
+      setDataRetirada(nextValid);
       return;
     }
 
     if (isDateFullyBlocked(val, blockedConfigs, true)) {
+      const nextValid = getNextAvailableRetrievalDate(blockedConfigs, true);
+      e.target.value = nextValid;
       setGenericError("A data selecionada está indisponível para retiradas de encomendas de Natal!");
-      setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs, true));
+      setDataRetirada(nextValid);
       return;
     }
 
@@ -708,8 +717,14 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       return;
     }
 
-    if (blockedConfigs?.dates?.includes(dataRetirada)) {
+    if (isDateFullyBlocked(dataRetirada, blockedConfigs, true)) {
       setGenericError("A data selecionada não está mais disponível para encomendas de Natal. Por favor, escolha outra data.");
+      setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs, true));
+      return;
+    }
+
+    if (isSlotBlocked(dataRetirada, horarioRetirada, blockedConfigs, true)) {
+      setGenericError("O horário selecionado para esta data foi bloqueado pela administração. Por favor, escolha outro horário disponível.");
       return;
     }
 
@@ -860,9 +875,15 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       setGenericError("O Cardápio de Pedidos de Natal foi bloqueado pela administração.");
       return;
     }
-    if (blockedConfigs?.dates?.includes(dataRetirada)) {
+    if (isDateFullyBlocked(dataRetirada, blockedConfigs, true)) {
       setShowConfirmModal(false);
       setGenericError("A data selecionada acabou de ser bloqueada para novas encomendas de Natal. Por favor, escolha outra data.");
+      setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs, true));
+      return;
+    }
+    if (isSlotBlocked(dataRetirada, horarioRetirada, blockedConfigs, true)) {
+      setShowConfirmModal(false);
+      setGenericError("O horário selecionado acabou de ser bloqueado para novas encomendas de Natal. Por favor, escolha outro horário.");
       return;
     }
     if (

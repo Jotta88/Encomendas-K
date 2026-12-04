@@ -205,7 +205,7 @@ export function getAvailableHoursForDate(
 
   const list: string[] = [];
   for (const slot of OPERATIONAL_TIME_SLOTS) {
-    if (isNatal || !isSlotBlocked(dateStr, slot, blockedConfigs, isNatal)) {
+    if (!isSlotBlocked(dateStr, slot, blockedConfigs, isNatal)) {
       list.push(slot);
     }
   }
