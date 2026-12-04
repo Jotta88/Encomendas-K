@@ -19,8 +19,7 @@ import {
   Moon,
   Sun,
   Download,
-  TreePine,
-  Lock
+  TreePine
 } from "lucide-react";
 import { Order, SupabaseConfig, BlockedConfigs } from "./types";
 import { SupabaseService } from "./utils/supabase";
@@ -396,12 +395,6 @@ export default function App(): React.JSX.Element {
     if (!email || role !== "gestor") return false;
     const clean = email.trim().toLowerCase();
     return clean.includes("sofia") || clean.includes("jeosadaque") || clean.includes("admin") || clean.includes("gestor");
-  };
-
-  const isNatalAuthorized = (email: string | null): boolean => {
-    if (!email) return false;
-    const clean = email.trim().toLowerCase();
-    return clean.includes("sofia") || clean.includes("jeosadaque");
   };
 
   const triggerGlobalArrivalAlert = (alertData: {
@@ -948,7 +941,7 @@ export default function App(): React.JSX.Element {
     ...(loggedUserRole === "gestor" ? [{ id: "admin", label: "Administração ⚙️", icon: Users }] : []),
     // Cardápio temporariamente invisível para clientes conforme solicitação
     { id: "encomenda", label: "Encomendas", icon: ShoppingBag },
-    ...(isNatalAuthorized(loggedUserEmail) ? [{ id: "natal", label: "Pedidos de Natal", icon: TreePine }] : []),
+    { id: "natal", label: "Pedidos de Natal", icon: TreePine },
     { id: "saks", label: "SAK's", icon: Headset },
     { id: "atendente", label: "Suporte", icon: MessageSquare },
     { id: "unidades", label: "Endereços", icon: MapPin }
@@ -1124,35 +1117,17 @@ export default function App(): React.JSX.Element {
           )}
 
           {activeTab === "natal" && (
-            isNatalAuthorized(loggedUserEmail) ? (
-              <NatalFormView 
-                onBackToMenu={(createdProtocol?: string) => {
-                  if (createdProtocol) {
-                    setSearchQuery(createdProtocol);
-                    handleSearchWithQuery(createdProtocol);
-                  }
-                  handleTabTransition("menu");
-                }} 
-                supabaseService={supabaseService}
-                blockedConfigs={blockedConfigs}
-              />
-            ) : (
-              <div className="bg-white rounded-3xl p-8 text-center space-y-4 shadow-sm border border-pink-100 my-8">
-                <div className="w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center mx-auto text-rose-600">
-                  <Lock className="w-8 h-8" />
-                </div>
-                <h3 className="text-lg font-black text-gray-900">Acesso Restrito</h3>
-                <p className="text-xs text-gray-600 max-w-sm mx-auto leading-relaxed">
-                  Os pedidos de Natal estão em fase de organização e restritos apenas às administradoras autorizadas (sofia.karolicias e jeosadaque.silva).
-                </p>
-                <button
-                  onClick={() => handleTabTransition("menu")}
-                  className="px-6 py-2.5 bg-pink-600 hover:bg-pink-700 text-white font-black rounded-xl text-xs transition cursor-pointer"
-                >
-                  Voltar ao Início
-                </button>
-              </div>
-            )
+            <NatalFormView 
+              onBackToMenu={(createdProtocol?: string) => {
+                if (createdProtocol) {
+                  setSearchQuery(createdProtocol);
+                  handleSearchWithQuery(createdProtocol);
+                }
+                handleTabTransition("menu");
+              }} 
+              supabaseService={supabaseService}
+              blockedConfigs={blockedConfigs}
+            />
           )}
 
           {activeTab === "saks" && (

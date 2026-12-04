@@ -48,12 +48,6 @@ export default function MenuView({
   blockedConfigs,
   loggedUserEmail
 }: MenuViewProps): React.JSX.Element {
-  const isNatalAuthorized = (email: string | null): boolean => {
-    if (!email) return false;
-    const clean = email.trim().toLowerCase();
-    return clean.includes("sofia") || clean.includes("jeosadaque");
-  };
-
   const serviceItems = [
     // Cardápio temporariamente invisível para clientes conforme solicitação
     {
@@ -63,14 +57,14 @@ export default function MenuView({
       icon: ShoppingBag,
       iconBg: "bg-pink-100 text-pink-800",
     },
-    ...(isNatalAuthorized(loggedUserEmail) ? [{
+    {
       id: "natal",
       title: "Pedidos de Natal",
       description: "Cardápio especial de Natal: Bolo Guirlanda, Torta Kremosa, Tortas de Natal, Rabanadas e Empadões.",
       icon: TreePine,
       iconBg: "bg-emerald-600 text-white shadow-md",
       isNatalCard: true
-    }] : []),
+    },
     {
       id: "rastreamento",
       title: "Acompanhar meu Pedido",
