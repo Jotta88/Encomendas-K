@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+:root {
+  --natal-pine: #1a3d28;
+  --natal-pine-dark: #122b1c;
+  --natal-pink: #e84878;
+  --natal-pink-soft: #fdeef3;
+  --natal-gold: #c8993a;
+  --natal-gold-light: #e5c678;
+  --natal-berry: #c42038;
+  --natal-cream: #fcf7f5;
+}
 
 /* Custom smooth transitions and animations */
 @keyframes pulse-subtle {
@@ -11,18 +21,73 @@
   animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Custom scrollbar */
+@keyframes natal-sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+.animate-natal-sway {
+  animation: natal-sway 4.5s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-natal-sway {
+    animation: none;
+  }
+}
+
+/* Papel de parede sutil natalino com estampa de ramos e estrelas do Drive */
+.karolicias-watermark {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: url('/assets/natal-theme/web/08-estampa-ramos.webp');
+  background-size: 320px 320px;
+  background-repeat: repeat;
+  opacity: 0.14;
+}
+
+/* Estampas reutilizáveis do tema de Natal */
+.natal-pine-bg {
+  background-color: #1a3d28;
+  background-image: url('/assets/natal-theme/web/06-estampa-pinheiros.webp');
+  background-size: 260px 260px;
+  background-repeat: repeat;
+}
+
+.natal-stripes-bar {
+  background-image: url('/assets/natal-theme/web/07-estampa-listras.webp');
+  background-size: 160px 160px;
+  background-repeat: repeat;
+}
+
+.natal-pink-botanical-bg {
+  background-color: #fce7ee;
+  background-image: url('/assets/natal-theme/web/08-estampa-ramos.webp');
+  background-size: 280px 280px;
+  background-repeat: repeat;
+}
+
+/* Harmonização natalina em todos os cards do portal */
+.theme-natal-site .card-brand {
+  border-color: rgba(200, 153, 58, 0.34);
+  box-shadow: 0 6px 24px -10px rgba(26, 61, 40, 0.10), 0 1px 3px rgba(200, 153, 58, 0.12);
+}
+
+/* Custom scrollbar natalina */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1ede6;
+  background: #f8eff2;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d8cfc4;
+  background: #c8993a;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #b5a898;
+  background: #1a3d28;
 }

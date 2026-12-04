@@ -1086,7 +1086,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <button
               onClick={() => onBackToMenu()}
-              className="text-xs font-bold text-gray-600 flex items-center space-x-1.5 hover:bg-pink-100 px-3 py-1.5 rounded-xl transition duration-150 cursor-pointer"
+              className="text-xs font-bold text-[#1a3d28] flex items-center space-x-1.5 hover:bg-[#fdeef3] px-3 py-1.5 rounded-xl transition duration-150 cursor-pointer border border-transparent hover:border-[#c8993a]/40"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Voltar ao Menu</span>
@@ -1099,67 +1099,102 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     resetEntireOrderForm();
                   }
                 }}
-                className="text-xs font-bold text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-xl transition duration-150 cursor-pointer flex items-center gap-1 shadow-3xs"
+                className="text-xs font-bold text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-xl transition duration-150 cursor-pointer flex items-center gap-1 shadow-3xs"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Limpar Formulário</span>
               </button>
-              <span className="text-[10px] bg-rose-100 border border-rose-200 text-rose-800 px-2.5 py-1 rounded-lg font-black uppercase flex items-center gap-1">
-                <TreePine className="w-3 h-3 text-emerald-700" />
+              <span className="text-[10px] bg-[#1a3d28] border border-[#c8993a] text-[#e5c678] px-3 py-1 rounded-lg font-black uppercase flex items-center gap-1.5 shadow-xs">
+                <img src="/assets/natal-theme/web/02-estrela.webp" alt="" referrerPolicy="no-referrer" className="w-3.5 h-3.5 object-contain" />
                 Cardápio Natal
               </span>
             </div>
           </div>
 
           {/* Festive Header Banner */}
-          <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-emerald-800 via-rose-700 to-red-700 text-white shadow-lg border-2 border-amber-300/40 relative overflow-hidden">
-            <div className="absolute right-0 top-0 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 bg-amber-300/20 border border-amber-300/40 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider text-amber-200">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Cardápio Especial de Natal 🎄</span>
+          <div className="rounded-3xl natal-pine-bg text-white shadow-xl border-2 border-[#c8993a] relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-r from-[#122b1c]/90 via-[#1a3d28]/80 to-[#122b1c]/90 pointer-events-none" />
+            <div className="p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5 relative z-10">
+              <div className="space-y-2.5 max-w-xl">
+                <div className="inline-flex items-center gap-2 bg-white/12 backdrop-blur-xs border border-[#c8993a]/60 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider text-[#e5c678]">
+                  <img src="/assets/natal-theme/web/02-estrela.webp" alt="" referrerPolicy="no-referrer" className="w-3.5 h-3.5 object-contain" />
+                  <span>Cardápio Especial de Natal</span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight">Encomendas de Natal Karolícias</h2>
-                <p className="text-xs text-rose-100 max-w-xl leading-relaxed">
+                <div className="pt-0.5">
+                  <img
+                    src="/assets/natal-theme/web/18-nome-karolicias.webp"
+                    alt="Karolícias"
+                    referrerPolicy="no-referrer"
+                    className="h-8 sm:h-10 w-auto object-contain mb-1.5 drop-shadow"
+                  />
+                  <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">Encomendas de Natal Karolícias</h2>
+                </div>
+                <p className="text-xs text-[#fde2ea] leading-relaxed font-medium">
                   Magia e sabor artesanal para a sua ceia: Bolo Guirlanda, Torta Kremosa Salgada, Tortas Temáticas de Natal, Rabanadas, Empadões e Sobremesas Box.
                 </p>
               </div>
-              <div className="w-14 h-14 rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center shrink-0 self-start sm:self-center shadow-md">
-                <TreePine className="w-7 h-7 text-amber-200" />
+
+              {/* Composição visual natalina com imagens do Drive */}
+              <div className="flex items-center justify-center sm:justify-end gap-2.5 shrink-0">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white/10 border border-[#c8993a]/50 p-1.5 flex items-center justify-center shadow-md backdrop-blur-xs">
+                  <img
+                    src="/assets/natal-theme/web/frase-3d.webp"
+                    alt="O amor tem memória. E tem sabor."
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain drop-shadow"
+                  />
+                </div>
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white/10 border border-[#c8993a]/50 p-1.5 flex items-center justify-center shadow-md backdrop-blur-xs">
+                  <img
+                    src="/assets/natal-theme/web/15-arvore-decorada.webp"
+                    alt="Árvore Natalina Karolícias"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain drop-shadow"
+                  />
+                </div>
+                <div className="hidden sm:flex w-24 h-24 rounded-2xl bg-white/10 border border-[#c8993a]/50 p-1.5 items-center justify-center shadow-md backdrop-blur-xs">
+                  <img
+                    src="/assets/natal-theme/web/16-gondola.webp"
+                    alt="Vitrine de Presentes Karolícias"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain drop-shadow"
+                  />
+                </div>
               </div>
             </div>
+            <div className="h-1.5 w-full natal-stripes-bar relative z-10" />
           </div>
 
           {/* Hero header instructions */}
-          <div className="bg-white rounded-3xl p-5 border border-pink-100 shadow-3xs space-y-3">
-            <h4 className="font-extrabold text-neutral-800 text-sm flex items-center gap-1.5">
-              <Info className="w-4.5 h-4.5 text-pink-500 shrink-0" />
+          <div className="bg-white rounded-3xl p-5 border border-[#c8993a]/35 shadow-sm space-y-3 relative overflow-hidden card-brand">
+            <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+            <h4 className="font-extrabold text-[#1a3d28] text-sm flex items-center gap-2 pt-1">
+              <Info className="w-4.5 h-4.5 text-[#c8993a] shrink-0" />
               Como Encomendar Seu Cardápio de Natal
             </h4>
             <ul className="text-[11px] text-gray-600 font-bold space-y-2 pl-1 list-none">
               <li className="flex items-start gap-1.5 leading-relaxed">
-                <span className="text-pink-500">✓</span>
+                <span className="text-[#1a3d28] font-black">✓</span>
                 <span>Retirada EXCLUSIVA na Cohama (atrás do Mateus Cohama). Não entregamos tortas inteiras!</span>
               </li>
               <li className="flex items-start gap-1.5 leading-relaxed">
-                <span className="text-pink-500">✓</span>
+                <span className="text-[#1a3d28] font-black">✓</span>
                 <span>Exigido sinal de 50% via PIX para iniciar preparos. Forneça o comprovante anexado ao final do formulário.</span>
               </li>
               <li className="flex items-start gap-1.5 leading-relaxed">
-                <span className="text-pink-500">✓</span>
+                <span className="text-[#1a3d28] font-black">✓</span>
                 <span>Antecedência de 24h para tradicionais e 48h para recheio especial Red Velvet ou Ninho c/ Frutas.</span>
               </li>
             </ul>
 
-            <div className="pt-2 border-t border-pink-100">
-              <details className="group rounded-2xl bg-pink-50/50 border border-pink-100 p-3 text-xs">
-                <summary className="font-extrabold text-pink-800 cursor-pointer list-none flex items-center justify-between select-none">
+            <div className="pt-2 border-t border-[#c8993a]/25">
+              <details className="group rounded-2xl bg-[#fcf7f5] border border-[#c8993a]/30 p-3 text-xs">
+                <summary className="font-extrabold text-[#1a3d28] cursor-pointer list-none flex items-center justify-between select-none">
                   <span className="flex items-center gap-1.5">
                     <span>⚠️</span>
                     <span>Política de Agendamento, Cancelamentos e Alterações</span>
                   </span>
-                  <span className="text-pink-500 text-[10px] group-open:rotate-180 transition-transform">▼</span>
+                  <span className="text-[#e84878] text-[10px] group-open:rotate-180 transition-transform">▼</span>
                 </summary>
                 <div className="mt-3 space-y-2 text-[11px] text-gray-600 leading-relaxed font-medium">
                   <p className="font-bold text-gray-800">
@@ -1169,7 +1204,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                   <p>
                     Se surgir algum imprevisto, você pode remarcar seu pedido sem problemas, desde que nos avise com pelo menos 48 horas de antecedência, mas no caso de desistência não há reembolso.
                   </p>
-                  <p className="font-semibold text-pink-700">
+                  <p className="font-semibold text-[#1a3d28]">
                     Fazemos somente uma alteração na comanda dentro do prazo de até 24h de antecedência.
                   </p>
                 </div>
@@ -1179,9 +1214,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
           <form onSubmit={validateBeforeCheckout} className="space-y-6">
             {/* SEÇÃO 1: DADOS DE RETIRADA */}
-            <div className="bg-white rounded-3xl p-5 border border-pink-100/50 shadow-sm relative overflow-hidden card-brand">
-              <h3 className="font-extrabold text-gray-800 text-sm border-b border-pink-100 pb-3 mb-4 flex items-center gap-1.5">
-                <User className="w-4.5 h-4.5 text-pink-500" />
+            <div className="bg-white rounded-3xl p-5 border border-[#c8993a]/35 shadow-sm relative overflow-hidden card-brand">
+              <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+              <h3 className="font-extrabold text-[#1a3d28] text-sm border-b border-[#c8993a]/25 pb-3 mb-4 pt-1 flex items-center gap-2">
+                <img src="/assets/natal-theme/web/14-enfeite-k.webp" alt="" referrerPolicy="no-referrer" className="w-6 h-6 object-contain shrink-0" />
                 1. Seus Dados de Retirada
               </h3>
 
@@ -1195,7 +1231,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       value={nome}
                       onChange={(e) => setNome(e.target.value)}
                       placeholder="Nome do responsável"
-                      className="block w-full px-3.5 py-2.5 bg-pink-50/60 border border-pink-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-pink-500"
+                      className="block w-full px-3.5 py-2.5 bg-[#fcf7f5] border border-[#c8993a]/40 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1a3d28]/15 focus:border-[#1a3d28]"
                     />
                   </div>
 
@@ -1207,7 +1243,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       value={telefone}
                       onChange={handleTelefoneChange}
                       placeholder="(98) 98100-6698"
-                      className="block w-full px-3.5 py-2.5 bg-pink-50/60 border border-pink-200 rounded-xl text-xs font-semibold focus:outline-none"
+                      className="block w-full px-3.5 py-2.5 bg-[#fcf7f5] border border-[#c8993a]/40 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1a3d28]/15 focus:border-[#1a3d28]"
                     />
                   </div>
                 </div>
@@ -1220,7 +1256,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       required
                       value={dataRetirada}
                       onChange={validateDateRetrieval}
-                      className="block w-full px-3.5 py-2 bg-pink-50/60 border border-pink-200 rounded-xl text-xs font-semibold focus:outline-none"
+                      className="block w-full px-3.5 py-2 bg-[#fcf7f5] border border-[#c8993a]/40 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1a3d28]/15 focus:border-[#1a3d28]"
                     />
                   </div>
 
@@ -1230,7 +1266,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       required
                       value={horarioRetirada}
                       onChange={(e) => setHorarioRetirada(e.target.value)}
-                      className="block w-full px-3.5 py-2 bg-pink-50/60 border border-pink-200 rounded-xl text-xs font-semibold focus:outline-none cursor-pointer"
+                      className="block w-full px-3.5 py-2 bg-[#fcf7f5] border border-[#c8993a]/40 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1a3d28]/15 focus:border-[#1a3d28] cursor-pointer"
                     >
                       {horariosDisponiveis.length === 0 ? (
                         <option value="">Nenhum horário disponível</option>
@@ -1255,10 +1291,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
             </div>
 
             {/* SEÇÃO 2: NOVIDADE - BOLO GUIRLANDA */}
-            <div className="bg-white rounded-3xl p-5 border border-pink-100/50 shadow-sm relative overflow-hidden card-brand">
-              <div className="flex items-center justify-between border-b border-pink-100 pb-3 mb-4">
-                <h3 className="font-extrabold text-gray-800 text-sm flex items-center gap-1.5">
-                  <Sparkles className="w-4.5 h-4.5 text-rose-600" />
+            <div className="bg-white rounded-3xl p-5 border border-[#c8993a]/35 shadow-sm relative overflow-hidden card-brand">
+              <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+              <div className="flex items-center justify-between border-b border-[#c8993a]/25 pb-3 mb-4 pt-1">
+                <h3 className="font-extrabold text-[#1a3d28] text-sm flex items-center gap-2">
+                  <img src="/assets/natal-theme/web/17-guirlanda.webp" alt="" referrerPolicy="no-referrer" className="w-6 h-6 object-contain shrink-0" />
                   2. Novidade: Bolo Guirlanda
                 </h3>
                 {boloGuirlandaQtd > 0 && (
@@ -1284,24 +1321,24 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     sizeClass="w-[96px] sm:w-[118px] md:w-[128px]"
                   />
                   <div className="flex-1 min-w-0 space-y-2">
-                    <span className="inline-block bg-rose-100 text-rose-700 text-[10px] font-black uppercase px-2 py-0.5 rounded-md">
+                    <span className="inline-block bg-[#1a3d28] text-[#e5c678] border border-[#c8993a]/50 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md">
                       Novidade Natal
                     </span>
-                    <h4 className="font-black text-base text-gray-900 leading-snug">Bolo Guirlanda</h4>
+                    <h4 className="font-black text-base text-[#1a3d28] leading-snug">Bolo Guirlanda</h4>
                     <p className="text-gray-600 font-medium leading-relaxed">
                       Delicioso bolo Matilda com decoração em briganache de chocolate, morangos e brigadeiros.
                     </p>
                     <div className="flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-bold text-gray-700 pt-0.5">
-                      <span className="bg-pink-50 border border-pink-100 px-2.5 py-1 rounded-lg">Peso médio: Aprox. 1,1kg</span>
-                      <span className="bg-pink-50 border border-pink-100 px-2.5 py-1 rounded-lg">Serve em média 6 pessoas</span>
+                      <span className="bg-[#fcf7f5] border border-[#c8993a]/35 px-2.5 py-1 rounded-lg">Peso médio: Aprox. 1,1kg</span>
+                      <span className="bg-[#fcf7f5] border border-[#c8993a]/35 px-2.5 py-1 rounded-lg">Serve em média 6 pessoas</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-pink-100 flex items-center justify-between gap-3 flex-wrap">
+                <div className="pt-3 border-t border-[#c8993a]/25 flex items-center justify-between gap-3 flex-wrap">
                   <div>
                     <span className="text-[10px] text-gray-500 font-bold uppercase block">Valor unitário</span>
-                    <span className="text-lg font-black text-pink-600">R$ 180,00</span>
+                    <span className="text-lg font-black text-[#1a3d28]">R$ 180,00</span>
                   </div>
 
                   {blockedConfigs?.boloGuirlandaBlocked ? (
@@ -1313,27 +1350,27 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     <button
                       type="button"
                       onClick={() => setBoloGuirlandaQtd(1)}
-                      className="px-4 py-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer flex items-center gap-1.5"
+                      className="px-4 py-2.5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer flex items-center gap-1.5"
                     >
-                      <Plus className="w-4 h-4" />
+                      <Plus className="w-4 h-4 text-[#e5c678]" />
                       <span>Selecionar Bolo Guirlanda</span>
                     </button>
                   ) : (
-                    <div className="flex items-center gap-2 bg-pink-50 border border-pink-300 rounded-xl p-1">
+                    <div className="flex items-center gap-2 bg-[#fcf7f5] border border-[#c8993a]/70 rounded-xl p-1">
                       <button
                         type="button"
                         onClick={() => setBoloGuirlandaQtd(Math.max(0, boloGuirlandaQtd - 1))}
-                        className="w-8 h-8 rounded-lg bg-white border border-pink-200 flex items-center justify-center text-pink-700 hover:bg-pink-100 cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-white border border-[#c8993a]/40 flex items-center justify-center text-[#1a3d28] hover:bg-[#fdeef3] cursor-pointer"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
-                      <span className="px-3 font-black text-pink-800 text-sm">{boloGuirlandaQtd} un</span>
+                      <span className="px-3 font-black text-[#1a3d28] text-sm">{boloGuirlandaQtd} un</span>
                       <button
                         type="button"
                         onClick={() => setBoloGuirlandaQtd(boloGuirlandaQtd + 1)}
-                        className="w-8 h-8 rounded-lg bg-pink-600 text-white flex items-center justify-center hover:bg-pink-700 cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-[#1a3d28] text-white flex items-center justify-center hover:bg-[#122b1c] cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus className="w-3.5 h-3.5 text-[#e5c678]" />
                       </button>
                     </div>
                   )}
@@ -1342,10 +1379,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
             </div>
 
             {/* SEÇÃO 3: TORTA KREMOSA SALGADA */}
-            <div className="bg-white rounded-3xl p-5 border border-pink-100/50 shadow-sm relative overflow-hidden card-brand">
-              <div className="flex items-center justify-between border-b border-pink-100 pb-3 mb-4">
-                <h3 className="font-extrabold text-gray-800 text-sm flex items-center gap-1.5">
-                  <ShoppingBag className="w-4.5 h-4.5 text-pink-500" />
+            <div className="bg-white rounded-3xl p-5 border border-[#c8993a]/35 shadow-sm relative overflow-hidden card-brand">
+              <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+              <div className="flex items-center justify-between border-b border-[#c8993a]/25 pb-3 mb-4 pt-1">
+                <h3 className="font-extrabold text-[#1a3d28] text-sm flex items-center gap-2">
+                  <img src="/assets/natal-theme/web/11-enfeite-bola.webp" alt="" referrerPolicy="no-referrer" className="w-6 h-6 object-contain shrink-0" />
                   3. Torta Kremosa Salgada
                 </h3>
                 {tortaKremosaSabor && (
@@ -1412,8 +1450,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                           isBlocked
                             ? "bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed grayscale"
                             : isSelected
-                            ? "bg-pink-50 border-pink-500 ring-2 ring-pink-200 shadow-sm cursor-pointer"
-                            : "bg-white border-pink-200 hover:bg-pink-50/20 cursor-pointer"
+                            ? "bg-[#1a3d28]/5 border-[#1a3d28] ring-2 ring-[#c8993a]/45 shadow-sm cursor-pointer"
+                            : "bg-white border-[#c8993a]/35 hover:bg-[#fcf7f5] cursor-pointer"
                         }`}
                       >
                         <ProductImageThumbnail
@@ -1426,7 +1464,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                         />
                         <div className="flex-1 min-w-0 space-y-1.5">
                           <div className="flex items-start justify-between gap-2">
-                            <span className={`block font-black text-sm leading-tight ${isSelected ? "text-pink-700" : "text-gray-900"}`}>
+                            <span className={`block font-black text-sm leading-tight ${isSelected ? "text-[#1a3d28]" : "text-gray-900"}`}>
                               {item.label}
                             </span>
                             {isBlocked ? (
@@ -1434,7 +1472,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                 <Lock className="w-2.5 h-2.5" /> Off
                               </span>
                             ) : isSelected ? (
-                              <span className="shrink-0 bg-pink-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                              <span className="shrink-0 bg-[#1a3d28] text-[#e5c678] border border-[#c8993a]/60 text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
                                 <CheckCircle2 className="w-2.5 h-2.5" /> Selecionado
                               </span>
                             ) : null}
@@ -1443,7 +1481,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             22cm x 3,5cm • ~8 pessoas
                           </span>
                           <div className="pt-0.5">
-                            <span className="inline-block text-sm font-black text-pink-600">
+                            <span className="inline-block text-sm font-black text-[#1a3d28]">
                               R$ {item.price},00
                             </span>
                           </div>
@@ -1454,8 +1492,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 </div>
 
                 {tortaKremosaSabor && (
-                  <div className="space-y-2 pt-2 border-t border-pink-100">
-                    <label className="block">Adicionais Opcionais (+R$ 5,00 cada):</label>
+                  <div className="space-y-2 pt-2 border-t border-[#c8993a]/25">
+                    <label className="block text-[#1a3d28]">Adicionais Opcionais (+R$ 5,00 cada):</label>
                     <div className="grid grid-cols-2 gap-2 text-[11px]">
                       {["Azeitona", "Passas"].map((ad) => {
                         const isChecked = tortaKremosaAdicionais.includes(ad);
@@ -1465,10 +1503,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             key={ad}
                             className={`p-2.5 border rounded-xl flex items-center justify-between transition-all duration-150 ${
                               isChecked
-                                ? "bg-amber-50/50 border-amber-400 text-neutral-800 font-black cursor-pointer"
+                                ? "bg-[#fcf7f5] border-[#c8993a] text-[#1a3d28] font-black cursor-pointer"
                                 : isBlocked
-                                ? "bg-gray-100 border-pink-100 text-gray-400 cursor-not-allowed opacity-70"
-                                : "bg-white border-pink-200 text-gray-700 hover:bg-pink-50/20 cursor-pointer"
+                                ? "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed opacity-70"
+                                : "bg-white border-[#c8993a]/35 text-gray-700 hover:bg-[#fcf7f5] cursor-pointer"
                             }`}
                           >
                             <span className="truncate pr-1">
@@ -1479,7 +1517,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                               checked={isChecked}
                               disabled={isBlocked}
                               onChange={(e) => handleTortaKremosaAdicionaisToggle(ad, e.target.checked)}
-                              className="accent-amber-500"
+                              className="accent-[#1a3d28]"
                             />
                           </label>
                         );
@@ -1491,10 +1529,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
             </div>
 
             {/* SEÇÃO 4: TORTAS DE NATAL (MODELOS 1 A 4) */}
-            <div className="bg-white rounded-3xl p-5 border border-pink-100/50 shadow-sm relative overflow-hidden card-brand">
-              <div className="flex items-center justify-between border-b border-pink-100 pb-3 mb-4">
-                <h3 className="font-extrabold text-gray-800 text-sm flex items-center gap-1.5">
-                  <Cake className="w-4.5 h-4.5 text-pink-500" />
+            <div className="bg-white rounded-3xl p-5 border border-[#c8993a]/35 shadow-sm relative overflow-hidden card-brand">
+              <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+              <div className="flex items-center justify-between border-b border-[#c8993a]/25 pb-3 mb-4 pt-1">
+                <h3 className="font-extrabold text-[#1a3d28] text-sm flex items-center gap-2">
+                  <img src="/assets/natal-theme/web/15-arvore-decorada.webp" alt="" referrerPolicy="no-referrer" className="w-6 h-6 object-contain shrink-0" />
                   4. Tortas Temáticas de Natal
                 </h3>
                 {tortaNatalModelo && (
@@ -1549,8 +1588,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             isModelBlocked
                               ? "bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed grayscale"
                               : isSelected
-                              ? "bg-pink-50 border-pink-500 ring-2 ring-pink-200 shadow-sm cursor-pointer"
-                              : "bg-white border-pink-200 hover:bg-pink-50/20 cursor-pointer"
+                              ? "bg-[#1a3d28]/5 border-[#1a3d28] ring-2 ring-[#c8993a]/45 shadow-sm cursor-pointer"
+                              : "bg-white border-[#c8993a]/35 hover:bg-[#fcf7f5] cursor-pointer"
                           }`}
                         >
                           <ProductImageThumbnail
@@ -1563,7 +1602,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                           />
                           <div className="flex-1 min-w-0 space-y-1.5">
                             <div className="flex items-start justify-between gap-2">
-                              <span className={`block font-black text-xs leading-snug ${isSelected ? "text-pink-700" : "text-gray-900"}`}>
+                              <span className={`block font-black text-xs leading-snug ${isSelected ? "text-[#1a3d28]" : "text-gray-900"}`}>
                                 {modelo.nome}
                               </span>
                               {isModelBlocked ? (
@@ -1571,7 +1610,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                   <Lock className="w-2.5 h-2.5" /> Off
                                 </span>
                               ) : isSelected ? (
-                                <span className="shrink-0 bg-pink-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <span className="shrink-0 bg-[#1a3d28] text-[#e5c678] border border-[#c8993a]/60 text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
                                   <CheckCircle2 className="w-2.5 h-2.5" /> Selecionado
                                 </span>
                               ) : null}
@@ -1588,7 +1627,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                     className={`text-[10px] px-2 py-0.5 rounded-md font-extrabold border ${
                                       isWeightOff
                                         ? "bg-gray-100 border-gray-200 text-gray-400 line-through"
-                                        : "bg-pink-50 border-pink-100 text-pink-700"
+                                        : "bg-[#fcf7f5] border-[#c8993a]/35 text-[#1a3d28]"
                                     }`}
                                   >
                                     {p.label}: R$ {p.price}
@@ -1604,10 +1643,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 </div>
 
                 {selectedTortaModelObj && (
-                  <div className="space-y-5 pt-2 border-t border-pink-100">
+                  <div className="space-y-5 pt-2 border-t border-[#c8993a]/25">
                     {/* PESO / TAMANHO DO MODELO SELECIONADO */}
                     <div>
-                      <label className="block mb-2 text-pink-700">
+                      <label className="block mb-2 text-[#1a3d28]">
                         Selecione o Peso / Tamanho ({selectedTortaModelObj.id}):
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1623,14 +1662,14 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                 isWeightBlocked
                                   ? "bg-gray-100 border-gray-200 text-gray-400 opacity-65 cursor-not-allowed"
                                   : tortaNatalPeso === peso.id
-                                  ? "bg-pink-50 border-pink-500 text-pink-700 shadow-3xs cursor-pointer"
-                                  : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/10 cursor-pointer"
+                                  ? "bg-[#1a3d28]/5 border-[#1a3d28] ring-2 ring-[#c8993a]/40 text-[#1a3d28] shadow-3xs cursor-pointer"
+                                  : "bg-white border-[#c8993a]/35 text-gray-600 hover:bg-[#fcf7f5] cursor-pointer"
                               }`}
                             >
                               <span className="block font-black text-xs text-neutral-800">
                                 {peso.label} {isWeightBlocked ? "(Indisponível)" : ""}
                               </span>
-                              <span className="text-[11px] font-black text-pink-600 block mt-0.5">R$ {peso.price},00</span>
+                              <span className="text-[11px] font-black text-[#1a3d28] block mt-0.5">R$ {peso.price},00</span>
                             </button>
                           );
                         })}
@@ -1640,7 +1679,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     {/* MASSA */}
                     {tortaNatalRecheioEspecial !== "red_velvet" ? (
                       <div className="space-y-2">
-                        <label className="block font-bold text-pink-700">Tipo de Massa de Base (Obrigatório):</label>
+                        <label className="block font-bold text-[#1a3d28]">Tipo de Massa de Base (Obrigatório):</label>
                         <div className="flex flex-wrap gap-2">
                           {[
                             { id: "branca", label: "Branca Amanteigada" },
@@ -1655,10 +1694,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                 onClick={() => !isBlocked && setTortaNatalMassa(m.id)}
                                 className={`px-3 py-2 border rounded-xl font-bold flex-1 transition-all duration-150 text-center ${
                                   tortaNatalMassa === m.id
-                                    ? "bg-pink-50 border-pink-500 text-pink-700 cursor-pointer"
+                                    ? "bg-[#1a3d28] border-[#c8993a] text-white cursor-pointer"
                                     : isBlocked
-                                    ? "bg-pink-100 border-pink-100 text-pink-800/50 opacity-70 cursor-not-allowed"
-                                    : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/20 cursor-pointer"
+                                    ? "bg-gray-100 border-gray-200 text-gray-400 opacity-70 cursor-not-allowed"
+                                    : "bg-white border-[#c8993a]/35 text-gray-600 hover:bg-[#fcf7f5] cursor-pointer"
                                 }`}
                               >
                                 {m.label} {isBlocked ? "(Sem Estoque)" : ""}
@@ -1668,18 +1707,18 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                         </div>
                       </div>
                     ) : (
-                      <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl text-[11px] font-bold leading-relaxed flex items-start gap-2">
-                        <Sparkles className="w-4 h-4 text-pink-500 shrink-0 mt-0.5" />
+                      <div className="p-4 bg-[#fdeef3] border border-[#e84878]/35 text-[#1a3d28] rounded-2xl text-[11px] font-bold leading-relaxed flex items-start gap-2">
+                        <Sparkles className="w-4 h-4 text-[#e84878] shrink-0 mt-0.5" />
                         <span>
-                          <strong className="text-pink-700 underline decoration-pink-300">Massa Exclusiva Velvet:</strong> Tortas Red Velvet possuem massa lover velvet amanteigada própria.
+                          <strong className="text-[#e84878] underline decoration-[#e84878]/40">Massa Exclusiva Velvet:</strong> Tortas Red Velvet possuem massa lover velvet amanteigada própria.
                         </span>
                       </div>
                     )}
 
                     {/* RECHEIOS TRADICIONAIS */}
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between border-b border-pink-100 pb-1 gap-2">
-                        <label className="block">Recheio Tradicional (Selecione até 2 sabores):</label>
+                      <div className="flex items-center justify-between border-b border-[#c8993a]/25 pb-1 gap-2">
+                        <label className="block text-[#1a3d28]">Recheio Tradicional (Selecione até 2 sabores):</label>
                         {tortaNatalRecheiosTradicionais.length > 0 && (
                           <button
                             type="button"
@@ -1717,10 +1756,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                               onClick={() => handleTraditionalRecheioToggle(item)}
                               className={`p-2 border rounded-lg flex items-center justify-between gap-2 text-left transition duration-150 ${
                                 isChecked
-                                  ? "bg-pink-50 border-pink-400 text-pink-700 font-black cursor-pointer"
+                                  ? "bg-[#1a3d28]/5 border-[#1a3d28] text-[#1a3d28] font-black cursor-pointer"
                                   : isVisuallyLocked
                                   ? "bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed opacity-65"
-                                  : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/10 cursor-pointer"
+                                  : "bg-white border-[#c8993a]/35 text-gray-600 hover:bg-[#fcf7f5] cursor-pointer"
                               }`}
                             >
                               <span className="flex items-center gap-2 min-w-0">
@@ -1729,7 +1768,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                   checked={isChecked}
                                   readOnly
                                   tabIndex={-1}
-                                  className="accent-pink-600 pointer-events-none shrink-0"
+                                  className="accent-[#1a3d28] pointer-events-none shrink-0"
                                 />
                                 <span className="truncate">{item} {isAdminBlocked ? "(Off)" : ""}</span>
                               </span>
@@ -1744,8 +1783,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
                     {/* RECHEIOS ESPECIAIS */}
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between border-b border-pink-100 pb-1 gap-2">
-                        <label className="block">Recheios Especiais Premium (Selecione apenas 1):</label>
+                      <div className="flex items-center justify-between border-b border-[#c8993a]/25 pb-1 gap-2">
+                        <label className="block text-[#1a3d28]">Recheios Especiais Premium (Selecione apenas 1):</label>
                         {tortaNatalRecheioEspecial && (
                           <button
                             type="button"
@@ -1795,10 +1834,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                               }}
                               className={`p-3 border rounded-xl flex items-start gap-2.5 transition duration-150 ${
                                 isSelected
-                                  ? "bg-amber-50/50 border-pink-400 font-black cursor-pointer"
+                                  ? "bg-[#fcf7f5] border-[#c8993a] ring-1 ring-[#c8993a]/50 font-black cursor-pointer"
                                   : isLocked
                                   ? "bg-gray-50 border-gray-200 text-gray-400 opacity-65 cursor-not-allowed select-none"
-                                  : "bg-white border-pink-200 text-gray-600 hover:bg-pink-50/10 cursor-pointer"
+                                  : "bg-white border-[#c8993a]/35 text-gray-600 hover:bg-[#fcf7f5] cursor-pointer"
                               }`}
                             >
                               <input
@@ -1807,11 +1846,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                 readOnly
                                 tabIndex={-1}
                                 checked={isSelected}
-                                className="accent-pink-600 mt-1 pointer-events-none"
+                                className="accent-[#1a3d28] mt-1 pointer-events-none"
                               />
                               <div className="flex-1 space-y-0.5 text-xs font-bold leading-relaxed">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className={isLocked ? "text-gray-500" : "text-neutral-800"}>
+                                  <span className={isLocked ? "text-gray-500" : "text-[#1a3d28]"}>
                                     {sp.title} {isAdminBlocked ? "(Indisponível)" : ""}
                                   </span>
                                   {isLocked && !isAdminBlocked && (
@@ -1822,7 +1861,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                 </div>
                                 <p className="font-normal text-[10px] text-gray-500">{sp.desc}</p>
                                 {sp.extra && (
-                                  <p className="text-[9px] text-amber-600 font-extrabold uppercase tracking-tight">{sp.extra}</p>
+                                  <p className="text-[9px] text-amber-700 font-extrabold uppercase tracking-tight">{sp.extra}</p>
                                 )}
                               </div>
                             </div>
@@ -1836,10 +1875,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
             </div>
 
             {/* SEÇÃO 5: RABANADA */}
-            <div className="bg-white rounded-3xl p-5 border border-pink-100/50 shadow-sm relative overflow-hidden card-brand">
-              <div className="flex items-center justify-between border-b border-pink-100 pb-3 mb-4">
-                <h3 className="font-extrabold text-gray-800 text-sm flex items-center gap-1.5">
-                  <Gift className="w-4.5 h-4.5 text-pink-500" />
+            <div className="bg-white rounded-3xl p-5 border border-[#c8993a]/35 shadow-sm relative overflow-hidden card-brand">
+              <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+              <div className="flex items-center justify-between border-b border-[#c8993a]/25 pb-3 mb-4 pt-1">
+                <h3 className="font-extrabold text-[#1a3d28] text-sm flex items-center gap-2">
+                  <img src="/assets/natal-theme/web/12-enfeite-coracao.webp" alt="" referrerPolicy="no-referrer" className="w-6 h-6 object-contain shrink-0" />
                   5. Rabanada
                 </h3>
                 {rabanadaQtd > 0 && (
@@ -1865,22 +1905,22 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     sizeClass="w-[96px] sm:w-[118px] md:w-[128px]"
                   />
                   <div className="flex-1 min-w-0 space-y-2">
-                    <h4 className="font-black text-base text-gray-900 leading-snug">
+                    <h4 className="font-black text-base text-[#1a3d28] leading-snug">
                       Rabanada • Porção com 10 Unidades
                     </h4>
                     <p className="text-gray-600 font-medium leading-relaxed">
                       O gostinho do Natal que a gente ama.
                     </p>
                     <div className="flex flex-wrap gap-1.5 text-[10px] sm:text-[11px] font-bold text-gray-700 pt-0.5">
-                      <span className="bg-pink-50 border border-pink-100 px-2.5 py-1 rounded-lg">Porção com 10 unidades</span>
+                      <span className="bg-[#fcf7f5] border border-[#c8993a]/35 px-2.5 py-1 rounded-lg">Porção com 10 unidades</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-pink-100 flex items-center justify-between gap-3 flex-wrap">
+                <div className="pt-3 border-t border-[#c8993a]/25 flex items-center justify-between gap-3 flex-wrap">
                   <div>
                     <span className="text-[10px] text-gray-500 font-bold uppercase block">Valor da porção (10 un)</span>
-                    <span className="text-lg font-black text-pink-600">R$ 80,00</span>
+                    <span className="text-lg font-black text-[#1a3d28]">R$ 80,00</span>
                   </div>
 
                   {blockedConfigs?.rabanadaBlocked ? (
@@ -1892,29 +1932,29 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     <button
                       type="button"
                       onClick={() => setRabanadaQtd(1)}
-                      className="px-4 py-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer flex items-center gap-1.5"
+                      className="px-4 py-2.5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white rounded-xl text-xs font-black shadow-sm transition cursor-pointer flex items-center gap-1.5"
                     >
-                      <Plus className="w-4 h-4" />
+                      <Plus className="w-4 h-4 text-[#e5c678]" />
                       <span>Adicionar Porção</span>
                     </button>
                   ) : (
-                    <div className="flex items-center gap-2 bg-pink-50 border border-pink-300 rounded-xl p-1">
+                    <div className="flex items-center gap-2 bg-[#fcf7f5] border border-[#c8993a]/70 rounded-xl p-1">
                       <button
                         type="button"
                         onClick={() => setRabanadaQtd(Math.max(0, rabanadaQtd - 1))}
-                        className="w-8 h-8 rounded-lg bg-white border border-pink-200 flex items-center justify-center text-pink-700 hover:bg-pink-100 cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-white border border-[#c8993a]/40 flex items-center justify-center text-[#1a3d28] hover:bg-[#fdeef3] cursor-pointer"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
-                      <span className="px-3 font-black text-pink-800 text-sm">
+                      <span className="px-3 font-black text-[#1a3d28] text-sm">
                         {rabanadaQtd} {rabanadaQtd === 1 ? "porção" : "porções"} ({rabanadaQtd * 10} un)
                       </span>
                       <button
                         type="button"
                         onClick={() => setRabanadaQtd(rabanadaQtd + 1)}
-                        className="w-8 h-8 rounded-lg bg-pink-600 text-white flex items-center justify-center hover:bg-pink-700 cursor-pointer"
+                        className="w-8 h-8 rounded-lg bg-[#1a3d28] text-white flex items-center justify-center hover:bg-[#122b1c] cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus className="w-3.5 h-3.5 text-[#e5c678]" />
                       </button>
                     </div>
                   )}
@@ -1923,10 +1963,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
             </div>
 
             {/* SEÇÃO 6: EMPADÕES (EMPADÃO REDONDO E EMPADÃO RETANGULAR) */}
-            <div className="bg-white rounded-3xl p-5 border border-pink-100/50 shadow-sm relative overflow-hidden card-brand">
-              <div className="flex items-center justify-between border-b border-pink-100 pb-3 mb-4">
-                <h3 className="font-extrabold text-gray-800 text-sm flex items-center gap-1.5">
-                  <ShoppingBag className="w-4.5 h-4.5 text-pink-500" />
+            <div className="bg-white rounded-3xl p-5 border border-[#c8993a]/35 shadow-sm relative overflow-hidden card-brand">
+              <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+              <div className="flex items-center justify-between border-b border-[#c8993a]/25 pb-3 mb-4 pt-1">
+                <h3 className="font-extrabold text-[#1a3d28] text-sm flex items-center gap-2">
+                  <img src="/assets/natal-theme/web/13-enfeite-gota.webp" alt="" referrerPolicy="no-referrer" className="w-6 h-6 object-contain shrink-0" />
                   6. Empadões (Empadão Redondo & Empadão Retangular)
                 </h3>
                 {empadaoForma && (
@@ -1996,8 +2037,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             isBlocked
                               ? "bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed grayscale"
                               : isSelected
-                              ? "bg-pink-50 border-pink-500 ring-2 ring-pink-200 shadow-sm cursor-pointer"
-                              : "bg-white border-pink-200 hover:bg-pink-50/20 cursor-pointer"
+                              ? "bg-[#1a3d28]/5 border-[#1a3d28] ring-2 ring-[#c8993a]/45 shadow-sm cursor-pointer"
+                              : "bg-white border-[#c8993a]/35 hover:bg-[#fcf7f5] cursor-pointer"
                           }`}
                         >
                           <ProductImageThumbnail
@@ -2010,7 +2051,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                           />
                           <div className="flex-1 min-w-0 space-y-1">
                             <div className="flex items-start justify-between gap-2">
-                              <span className={`block font-black text-sm leading-tight ${isSelected ? "text-pink-700" : "text-gray-900"}`}>
+                              <span className={`block font-black text-sm leading-tight ${isSelected ? "text-[#1a3d28]" : "text-gray-900"}`}>
                                 {f.label}
                               </span>
                               {isBlocked ? (
@@ -2018,7 +2059,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                   <Lock className="w-2.5 h-2.5" /> Off
                                 </span>
                               ) : isSelected ? (
-                                <span className="shrink-0 bg-pink-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <span className="shrink-0 bg-[#1a3d28] text-[#e5c678] border border-[#c8993a]/60 text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
                                   <CheckCircle2 className="w-2.5 h-2.5" /> Selecionado
                                 </span>
                               ) : null}
@@ -2026,7 +2067,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             <span className="text-[10px] text-gray-600 font-semibold block leading-snug">
                               {f.sub}
                             </span>
-                            <span className="text-[10px] text-pink-600 font-black block">
+                            <span className="text-[10px] text-[#1a3d28] font-black block">
                               {f.extraInfo}
                             </span>
                           </div>
@@ -2038,10 +2079,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
                 {/* SEGUNDO E TERCEIRO: ÁREA INDEPENDENTE ABAIXO PARA RECHEIOS E ADICIONAIS */}
                 {empadaoForma && (
-                  <div className="space-y-4 pt-2 border-t border-pink-100">
+                  <div className="space-y-4 pt-2 border-t border-[#c8993a]/25">
                     {/* SEGUNDO: RECHEIOS DO TIPO SELECIONADO */}
-                    <div className="bg-pink-50/40 border border-pink-200/80 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
-                      <label className="block text-pink-800 font-black">
+                    <div className="bg-[#fcf7f5] border border-[#c8993a]/35 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                      <label className="block text-[#1a3d28] font-black">
                         2. Recheios ({empadaoForma === "redonda" ? "Empadão Redondo" : "Empadão Retangular"}):
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -2061,16 +2102,16 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                               onClick={() => !isBlocked && setEmpadaoRecheio(s.id)}
                               className={`p-3 border rounded-xl text-center transition-all duration-150 ${
                                 isRecheioSelected
-                                  ? "bg-white border-pink-500 ring-2 ring-pink-200 text-pink-700 shadow-xs cursor-pointer"
+                                  ? "bg-white border-[#1a3d28] ring-2 ring-[#c8993a]/45 text-[#1a3d28] shadow-xs cursor-pointer"
                                   : isBlocked
-                                  ? "bg-gray-100 border-pink-100 text-pink-800/50 opacity-70 cursor-not-allowed"
-                                  : "bg-white border-pink-200 text-gray-700 hover:bg-pink-50/30 cursor-pointer"
+                                  ? "bg-gray-100 border-gray-200 text-gray-400 opacity-70 cursor-not-allowed"
+                                  : "bg-white border-[#c8993a]/35 text-gray-700 hover:bg-[#fdeef3]/40 cursor-pointer"
                               }`}
                             >
                               <span className="block text-neutral-800 font-extrabold text-xs">
                                 {s.label} {isBlocked ? "(Off)" : ""}
                               </span>
-                              <span className="text-[11px] text-pink-600 font-black block mt-0.5">
+                              <span className="text-[11px] text-[#1a3d28] font-black block mt-0.5">
                                 R$ {precoExato},00
                               </span>
                             </button>
@@ -2093,10 +2134,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                               key={ad}
                               className={`p-2.5 border rounded-xl flex items-center justify-between transition-all duration-150 ${
                                 isChecked
-                                  ? "bg-amber-50 border-amber-400 text-neutral-900 font-black cursor-pointer shadow-2xs"
+                                  ? "bg-[#fcf7f5] border-[#c8993a] text-[#1a3d28] font-black cursor-pointer shadow-2xs"
                                   : isBlocked
-                                  ? "bg-gray-50 border-pink-100 text-gray-400 cursor-not-allowed opacity-70"
-                                  : "bg-white border-pink-200 text-gray-700 hover:bg-amber-50/40 cursor-pointer"
+                                  ? "bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed opacity-70"
+                                  : "bg-white border-[#c8993a]/35 text-gray-700 hover:bg-amber-50/40 cursor-pointer"
                               }`}
                             >
                               <span className="truncate pr-1">{ad} {isBlocked ? "(Off)" : ""}</span>
@@ -2105,7 +2146,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                 checked={isChecked}
                                 disabled={isBlocked}
                                 onChange={(e) => handleEmpadaoAdicionaisToggle(ad, e.target.checked)}
-                                className="accent-amber-500 shrink-0"
+                                className="accent-[#1a3d28] shrink-0"
                               />
                             </label>
                           );
@@ -2118,10 +2159,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
             </div>
 
             {/* SEÇÃO 7: SOBREMESAS BOX */}
-            <div className="bg-white rounded-3xl p-5 border border-pink-100/50 shadow-sm relative overflow-hidden card-brand">
-              <div className="flex items-center justify-between border-b border-pink-100 pb-3 mb-4">
-                <h3 className="font-extrabold text-gray-800 text-sm flex items-center gap-1.5">
-                  <Gift className="w-4.5 h-4.5 text-pink-500" />
+            <div className="bg-white rounded-3xl p-5 border border-[#c8993a]/35 shadow-sm relative overflow-hidden card-brand">
+              <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+              <div className="flex items-center justify-between border-b border-[#c8993a]/25 pb-3 mb-4 pt-1">
+                <h3 className="font-extrabold text-[#1a3d28] text-sm flex items-center gap-2">
+                  <img src="/assets/natal-theme/web/16-gondola.webp" alt="" referrerPolicy="no-referrer" className="w-6 h-6 object-contain shrink-0" />
                   7. Sobremesas Box
                 </h3>
                 {natalBoxTamanho && (
@@ -2148,17 +2190,17 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                   />
 
                   <div className="flex-1 min-w-0 space-y-2">
-                    <span className="inline-block bg-pink-100 text-pink-700 text-[10px] font-black uppercase px-2 py-0.5 rounded-md">
+                    <span className="inline-block bg-[#1a3d28] text-[#e5c678] border border-[#c8993a]/50 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-md">
                       Sobremesas na Box
                     </span>
-                    <h4 className="font-black text-base text-gray-900">Sobremesas Box</h4>
-                    <div className="text-[11px] text-gray-700 bg-pink-50/70 border border-pink-100 rounded-xl p-2.5 font-semibold leading-relaxed space-y-1">
+                    <h4 className="font-black text-base text-[#1a3d28]">Sobremesas Box</h4>
+                    <div className="text-[11px] text-gray-700 bg-[#fcf7f5] border border-[#c8993a]/30 rounded-xl p-2.5 font-semibold leading-relaxed space-y-1">
                       <p>
-                        <strong className="text-pink-700">Ninho com morangos, Chocolate com morangos, Sonho de Valsa e Ouro Branco:</strong>{" "}
+                        <strong className="text-[#1a3d28]">Ninho com morangos, Chocolate com morangos, Sonho de Valsa e Ouro Branco:</strong>{" "}
                         Em média 1,200 kg - R$ 240,00 • Em média 2,050 kg - R$ 340,00
                       </p>
                       <p>
-                        <strong className="text-pink-700">Delícia de abacaxi e Maracujá:</strong>{" "}
+                        <strong className="text-[#1a3d28]">Delícia de abacaxi e Maracujá:</strong>{" "}
                         Em média 1,2 kg - R$ 220,00 • Em média 2,050 kg - R$ 320,00
                       </p>
                     </div>
@@ -2166,8 +2208,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 </div>
 
                 {/* TAMANHOS / PESOS */}
-                <div className="space-y-2 pt-2 border-t border-pink-100">
-                  <label className="block">Escolha a Opção de Peso:</label>
+                <div className="space-y-2 pt-2 border-t border-[#c8993a]/25">
+                  <label className="block text-[#1a3d28]">Escolha a Opção de Peso:</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {NATAL_BOX_TAMANHOS.map((tam) => {
                       const isBlocked = !!blockedConfigs?.natalBoxTamanhos?.includes(tam.id);
@@ -2195,14 +2237,14 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             isBlocked
                               ? "bg-gray-100 border-gray-200 text-gray-400 opacity-65 cursor-not-allowed"
                               : isSelected
-                              ? "bg-pink-50 border-pink-500 text-pink-700 ring-2 ring-pink-200 shadow-3xs cursor-pointer"
-                              : "bg-white border-pink-200 text-gray-700 hover:bg-pink-50/20 cursor-pointer"
+                              ? "bg-[#1a3d28]/5 border-[#1a3d28] text-[#1a3d28] ring-2 ring-[#c8993a]/45 shadow-3xs cursor-pointer"
+                              : "bg-white border-[#c8993a]/35 text-gray-700 hover:bg-[#fcf7f5] cursor-pointer"
                           }`}
                         >
                           <span className="block font-black text-xs text-neutral-900">
                             {tam.label} {isBlocked ? "(Indisponível)" : ""}
                           </span>
-                          <span className="text-[11px] font-black text-pink-600 block mt-1">
+                          <span className="text-[11px] font-black text-[#1a3d28] block mt-1">
                             {selectedFlavorPrice !== null
                               ? `R$ ${selectedFlavorPrice.toFixed(2)}`
                               : tam.id === "M"
@@ -2217,9 +2259,9 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
                 {/* SABORES */}
                 {natalBoxTamanho && (
-                  <div className="space-y-2 pt-2 border-t border-pink-100">
+                  <div className="space-y-2 pt-2 border-t border-[#c8993a]/25">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
-                      <label className="block text-pink-700 font-extrabold text-xs">
+                      <label className="block text-[#1a3d28] font-extrabold text-xs">
                         Escolha o Sabor ({natalBoxTamanho === "G" ? "Em média 2,050 kg" : "Em média 1,200 kg"}):
                       </label>
                       <span className="text-[10px] text-gray-500 font-semibold">
@@ -2254,8 +2296,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                               isBlocked
                                 ? "bg-gray-50 border-gray-200 opacity-60 cursor-not-allowed grayscale"
                                 : isSelected
-                                ? "bg-pink-50 border-pink-500 ring-2 ring-pink-200 shadow-sm cursor-pointer"
-                                : "bg-white border-pink-200 hover:bg-pink-50/20 cursor-pointer"
+                                ? "bg-[#1a3d28]/5 border-[#1a3d28] ring-2 ring-[#c8993a]/45 shadow-sm cursor-pointer"
+                                : "bg-white border-[#c8993a]/35 hover:bg-[#fcf7f5] cursor-pointer"
                             }`}
                           >
                             <ProductImageThumbnail
@@ -2269,7 +2311,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
                             <div className="flex-1 min-w-0 space-y-1.5">
                               <div className="flex items-start justify-between gap-1.5">
-                                <span className={`block font-black text-xs sm:text-sm leading-tight ${isSelected ? "text-pink-700" : "text-gray-900"}`}>
+                                <span className={`block font-black text-xs sm:text-sm leading-tight ${isSelected ? "text-[#1a3d28]" : "text-gray-900"}`}>
                                   {sab.label}
                                 </span>
                                 {isBlocked ? (
@@ -2277,7 +2319,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                     <Lock className="w-2.5 h-2.5" /> Off
                                   </span>
                                 ) : isSelected ? (
-                                  <span className="shrink-0 bg-pink-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
+                                  <span className="shrink-0 bg-[#1a3d28] text-[#e5c678] border border-[#c8993a]/60 text-[9px] font-black uppercase px-2 py-0.5 rounded-full flex items-center gap-1">
                                     <CheckCircle2 className="w-2.5 h-2.5" /> Selecionado
                                   </span>
                                 ) : null}
@@ -2294,7 +2336,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                                   {natalBoxTamanho === "G" ? "Em média 2,050 kg" : "Em média 1,200 kg"}
                                 </span>
                                 {priceForSize > 0 && (
-                                  <span className="text-sm font-black text-pink-600 shrink-0">
+                                  <span className="text-sm font-black text-[#1a3d28] shrink-0">
                                     R$ {priceForSize.toFixed(2)}
                                   </span>
                                 )}
@@ -2310,22 +2352,23 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
             </div>
 
             {/* SEÇÃO 8: COMPROVANTE DE PAGAMENTO E CONFERÊNCIA */}
-            <div className="bg-white rounded-3xl p-5 border border-pink-100/50 shadow-sm relative overflow-hidden card-brand">
-              <h3 className="font-extrabold text-gray-800 text-sm border-b border-pink-100 pb-3 mb-4 flex items-center gap-1.5">
-                <CreditCard className="w-4.5 h-4.5 text-pink-500" />
+            <div className="bg-white rounded-3xl p-5 border border-[#c8993a]/35 shadow-sm relative overflow-hidden card-brand">
+              <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+              <h3 className="font-extrabold text-[#1a3d28] text-sm border-b border-[#c8993a]/25 pb-3 mb-4 pt-1 flex items-center gap-2">
+                <img src="/assets/natal-theme/web/02-estrela.webp" alt="" referrerPolicy="no-referrer" className="w-5.5 h-5.5 object-contain shrink-0" />
                 8. Comprovante de Pagamento (Entrada de 50%) *
               </h3>
 
               <div className="space-y-4 text-xs font-bold text-gray-700">
                 <p className="text-[11px] text-gray-500 font-bold leading-normal">
-                  Chave PIX CNPJ do Karolícias: <strong className="text-pink-600 font-mono">20.359.275/0001-23</strong>. Envie 50% de sinal e anexe seu recibo oficial abaixo:
+                  Chave PIX CNPJ do Karolícias: <strong className="text-[#1a3d28] font-mono">20.359.275/0001-23</strong>. Envie 50% de sinal e anexe seu recibo oficial abaixo:
                 </p>
 
                 {/* RESUMO DOS ITENS */}
-                <div className="bg-pink-50/70 rounded-2xl p-4 border border-pink-200 space-y-2.5 my-3 shadow-2xs">
-                  <div className="flex items-center justify-between border-b border-pink-200/80 pb-2">
-                    <span className="text-[11px] font-black text-pink-800 uppercase tracking-wider flex items-center gap-1.5">
-                      <ShoppingBag className="w-4 h-4 text-pink-600" />
+                <div className="bg-[#fcf7f5] rounded-2xl p-4 border border-[#c8993a]/40 space-y-2.5 my-3 shadow-2xs">
+                  <div className="flex items-center justify-between border-b border-[#c8993a]/25 pb-2">
+                    <span className="text-[11px] font-black text-[#1a3d28] uppercase tracking-wider flex items-center gap-1.5">
+                      <ShoppingBag className="w-4 h-4 text-[#c8993a]" />
                       Conferência do seu Pedido de Natal
                     </span>
                     <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full flex items-center gap-1">
@@ -2336,13 +2379,13 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     {nome && (
-                      <div className="bg-white p-2.5 rounded-xl border border-pink-100 shadow-3xs">
+                      <div className="bg-white p-2.5 rounded-xl border border-[#c8993a]/25 shadow-3xs">
                         <span className="text-[10px] text-gray-500 font-bold block uppercase">Cliente</span>
                         <span className="font-extrabold text-gray-800">{nome} {telefone ? `(${telefone})` : ""}</span>
                       </div>
                     )}
                     {dataRetirada && (
-                      <div className="bg-white p-2.5 rounded-xl border border-pink-100 shadow-3xs">
+                      <div className="bg-white p-2.5 rounded-xl border border-[#c8993a]/25 shadow-3xs">
                         <span className="text-[10px] text-gray-500 font-bold block uppercase">Data & Horário de Retirada</span>
                         <span className="font-extrabold text-gray-800">{dataRetirada.split("-").reverse().join("/")} às {horarioRetirada || "A definir"}</span>
                       </div>
@@ -2351,17 +2394,17 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
                   <div className="space-y-1.5 text-xs pt-1">
                     {boloGuirlandaQtd > 0 && (
-                      <div className="bg-white p-2.5 rounded-xl border border-pink-100 flex items-start justify-between gap-2 shadow-3xs">
+                      <div className="bg-white p-2.5 rounded-xl border border-[#c8993a]/25 flex items-start justify-between gap-2 shadow-3xs">
                         <div>
                           <span className="font-extrabold text-gray-800">Bolo Guirlanda ({boloGuirlandaQtd}x)</span>
                           <p className="text-[11px] text-gray-600 font-medium">Aprox. 1,1kg • Briganache de chocolate, morangos e brigadeiros</p>
                         </div>
-                        <span className="font-black text-pink-600 text-xs">R$ {getBoloGuirlandaPrice().toFixed(2)}</span>
+                        <span className="font-black text-[#1a3d28] text-xs">R$ {getBoloGuirlandaPrice().toFixed(2)}</span>
                       </div>
                     )}
 
                     {tortaKremosaSabor && (
-                      <div className="bg-white p-2.5 rounded-xl border border-pink-100 flex items-start justify-between gap-2 shadow-3xs">
+                      <div className="bg-white p-2.5 rounded-xl border border-[#c8993a]/25 flex items-start justify-between gap-2 shadow-3xs">
                         <div>
                           <span className="font-extrabold text-gray-800">
                             Torta Kremosa Salgada • {tortaKremosaSabor === "frango_cremoso" ? "Frango Cremoso" : "Camarão Cremoso"}
@@ -2373,12 +2416,12 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             </p>
                           )}
                         </div>
-                        <span className="font-black text-pink-600 text-xs">R$ {getTortaKremosaPrice().toFixed(2)}</span>
+                        <span className="font-black text-[#1a3d28] text-xs">R$ {getTortaKremosaPrice().toFixed(2)}</span>
                       </div>
                     )}
 
                     {tortaNatalModelo && (
-                      <div className="bg-white p-2.5 rounded-xl border border-pink-100 flex items-start justify-between gap-2 shadow-3xs">
+                      <div className="bg-white p-2.5 rounded-xl border border-[#c8993a]/25 flex items-start justify-between gap-2 shadow-3xs">
                         <div>
                           <span className="font-extrabold text-gray-800">
                             Torta de Natal • {tortaNatalModelo} ({tortaNatalPeso || "A selecionar"})
@@ -2388,24 +2431,24 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             Recheio: {tortaNatalRecheioEspecial ? tortaNatalRecheioEspecial.replace(/_/g, " ") : (tortaNatalRecheiosTradicionais.join(", ") || "A selecionar")}
                           </p>
                         </div>
-                        <span className="font-black text-pink-600 text-xs">R$ {getTortaNatalPrice().toFixed(2)}</span>
+                        <span className="font-black text-[#1a3d28] text-xs">R$ {getTortaNatalPrice().toFixed(2)}</span>
                       </div>
                     )}
 
                     {rabanadaQtd > 0 && (
-                      <div className="bg-white p-2.5 rounded-xl border border-pink-100 flex items-start justify-between gap-2 shadow-3xs">
+                      <div className="bg-white p-2.5 rounded-xl border border-[#c8993a]/25 flex items-start justify-between gap-2 shadow-3xs">
                         <div>
                           <span className="font-extrabold text-gray-800">
                             Rabanada ({rabanadaQtd} {rabanadaQtd === 1 ? "porção" : "porções"} • {rabanadaQtd * 10} un)
                           </span>
                           <p className="text-[11px] text-gray-600 font-medium">O gostinho do Natal que a gente ama • R$ 80,00 / porção</p>
                         </div>
-                        <span className="font-black text-pink-600 text-xs">R$ {getRabanadaPrice().toFixed(2)}</span>
+                        <span className="font-black text-[#1a3d28] text-xs">R$ {getRabanadaPrice().toFixed(2)}</span>
                       </div>
                     )}
 
                     {empadaoForma && (
-                      <div className="bg-white p-2.5 rounded-xl border border-pink-100 flex items-start justify-between gap-2 shadow-3xs">
+                      <div className="bg-white p-2.5 rounded-xl border border-[#c8993a]/25 flex items-start justify-between gap-2 shadow-3xs">
                         <div>
                           <span className="font-extrabold text-gray-800">
                             {empadaoForma === "retangular" ? "Empadão Retangular" : "Empadão Redondo"} • {EMPADAO_RECHEIO_LABELS[empadaoRecheio] || "A selecionar"}
@@ -2416,14 +2459,14 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             </p>
                           )}
                         </div>
-                        <span className="font-black text-pink-600 text-xs">
+                        <span className="font-black text-[#1a3d28] text-xs">
                           R$ {(getEmpadaoBasePrice() + getEmpadaoAdicionaisPrice()).toFixed(2)}
                         </span>
                       </div>
                     )}
 
                     {natalBoxTamanho && (
-                      <div className="bg-white p-2.5 rounded-xl border border-pink-100 flex items-start justify-between gap-2 shadow-3xs">
+                      <div className="bg-white p-2.5 rounded-xl border border-[#c8993a]/25 flex items-start justify-between gap-2 shadow-3xs">
                         <div>
                           <span className="font-extrabold text-gray-800">
                             Sobremesas Box • {natalBoxTamanho === "G" ? "Em média 2,050 kg" : "Em média 1,200 kg"}
@@ -2432,14 +2475,14 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                             Sabor: {NATAL_BOX_SABORES.find(s => s.id === natalBoxSabor)?.label || "A selecionar"}
                           </p>
                         </div>
-                        <span className="font-black text-pink-600 text-xs">
+                        <span className="font-black text-[#1a3d28] text-xs">
                           {natalBoxSabor ? `R$ ${getNatalBoxPrice().toFixed(2)}` : "Selecione o sabor"}
                         </span>
                       </div>
                     )}
 
                     {boloGuirlandaQtd === 0 && !tortaKremosaSabor && !tortaNatalModelo && rabanadaQtd === 0 && !empadaoForma && !natalBoxTamanho && (
-                      <p className="text-pink-700 font-semibold italic text-center py-1 bg-white rounded-xl border border-pink-100">
+                      <p className="text-[#1a3d28] font-semibold italic text-center py-2 bg-white rounded-xl border border-[#c8993a]/25">
                         Selecione produtos nas seções acima para montar seu pedido de Natal.
                       </p>
                     )}
@@ -2447,11 +2490,11 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 </div>
 
                 {/* RESUMO DINÂMICO E QR CODE */}
-                <div className="bg-gradient-to-r from-amber-400/5 to-pink-500/5 rounded-3xl p-5 border border-pink-200 flex flex-col md:flex-row items-center justify-between gap-6 my-2">
+                <div className="bg-gradient-to-r from-[#1a3d28]/5 via-[#fcf7f5] to-[#e84878]/5 rounded-3xl p-5 border border-[#c8993a]/40 flex flex-col md:flex-row items-center justify-between gap-6 my-2">
                   <div className="text-center md:text-left space-y-2.5 flex-1 w-full">
-                    <span className="text-[10px] text-pink-700 font-black uppercase tracking-widest block">Valores do Pedido Atual</span>
+                    <span className="text-[10px] text-[#1a3d28] font-black uppercase tracking-widest block">Valores do Pedido Atual</span>
 
-                    <span className="font-black text-pink-600 text-3xl block leading-none font-sans">
+                    <span className="font-black text-[#1a3d28] text-3xl block leading-none font-sans">
                       R$ {totalGeral.toFixed(2)}
                     </span>
 
@@ -2468,8 +2511,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                   </div>
 
                   {totalGeral > 0 && (
-                    <div className="flex flex-col items-center gap-2 shrink-0 bg-white p-3 rounded-2xl border border-pink-100 shadow-sm w-full md:w-auto">
-                      <span className="text-[10px] text-pink-700 font-bold uppercase tracking-widest text-center block w-full border-b border-pink-50 pb-1.5 mb-1">
+                    <div className="flex flex-col items-center gap-2 shrink-0 bg-white p-3 rounded-2xl border border-[#c8993a]/40 shadow-sm w-full md:w-auto">
+                      <span className="text-[10px] text-[#1a3d28] font-bold uppercase tracking-widest text-center block w-full border-b border-[#c8993a]/25 pb-1.5 mb-1">
                         PIX para Pagamento (Entrada)
                       </span>
                       <QRCodeSVG
@@ -2485,7 +2528,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                           setPixCopied(true);
                           setTimeout(() => setPixCopied(false), 2000);
                         }}
-                        className="w-full mt-1 py-1.5 bg-pink-50 hover:bg-pink-100 text-pink-700 rounded-lg text-[10px] font-black transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                        className="w-full mt-1 py-1.5 bg-[#1a3d28] hover:bg-[#122b1c] text-[#e5c678] border border-[#c8993a]/50 rounded-lg text-[10px] font-black transition-colors flex items-center justify-center gap-1 cursor-pointer"
                       >
                         {pixCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                         {pixCopied ? "Copiado!" : "Copiar Chave Copia e Cola"}
@@ -2504,8 +2547,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     comprovante
                       ? "bg-emerald-50/20 border-emerald-400/70 text-emerald-800"
                       : isDragOver
-                      ? "bg-pink-50/30 border-pink-400 text-pink-700 translate-y-[-1px]"
-                      : "bg-pink-50/40 border-pink-200 text-gray-600 hover:bg-pink-50 hover:border-pink-300"
+                      ? "bg-[#fdeef3]/60 border-[#e84878] text-[#1a3d28] translate-y-[-1px]"
+                      : "bg-[#fcf7f5] border-[#c8993a]/50 text-gray-600 hover:bg-[#fdeef3]/40 hover:border-[#c8993a]"
                   }`}
                 >
                   <input
@@ -2515,7 +2558,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     accept=".jpg,.jpeg,.png,.pdf"
                     onChange={handleFileSelectionChange}
                   />
-                  <UploadCloud className={`w-10 h-10 ${comprovante ? "text-emerald-500 animate-bounce" : "text-pink-400"}`} />
+                  <UploadCloud className={`w-10 h-10 ${comprovante ? "text-emerald-500 animate-bounce" : "text-[#c8993a]"}`} />
                   <span className="font-black text-xs text-neutral-800 block">
                     {isOptimizing ? "Otimizando arquivo..." : comprovante ? "Comprovante Recebido Com Sucesso!" : "Clique para selecionar ou arraste o comprovante"}
                   </span>
@@ -2553,10 +2596,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
             <div className="pt-2">
               <button
                 type="submit"
-                className={`w-full py-4 ${isOptimizing ? "bg-gray-400 cursor-not-allowed" : "bg-pink-600 hover:bg-pink-700 cursor-pointer"} text-white font-black rounded-xl text-sm transition-all duration-150 shadow-md hover:shadow-lg flex items-center justify-center space-x-2`}
+                className={`w-full py-4 ${isOptimizing ? "bg-gray-400 cursor-not-allowed" : "bg-[#1a3d28] hover:bg-[#122b1c] border-2 border-[#c8993a] cursor-pointer"} text-white font-black rounded-xl text-sm transition-all duration-150 shadow-md hover:shadow-lg flex items-center justify-center space-x-2`}
                 disabled={isOptimizing}
               >
-                <Send className="w-4 h-4 text-amber-400" />
+                <img src="/assets/natal-theme/web/02-estrela.webp" alt="" referrerPolicy="no-referrer" className="w-4 h-4 object-contain" />
                 <span>Enviar Pedido de Natal</span>
               </button>
             </div>
@@ -2565,8 +2608,9 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
           {/* CONFIRM MODAL */}
           {showConfirmModal && (
             <div className="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-pink-100 text-left animate-in zoom-in-95 duration-200">
-                <h4 className="text-base font-black border-b border-pink-100 pb-2 mb-3 flex items-center gap-1.5 text-neutral-800">
+              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border-2 border-[#c8993a]/50 text-left animate-in zoom-in-95 duration-200 relative overflow-hidden">
+                <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+                <h4 className="text-base font-black border-b border-[#c8993a]/25 pb-2 mb-3 pt-1 flex items-center gap-1.5 text-[#1a3d28]">
                   <Check className="w-5 h-5 text-emerald-600" />
                   Revisar Pedido de Natal
                 </h4>
@@ -2580,20 +2624,20 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                   </div>
 
                   {boloGuirlandaQtd > 0 && (
-                    <div className="space-y-1 border-t border-pink-100 pt-2">
+                    <div className="space-y-1 border-t border-[#c8993a]/25 pt-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] text-gray-500 font-bold uppercase">BOLO GUIRLANDA</span>
-                        <span className="font-black text-pink-600">R$ {getBoloGuirlandaPrice().toFixed(2)}</span>
+                        <span className="font-black text-[#1a3d28]">R$ {getBoloGuirlandaPrice().toFixed(2)}</span>
                       </div>
                       <p className="text-neutral-800 font-bold">{boloGuirlandaQtd} unidade(s)</p>
                     </div>
                   )}
 
                   {tortaKremosaSabor && (
-                    <div className="space-y-1 border-t border-pink-100 pt-2">
+                    <div className="space-y-1 border-t border-[#c8993a]/25 pt-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] text-gray-500 font-bold uppercase">TORTA KREMOSA SALGADA</span>
-                        <span className="font-black text-pink-600">R$ {getTortaKremosaPrice().toFixed(2)}</span>
+                        <span className="font-black text-[#1a3d28]">R$ {getTortaKremosaPrice().toFixed(2)}</span>
                       </div>
                       <p className="text-neutral-800 font-bold">
                         {tortaKremosaSabor === "frango_cremoso" ? "Frango Cremoso" : "Camarão Cremoso"}
@@ -2605,10 +2649,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                   )}
 
                   {tortaNatalModelo && (
-                    <div className="space-y-1 border-t border-pink-100 pt-2">
+                    <div className="space-y-1 border-t border-[#c8993a]/25 pt-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] text-gray-500 font-bold uppercase">TORTA DE NATAL</span>
-                        <span className="font-black text-pink-600">R$ {getTortaNatalPrice().toFixed(2)}</span>
+                        <span className="font-black text-[#1a3d28]">R$ {getTortaNatalPrice().toFixed(2)}</span>
                       </div>
                       <p className="text-neutral-800 font-bold">{tortaNatalModelo} • {tortaNatalPeso}</p>
                       <p>Massa: {tortaNatalRecheioEspecial === "red_velvet" ? "Velvet Vermelha" : tortaNatalMassa}</p>
@@ -2617,20 +2661,20 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                   )}
 
                   {rabanadaQtd > 0 && (
-                    <div className="space-y-1 border-t border-pink-100 pt-2">
+                    <div className="space-y-1 border-t border-[#c8993a]/25 pt-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] text-gray-500 font-bold uppercase">RABANADA</span>
-                        <span className="font-black text-pink-600">R$ {getRabanadaPrice().toFixed(2)}</span>
+                        <span className="font-black text-[#1a3d28]">R$ {getRabanadaPrice().toFixed(2)}</span>
                       </div>
                       <p className="text-neutral-800 font-bold">{rabanadaQtd} porção(ões) com 10 unidades</p>
                     </div>
                   )}
 
                   {empadaoForma && (
-                    <div className="space-y-1 border-t border-pink-100 pt-2">
+                    <div className="space-y-1 border-t border-[#c8993a]/25 pt-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] text-gray-500 font-bold uppercase">EMPADÃO</span>
-                        <span className="font-black text-pink-600">
+                        <span className="font-black text-[#1a3d28]">
                           R$ {(getEmpadaoBasePrice() + getEmpadaoAdicionaisPrice()).toFixed(2)}
                         </span>
                       </div>
@@ -2642,10 +2686,10 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                   )}
 
                   {natalBoxTamanho && (
-                    <div className="space-y-1 border-t border-pink-100 pt-2">
+                    <div className="space-y-1 border-t border-[#c8993a]/25 pt-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] text-gray-500 font-bold uppercase">SOBREMESAS BOX</span>
-                        <span className="font-black text-pink-600">R$ {getNatalBoxPrice().toFixed(2)}</span>
+                        <span className="font-black text-[#1a3d28]">R$ {getNatalBoxPrice().toFixed(2)}</span>
                       </div>
                       <p className="text-neutral-800 font-bold">
                         {natalBoxTamanho === "G" ? "Em média 2,050 kg" : "Em média 1,200 kg"} • {NATAL_BOX_SABORES.find(s => s.id === natalBoxSabor)?.label || natalBoxSabor}
@@ -2653,8 +2697,8 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     </div>
                   )}
 
-                  <div className="space-y-1 border-t border-pink-100 pt-2 bg-pink-50/20 p-2.5 rounded-xl border">
-                    <span className="text-[10px] text-pink-700 font-black uppercase tracking-wider block">SINAL E TOTAL</span>
+                  <div className="space-y-1 border-t border-[#c8993a]/25 pt-2 bg-[#fcf7f5] p-2.5 rounded-xl border border-[#c8993a]/30">
+                    <span className="text-[10px] text-[#1a3d28] font-black uppercase tracking-wider block">SINAL E TOTAL</span>
                     <p className="text-neutral-800 font-black text-sm">TOTAL: R$ {totalGeral.toFixed(2)}</p>
                     <p className="text-[11px] font-black text-emerald-700">Sinal de Entrada (50%): R$ {(totalGeral * 0.5).toFixed(2)}</p>
                   </div>
@@ -2663,14 +2707,14 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 <div className="flex gap-2.5 mt-5">
                   <button
                     onClick={() => setShowConfirmModal(false)}
-                    className="flex-1 py-2 bg-pink-50 border border-pink-200 text-gray-700 rounded-xl hover:bg-white/70 text-xs font-black transition duration-150 cursor-pointer text-center"
+                    className="flex-1 py-2 bg-[#fcf7f5] border border-[#c8993a]/40 text-[#1a3d28] rounded-xl hover:bg-[#fdeef3] text-xs font-black transition duration-150 cursor-pointer text-center"
                   >
                     Voltar
                   </button>
                   <button
                     onClick={handleFinalSubmit}
                     disabled={loading}
-                    className="flex-1 py-2 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-md transition duration-150 cursor-pointer flex items-center justify-center space-x-1"
+                    className="flex-1 py-2 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white rounded-xl text-xs font-black shadow-md transition duration-150 cursor-pointer flex items-center justify-center space-x-1"
                   >
                     {loading ? (
                       <>
@@ -2689,7 +2733,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
           {/* COMPROVANTE ALERT MODAL */}
           {showComprovanteAlertModal && (
             <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-pink-100 text-center animate-in zoom-in-95 duration-200">
+              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-[#c8993a]/40 text-center animate-in zoom-in-95 duration-200">
                 <div className="w-14 h-14 bg-rose-50 rounded-full flex items-center justify-center text-rose-600 mx-auto select-none border border-rose-100 shadow-sm">
                   <ShieldAlert className="w-7 h-7" />
                 </div>
@@ -2697,13 +2741,13 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 <p className="text-xs text-gray-600 mt-2 leading-relaxed">
                   Para validar seu agendamento de Natal, é obrigatório anexar o comprovante de pagamento de 50% via PIX.
                 </p>
-                <div className="my-4 p-3.5 bg-pink-100/40 font-semibold text-left text-xs rounded-2xl space-y-1">
+                <div className="my-4 p-3.5 bg-[#fcf7f5] border border-[#c8993a]/30 font-semibold text-left text-xs rounded-2xl space-y-1">
                   <p>• <strong>Entrada Requerida:</strong> R$ {(totalGeral * 0.5).toFixed(2)}</p>
                   <p>• <strong>Chave PIX CNPJ:</strong> 20359275000123</p>
                 </div>
                 <button
                   onClick={() => setShowComprovanteAlertModal(false)}
-                  className="w-full py-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-md transition duration-150 cursor-pointer"
+                  className="w-full py-2.5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white rounded-xl text-xs font-black shadow-md transition duration-150 cursor-pointer"
                 >
                   Entendi e Vou Anexar
                 </button>
@@ -2714,7 +2758,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
           {/* RECHEIO CONFLICT POPUP */}
           {recheioPopupMessage && (
             <div className="fixed inset-0 bg-black/65 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-pink-100 text-center animate-in zoom-in-95 duration-200">
+              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-[#c8993a]/40 text-center animate-in zoom-in-95 duration-200">
                 <div className="w-14 h-14 bg-amber-50 rounded-full flex items-center justify-center text-amber-600 mx-auto select-none border border-amber-200 shadow-sm">
                   <Lock className="w-7 h-7" />
                 </div>
@@ -2723,7 +2767,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 <button
                   type="button"
                   onClick={() => setRecheioPopupMessage("")}
-                  className="w-full py-2.5 mt-5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-md transition duration-150 cursor-pointer"
+                  className="w-full py-2.5 mt-5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white rounded-xl text-xs font-black shadow-md transition duration-150 cursor-pointer"
                 >
                   Entendi
                 </button>
@@ -2734,7 +2778,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
           {/* GENERIC ERROR MODAL */}
           {genericError && (
             <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-pink-100 text-center animate-in zoom-in-95 duration-200">
+              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-[#c8993a]/40 text-center animate-in zoom-in-95 duration-200">
                 <div className="w-14 h-14 bg-rose-50 rounded-full flex items-center justify-center text-rose-600 mx-auto select-none border border-rose-100 shadow-sm">
                   <ShieldAlert className="w-7 h-7" />
                 </div>
@@ -2742,7 +2786,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 <p className="text-xs text-gray-700 mt-2 leading-relaxed">{genericError}</p>
                 <button
                   onClick={() => setGenericError("")}
-                  className="w-full py-2.5 mt-5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-md transition duration-150 cursor-pointer"
+                  className="w-full py-2.5 mt-5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white rounded-xl text-xs font-black shadow-md transition duration-150 cursor-pointer"
                 >
                   Entendido
                 </button>
@@ -2753,15 +2797,15 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
           {/* FORA DE HORÁRIO MODAL */}
           {showHorarioModal && (
             <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center">
-                <ShieldAlert className="w-12 h-12 text-pink-500 mx-auto" />
+              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-[#c8993a]/40 text-center">
+                <ShieldAlert className="w-12 h-12 text-[#e84878] mx-auto" />
                 <h4 className="mt-3 text-lg font-black text-gray-900 leading-tight">Painel Fora de Horário</h4>
                 <p className="text-xs text-gray-600 mt-2 leading-relaxed">
                   O horário de atendimento e envio de reservas finalizou hoje. Voltamos em nosso próximo horário operante!
                 </p>
                 <button
                   onClick={() => setShowHorarioModal(false)}
-                  className="w-full py-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-md mt-4 cursor-pointer"
+                  className="w-full py-2.5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white rounded-xl text-xs font-black shadow-md mt-4 cursor-pointer"
                 >
                   OK, Entendi
                 </button>
@@ -2772,7 +2816,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
           {/* SAME DAY MODAL */}
           {showSameDayModal && (
             <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center">
+              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-[#c8993a]/40 text-center">
                 <ShieldAlert className="w-12 h-12 text-rose-500 mx-auto" />
                 <h4 className="mt-3 text-lg font-black text-gray-900 leading-tight">Retirada para o Mesmo Dia</h4>
                 <p className="text-xs text-gray-700 mt-2 leading-relaxed">
@@ -2780,7 +2824,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 </p>
                 <button
                   onClick={() => setShowSameDayModal(false)}
-                  className="w-full py-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-md mt-4 cursor-pointer animate-pulse"
+                  className="w-full py-2.5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white rounded-xl text-xs font-black shadow-md mt-4 cursor-pointer animate-pulse"
                 >
                   Escolher Outra Data
                 </button>
@@ -2791,19 +2835,19 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
           {/* RED VELVET 48H MODAL */}
           {showRedVelvetModal && (
             <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center">
+              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-[#c8993a]/40 text-center">
                 <ShieldAlert className="w-12 h-12 text-rose-500 mx-auto" />
                 <h4 className="mt-3 text-lg font-black text-gray-950 leading-tight">Red Velvet - Exige 48h</h4>
                 <p className="text-xs text-gray-700 mt-2 leading-relaxed">
                   O recheio aveludado duplo de Cream Cheese oficial do Red Velvet necessita de <strong>48 horas de prazo mínimo</strong> para pré-refrigeração.
                 </p>
-                <div className="my-3 p-3.5 bg-pink-50 text-left text-xs font-semibold rounded-2xl border block text-gray-700">
+                <div className="my-3 p-3.5 bg-[#fcf7f5] text-left text-xs font-semibold rounded-2xl border border-[#c8993a]/30 block text-gray-700">
                   <p>• Data selecionada: {dataRetirada.split("-").reverse().join("/")}</p>
                   <p>• Data recomendável mínima: {redVelvetDataMin}</p>
                 </div>
                 <button
                   onClick={() => setShowRedVelvetModal(false)}
-                  className="w-full py-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-md cursor-pointer"
+                  className="w-full py-2.5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white rounded-xl text-xs font-black shadow-md cursor-pointer"
                 >
                   OK, Prorrogar ou Mudar Sabor
                 </button>
@@ -2814,19 +2858,19 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
           {/* NINHO FRUTAS 48H MODAL */}
           {showNinhoFrutasModal && (
             <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center">
+              <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-[#c8993a]/40 text-center">
                 <ShieldAlert className="w-12 h-12 text-rose-500 mx-auto" />
                 <h4 className="mt-3 text-lg font-black text-gray-950 leading-tight">Fruits Rouge - Exige 48h</h4>
                 <p className="text-xs text-gray-700 mt-2 leading-relaxed">
                   O preparo artesanal da redução de Frutas Vermelhas necessita de <strong>48 horas de antecedência</strong> para cristalização perfeita.
                 </p>
-                <div className="my-3 p-3.5 bg-pink-50 text-left text-xs font-semibold rounded-2xl border block text-gray-700">
+                <div className="my-3 p-3.5 bg-[#fcf7f5] text-left text-xs font-semibold rounded-2xl border border-[#c8993a]/30 block text-gray-700">
                   <p>• Data selecionada: {dataRetirada.split("-").reverse().join("/")}</p>
                   <p>• Data recomendável mínima: {ninhoFrutasDataMin}</p>
                 </div>
                 <button
                   onClick={() => setShowNinhoFrutasModal(false)}
-                  className="w-full py-2.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-md cursor-pointer"
+                  className="w-full py-2.5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white rounded-xl text-xs font-black shadow-md cursor-pointer"
                 >
                   Mudar Data ou Sabores
                 </button>
@@ -2837,17 +2881,21 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
           {/* SUCCESS MODAL */}
           {showSuccessModal && (
             <div className="fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-pink-100 text-center animate-in zoom-in-95 duration-200">
-                <div className="w-14 h-14 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-600 mx-auto border border-emerald-100 shadow-sm leading-none">
-                  <Check className="w-7 h-7" />
-                </div>
-                <h4 className="mt-4 text-lg font-black text-gray-900">Pedido de Natal Registrado!</h4>
+              <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border-2 border-[#c8993a]/60 text-center animate-in zoom-in-95 duration-200 relative overflow-hidden">
+                <div className="h-1.5 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+                <img
+                  src="/assets/natal-theme/web/17-guirlanda.webp"
+                  alt="Pedido Confirmado"
+                  referrerPolicy="no-referrer"
+                  className="w-16 h-16 object-contain mx-auto mt-1"
+                />
+                <h4 className="mt-3 text-lg font-black text-[#1a3d28]">Pedido de Natal Registrado!</h4>
                 <p className="text-xs text-gray-600 mt-1 leading-relaxed">
                   Sua solicitação de encomenda de Natal foi enviada ao banco de dados com segurança.
                 </p>
-                <div className="my-4 py-4 px-4 bg-emerald-50/20 text-neutral-800 font-mono text-center rounded-2xl border-2 border-dashed border-emerald-500/30">
-                  <p className="text-[10px] text-emerald-700/80 font-black uppercase tracking-wider mb-1">CÓDIGO DE PROTOCOLO GERADO</p>
-                  <strong className="text-pink-600 text-xl font-extrabold tracking-widest block">{protocolo}</strong>
+                <div className="my-4 py-4 px-4 bg-[#1a3d28]/5 text-neutral-800 font-mono text-center rounded-2xl border-2 border-dashed border-[#c8993a]/60">
+                  <p className="text-[10px] text-[#1a3d28] font-black uppercase tracking-wider mb-1">CÓDIGO DE PROTOCOLO GERADO</p>
+                  <strong className="text-[#e84878] text-xl font-extrabold tracking-widest block">{protocolo}</strong>
                 </div>
                 <p className="text-[11px] text-gray-500 font-bold mb-4">
                   Use este protocolo para rastrear o andamento de fabricação na aba "Acompanhar Pedido"!
@@ -2858,7 +2906,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       setShowSuccessModal(false);
                       onBackToMenu(protocolo);
                     }}
-                    className="w-full py-2.5 bg-pink-600 hover:bg-pink-700 text-white text-xs font-black rounded-xl shadow-md transition duration-150 cursor-pointer"
+                    className="w-full py-2.5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white text-xs font-black rounded-xl shadow-md transition duration-150 cursor-pointer"
                   >
                     Ir ao Acompanhamento
                   </button>
@@ -2869,7 +2917,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       setShowSuccessModal(false);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
-                    className="w-full py-2 bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-xs font-black rounded-xl transition duration-150 cursor-pointer flex items-center justify-center gap-1.5"
+                    className="w-full py-2 bg-[#fcf7f5] hover:bg-[#fdeef3] text-[#1a3d28] border border-[#c8993a]/40 text-xs font-black rounded-xl transition duration-150 cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Fazer Novo Pedido de Natal</span>

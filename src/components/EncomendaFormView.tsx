@@ -1045,16 +1045,18 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Limpar Formulário</span>
               </button>
-              <span className="text-[10px] bg-pink-100 border border-pink-200 text-pink-700 px-2 py-0.5 rounded font-black uppercase">
+              <span className="text-[10px] bg-[#1a3d28] border border-[#c8993a]/60 text-[#e5c678] px-2.5 py-0.5 rounded font-black uppercase flex items-center gap-1">
+                <img src="/assets/natal-theme/web/02-estrela.webp" alt="" referrerPolicy="no-referrer" className="w-3 h-3 object-contain" />
                 Torta & Salgado
               </span>
             </div>
           </div>
 
       {/* Hero header instructions */}
-      <div className="bg-white rounded-3xl p-5 border border-pink-100 shadow-3xs space-y-3">
-        <h4 className="font-extrabold text-neutral-800 text-sm flex items-center gap-1.5">
-          <Info className="w-4.5 h-4.5 text-pink-500 shrink-0" />
+      <div className="bg-white rounded-3xl p-5 border border-[#c8993a]/35 shadow-3xs space-y-3 relative overflow-hidden card-brand">
+        <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+        <h4 className="font-extrabold text-[#1a3d28] text-sm flex items-center gap-1.5 pt-1">
+          <Info className="w-4.5 h-4.5 text-[#c8993a] shrink-0" />
           Como Encomendar Seus Doces
         </h4>
         <ul className="text-[11px] text-gray-600 font-bold space-y-2 pl-1 list-none">
@@ -2551,10 +2553,10 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
         <div className="pt-2">
           <button
             type="submit"
-            className={`w-full py-4 ${isOptimizing ? 'bg-gray-400 cursor-not-allowed' : 'bg-pink-600 hover:bg-pink-700 cursor-pointer'} text-white font-black rounded-xl text-sm transition-all duration-150 shadow-md hover:shadow-lg flex items-center justify-center space-x-2`}
+            className={`w-full py-4 ${isOptimizing ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 cursor-pointer'} text-white font-black rounded-xl text-sm transition-all duration-150 shadow-md hover:shadow-lg flex items-center justify-center space-x-2`}
             disabled={isOptimizing}
           >
-            <Send className="w-4 h-4 text-amber-400" />
+            <Send className="w-4 h-4 text-[#e5c678]" />
             <span>Encomendar</span>
           </button>
         </div>
@@ -2889,7 +2891,7 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
                   setShowSuccessModal(false);
                   onBackToMenu(protocolo);
                 }}
-                className="w-full py-2.5 bg-pink-600 hover:bg-pink-700 text-white text-xs font-black rounded-xl shadow-md transition duration-150 cursor-pointer"
+                className="w-full py-2.5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white text-xs font-black rounded-xl shadow-md transition duration-150 cursor-pointer"
               >
                 Ir ao Acompanhamento
               </button>
@@ -2901,7 +2903,7 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
                   setShowSuccessModal(false);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
-                className="w-full py-2 bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-xs font-black rounded-xl transition duration-150 cursor-pointer flex items-center justify-center gap-1.5"
+                className="w-full py-2 bg-[#fcf7f5] hover:bg-[#fdeef3] text-[#1a3d28] border border-[#c8993a]/40 text-xs font-black rounded-xl transition duration-150 cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Fazer Novo Pedido</span>

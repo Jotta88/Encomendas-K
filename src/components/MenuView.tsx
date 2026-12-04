@@ -112,28 +112,49 @@ export default function MenuView({
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
       
       {/* Intro hero banner */}
-      <div className="bg-white border border-pink-100/30 rounded-3xl p-6 text-center space-y-3 relative overflow-hidden shadow-md card-brand">
-        <div className="absolute right-0 top-0 w-24 h-24 bg-pink-50 rounded-full blur-xl pointer-events-none"></div>
-        <div className="absolute left-6 bottom-0 w-16 h-16 bg-amber-50 rounded-full blur-lg pointer-events-none"></div>
+      <div className="natal-pine-bg border-2 border-[#c8993a]/70 rounded-3xl p-6 text-center space-y-3 relative overflow-hidden shadow-lg card-brand">
+        <div className="absolute inset-0 bg-gradient-to-b from-[#1a3d28]/70 via-[#1a3d28]/55 to-[#122b1c]/85 pointer-events-none" />
+        <img
+          src="/assets/natal-theme/web/15-arvore-decorada.webp"
+          alt="Árvore de Natal Karolícias"
+          referrerPolicy="no-referrer"
+          className="hidden sm:block absolute left-4 bottom-0 h-32 w-auto object-contain opacity-95 pointer-events-none select-none drop-shadow-md"
+        />
+        <img
+          src="/assets/natal-theme/web/14-enfeite-k.webp"
+          alt="Enfeite K Karolícias"
+          referrerPolicy="no-referrer"
+          className="hidden sm:block absolute right-5 top-2 h-24 w-auto object-contain opacity-95 pointer-events-none select-none drop-shadow-md animate-natal-sway"
+        />
         
-        <div className="inline-flex items-center gap-1 bg-pink-50 border border-pink-100 px-3 py-1 rounded-full text-pink-700 text-xs font-bold shadow-3xs">
-          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-          <span>Atendimento Karolícias</span>
+        <div className="relative z-10 flex flex-col items-center space-y-2.5">
+          <div className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-xs border border-[#c8993a]/60 px-3.5 py-1 rounded-full text-[#fce7ee] text-xs font-bold shadow-3xs">
+            <img
+              src="/assets/natal-theme/web/02-estrela.webp"
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-3.5 h-3.5 object-contain"
+            />
+            <span>Atendimento Karolícias</span>
+          </div>
+          <h3 className="text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow-xs">
+            Como podemos adoçar sua vida hoje?
+          </h3>
+          <p className="text-xs text-[#fde2ea] max-w-md mx-auto leading-relaxed font-medium">
+            Bem vindo a Karolicias. Escolha uma das opções abaixo
+          </p>
         </div>
-        <h3 className="text-xl font-extrabold text-gray-800 leading-tight">Como podemos adoçar sua vida hoje?</h3>
-        <p className="text-xs text-gray-600 max-w-md mx-auto leading-relaxed">
-          Bem vindo a Karolicias. Escolha uma das opções abaixo
-        </p>
       </div>
 
       {/* INTERACTIVE TRACKING SYSTEM CARD (Integrated in Home View) */}
-      <section className="bg-white rounded-3xl p-6 shadow-md border border-pink-100/30 relative overflow-hidden card-brand animate-in fade-in duration-300" id="home-tracking-sec">
-        <div className="flex items-center space-x-3 mb-5">
-          <div className="w-10 h-10 bg-pink-50 border border-pink-100 rounded-full flex items-center justify-center text-pink-600 shrink-0">
-            <Search className="w-5.5 h-5.5 text-pink-500" />
+      <section className="bg-white rounded-3xl p-6 shadow-md border border-[#c8993a]/35 relative overflow-hidden card-brand animate-in fade-in duration-300" id="home-tracking-sec">
+        <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0 opacity-85" />
+        <div className="flex items-center space-x-3 mb-5 pt-1">
+          <div className="w-10 h-10 bg-[#1a3d28]/10 border border-[#c8993a]/40 rounded-full flex items-center justify-center text-[#1a3d28] shrink-0">
+            <Search className="w-5 h-5 text-[#1a3d28]" />
           </div>
           <div>
-            <h3 className="font-extrabold text-[#3a3a3a] text-base leading-none">Acompanhar meu Pedido</h3>
+            <h3 className="font-extrabold text-[#1a3d28] text-base leading-none">Acompanhar meu Pedido</h3>
             <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-1.5">Consulte pelo seu nome de cadastro ou pelo protocolo KGL-</p>
           </div>
         </div>
@@ -141,7 +162,7 @@ export default function MenuView({
         {/* Search query box */}
         <div className="relative">
           <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-            <Search className="w-4.5 h-4.5 text-gray-500" />
+            <Search className="w-4.5 h-4.5 text-[#1a3d28]/60" />
           </div>
           <input 
             type="text" 
@@ -150,7 +171,7 @@ export default function MenuView({
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSearch()}
             placeholder="Ex: Nome ou KGL-121..." 
-            className="block w-full pl-11 pr-12 py-3.5 bg-pink-50/80 border border-pink-200 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 focus:bg-white text-sm transition-all font-semibold"
+            className="block w-full pl-11 pr-12 py-3.5 bg-[#fcf7f5] border border-[#c8993a]/40 rounded-2xl text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-[#1a3d28]/10 focus:border-[#1a3d28] focus:bg-white text-sm transition-all font-semibold"
           />
           {searchQuery && (
             <div className="absolute inset-y-0 right-0 pr-3 flex items-center">
@@ -181,7 +202,7 @@ export default function MenuView({
           <button 
             onClick={handleSearch}
             disabled={isSearching}
-            className="px-6 py-3 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-md hover:shadow-lg transition-all flex items-center space-x-2 cursor-pointer"
+            className="px-6 py-3 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white rounded-xl text-xs font-black shadow-md hover:shadow-lg transition-all flex items-center space-x-2 cursor-pointer"
           >
             {isSearching ? (
               <>
@@ -190,7 +211,7 @@ export default function MenuView({
               </>
             ) : (
               <>
-                <Search className="w-4 h-4" />
+                <Search className="w-4 h-4 text-[#e5c678]" />
                 <span>Buscar Status</span>
               </>
             )}
@@ -199,7 +220,7 @@ export default function MenuView({
 
         {/* RESULTS VIEWPORT */}
         {searchHasRun && (
-          <div className={`mt-8 pt-6 border-t animate-in fade-in duration-300 border-pink-100`}>
+          <div className={`mt-8 pt-6 border-t animate-in fade-in duration-300 border-[#c8993a]/25`}>
             <div className="flex items-center justify-between mb-4">
               <h4 className="text-xs font-bold text-gray-500 uppercase tracking-widest">
                 {searchResults === null || searchResults.length === 0 
@@ -208,14 +229,14 @@ export default function MenuView({
                 }
               </h4>
               {searchResults && searchResults.length > 0 && (
-                <span className="text-[10px] bg-pink-50 text-pink-700 font-bold px-2 py-0.5 rounded border border-pink-100">
+                <span className="text-[10px] bg-[#1a3d28]/10 text-[#1a3d28] font-bold px-2 py-0.5 rounded border border-[#c8993a]/40">
                   Acompanhamento Ativo
                 </span>
               )}
             </div>
 
             {searchResults === null || searchResults.length === 0 ? (
-              <div className="p-8 text-center bg-pink-50 border border-dashed border-pink-200 rounded-3xl space-y-2">
+              <div className="p-8 text-center bg-[#fcf7f5] border border-dashed border-[#c8993a]/45 rounded-3xl space-y-2">
                 <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto text-gray-500">
                   <AlertCircle className="w-6 h-6" />
                 </div>
@@ -266,25 +287,44 @@ export default function MenuView({
               }}
               className={`text-left w-full p-4 rounded-2xl transition-all duration-300 group flex items-start sm:items-center gap-4 relative overflow-hidden ${
                 (item as any).isNatalCard
-                  ? "bg-gradient-to-r from-emerald-50/90 via-white to-rose-50/70 border-2 border-emerald-400/80 hover:border-emerald-600 shadow-md ring-1 ring-emerald-200 card-brand"
-                  : "bg-white border border-pink-100/50 hover:border-amber-400 hover:shadow-md card-brand"
+                  ? "natal-pine-bg border-2 border-[#c8993a] hover:border-[#e5c678] shadow-md card-brand text-white"
+                  : "bg-white border border-[#c8993a]/30 hover:border-[#c8993a] hover:shadow-md card-brand"
               } ${
                 isStoreClosedItem ? "opacity-60 cursor-not-allowed grayscale" : "cursor-pointer"
               }`}
               id={`service-nav-${item.id}`}
             >
-              <div className={`p-3.5 rounded-xl shrink-0 transition-transform duration-300 shadow-sm ${item.iconBg} ${!isStoreClosedItem && "group-hover:scale-110"}`}>
-                <Icon className="w-5.5 h-5.5" />
-              </div>
+              {(item as any).isNatalCard && (
+                <div className="absolute inset-0 bg-[#1a3d28]/70 pointer-events-none" />
+              )}
+
+              {(item as any).isNatalCard ? (
+                <div className={`w-13 h-13 p-1 rounded-xl shrink-0 transition-transform duration-300 shadow-sm bg-white/95 border border-[#c8993a] relative z-10 flex items-center justify-center ${!isStoreClosedItem && "group-hover:scale-110"}`}>
+                  <img
+                    src="/assets/natal-theme/web/17-guirlanda.webp"
+                    alt="Pedidos de Natal"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className={`p-3.5 rounded-xl shrink-0 transition-transform duration-300 shadow-sm ${item.iconBg} ${!isStoreClosedItem && "group-hover:scale-110"}`}>
+                  <Icon className="w-5.5 h-5.5" />
+                </div>
+              )}
               
-              <div className="flex-1 space-y-1">
+              <div className="flex-1 space-y-1 relative z-10">
                 <h4 className={`font-extrabold text-sm sm:text-base transition-colors flex items-center gap-1.5 ${
-                  isStoreClosedItem ? "text-gray-600" : "text-gray-800 group-hover:text-emerald-700"
+                  (item as any).isNatalCard
+                    ? "text-white group-hover:text-[#e5c678]"
+                    : isStoreClosedItem
+                    ? "text-gray-600"
+                    : "text-gray-800 group-hover:text-[#1a3d28]"
                 }`}>
                   {item.title}
                   {(item as any).isNatalCard && (
-                    <span className="bg-emerald-600 text-white text-[9px] uppercase px-2 py-0.5 rounded-full font-black ml-1.5 shadow-2xs animate-pulse">
-                      Natal 🎄
+                    <span className="bg-[#e84878] text-white text-[9px] uppercase px-2 py-0.5 rounded-full font-black ml-1.5 shadow-2xs border border-[#e5c678]/60">
+                      Natal
                     </span>
                   )}
                   {isStoreClosedItem && (
@@ -293,7 +333,9 @@ export default function MenuView({
                     </span>
                   )}
                 </h4>
-                <p className="text-xs text-gray-600 leading-relaxed max-w-lg">
+                <p className={`text-xs leading-relaxed max-w-lg ${
+                  (item as any).isNatalCard ? "text-[#fde2ea]" : "text-gray-600"
+                }`}>
                   {isNatalBlockedItem
                     ? "O Cardápio de Natal está temporariamente bloqueado pela administração."
                     : isStoreClosedItem
@@ -302,10 +344,12 @@ export default function MenuView({
                 </p>
               </div>
 
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 self-center transition-all duration-300 shadow-3xs ${
-                isStoreClosedItem 
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 self-center transition-all duration-300 shadow-3xs relative z-10 ${
+                (item as any).isNatalCard
+                  ? "bg-white/15 border border-[#c8993a]/60 text-[#e5c678] group-hover:bg-[#e84878] group-hover:text-white"
+                  : isStoreClosedItem 
                   ? "bg-white text-gray-500" 
-                  : "bg-pink-50 group-hover:bg-amber-400 group-hover text-pink-600"
+                  : "bg-[#fdeef3] group-hover:bg-[#1a3d28] group-hover:text-[#e5c678] text-[#e84878]"
               }`}>
                 <ChevronRight className={`w-4 h-4 transition-transform duration-300 ${!isStoreClosedItem && "group-hover:translate-x-0.5"}`} />
               </div>

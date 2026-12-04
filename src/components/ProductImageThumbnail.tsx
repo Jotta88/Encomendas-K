@@ -149,14 +149,15 @@ export default function ProductImageThumbnail({
         }}
         title={`Ampliar foto: ${caption || alt}`}
         aria-label={`Ampliar imagem: ${caption || alt}`}
-        className={`group/thumb relative shrink-0 ${sizeClass} ${aspectClass} rounded-xl overflow-hidden border border-pink-200/80 ${
-          fit === "contain" ? "bg-white p-1" : "bg-pink-50"
-        } shadow-2xs hover:shadow-md hover:border-pink-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-500 transition-all duration-200 cursor-zoom-in block ${className}`}
+        className={`group/thumb relative shrink-0 ${sizeClass} ${aspectClass} rounded-xl overflow-hidden border border-[#c8993a]/50 ${
+          fit === "contain" ? "bg-white p-1" : "bg-[#fcf7f5]"
+        } shadow-2xs hover:shadow-md hover:border-[#c8993a] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a3d28] transition-all duration-200 cursor-zoom-in block ${className}`}
       >
         <img
           src={src}
           alt={alt}
-          loading="lazy"
+          loading="eager"
+          decoding="async"
           className={`w-full h-full ${
             fit === "contain" ? "object-contain rounded-lg" : "object-cover object-center"
           } transition-transform duration-300 group-hover/thumb:scale-105`}
@@ -164,14 +165,14 @@ export default function ProductImageThumbnail({
         />
 
         {badgeText && (
-          <span className="absolute top-1.5 left-1.5 bg-white/90 backdrop-blur-xs text-pink-700 text-[9px] font-black px-1.5 py-0.5 rounded-md border border-pink-100 shadow-2xs pointer-events-none">
+          <span className="absolute top-1.5 left-1.5 bg-white/95 backdrop-blur-xs text-[#1a3d28] text-[9px] font-black px-1.5 py-0.5 rounded-md border border-[#c8993a]/40 shadow-2xs pointer-events-none">
             {badgeText}
           </span>
         )}
 
         <span
           aria-hidden="true"
-          className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/55 group-hover/thumb:bg-pink-600 text-white backdrop-blur-xs flex items-center justify-center shadow-sm transition-colors duration-150 pointer-events-none"
+          className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-[#1a3d28]/75 group-hover/thumb:bg-[#1a3d28] border border-[#c8993a]/50 text-[#e5c678] backdrop-blur-xs flex items-center justify-center shadow-sm transition-colors duration-150 pointer-events-none"
         >
           <ZoomIn className="w-3.5 h-3.5" />
         </span>

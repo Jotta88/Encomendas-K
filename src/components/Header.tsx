@@ -23,7 +23,8 @@ export const Header: React.FC<HeaderProps> = ({
   setActiveTab
 }) => {
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-pink-100 shadow-xs">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#c8993a]/35 shadow-xs">
+      <div className="h-1.5 w-full natal-stripes-bar" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo & Brand */}
@@ -31,35 +32,38 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => setActiveTab && setActiveTab('menu')}
             className="flex items-center gap-3 cursor-pointer group select-none"
           >
-            <div className="w-12 h-12 rounded-2xl p-0.5 shadow-sm border border-pink-100 group-hover:scale-105 transition-transform bg-white flex items-center justify-center shrink-0">
+            <div className="w-13 h-13 rounded-2xl p-0.5 shadow-sm border border-[#c8993a]/55 group-hover:scale-105 transition-transform bg-[#fcf7f5] flex items-center justify-center shrink-0">
               <img 
-                src="/favicon.svg" 
-                alt="Karolícias" 
-                className="w-full h-full object-contain p-0.5"
+                src="/assets/natal-theme/web/17-guirlanda.webp" 
+                alt="Karolícias Natal" 
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain"
               />
             </div>
-            <div>
-              <span className="text-2xl font-black tracking-tight text-pink-600 group-hover:text-pink-700 transition-colors">
-                Karolícias
-              </span>
+            <div className="flex items-center">
+              <img
+                src="/assets/natal-theme/web/18-nome-karolicias.webp"
+                alt="Karolícias"
+                referrerPolicy="no-referrer"
+                className="h-8 sm:h-9 w-auto object-contain drop-shadow-xs group-hover:brightness-105 transition-all"
+              />
             </div>
           </div>
 
           {/* User & Action Controls */}
           <div className="flex items-center gap-3">
 
-
             {userEmail ? (
               <div className="flex items-center gap-2">
-                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-pink-50 text-pink-700 text-xs font-bold border border-pink-100">
-                  <User className="w-3.5 h-3.5" />
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1a3d28]/8 text-[#1a3d28] text-xs font-bold border border-[#c8993a]/40">
+                  <User className="w-3.5 h-3.5 text-[#c8993a]" />
                   <span className="max-w-[140px] truncate">{userEmail}</span>
                 </div>
                 {onLogout && (
                   <button
                     type="button"
                     onClick={onLogout}
-                    className="p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold text-gray-500 hover:text-rose-600 hover:bg-rose-50 transition flex items-center gap-1 border border-transparent hover:border-rose-100"
+                    className="p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold text-gray-600 hover:text-rose-700 hover:bg-rose-50 transition flex items-center gap-1 border border-transparent hover:border-rose-200 cursor-pointer"
                     title="Sair da Conta"
                   >
                     <LogOut className="w-4 h-4" />
@@ -72,9 +76,9 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={onOpenAuth}
-                  className="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#1a3d28] hover:bg-[#122b1c] text-white font-bold text-xs shadow-sm border border-[#c8993a]/60 transition flex items-center gap-1.5 cursor-pointer"
                 >
-                  <LogIn className="w-4 h-4" />
+                  <LogIn className="w-4 h-4 text-[#e5c678]" />
                   <span>Entrar</span>
                 </button>
               )

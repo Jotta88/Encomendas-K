@@ -66,31 +66,32 @@ export default function UserChatView({ userEmail, supabase }: UserChatViewProps)
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-500"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#1a3d28]"></div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-[600px] max-h-[70vh] bg-white rounded-3xl border border-pink-200 overflow-hidden shadow-3xs">
-      <div className="bg-gradient-to-r from-pink-500 to-amber-500 p-4 text-white flex items-center justify-between gap-3 shrink-0">
+    <div className="flex flex-col h-[600px] max-h-[70vh] bg-white rounded-3xl border border-[#c8993a]/40 overflow-hidden shadow-3xs relative">
+      <div className="h-1 w-full natal-stripes-bar shrink-0" />
+      <div className="natal-pine-bg p-4 text-white flex items-center justify-between gap-3 shrink-0 relative">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center shrink-0 relative">
-            <MessageCircle className="w-5 h-5 text-white" />
-            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-pink-500 shadow-2xs" title="Cliente Conectado" />
+          <div className="w-10 h-10 bg-white/15 border border-[#c8993a]/50 rounded-full flex items-center justify-center shrink-0 relative">
+            <MessageCircle className="w-5 h-5 text-[#e5c678]" />
+            <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 rounded-full border-2 border-[#1a3d28] shadow-2xs" title="Cliente Conectado" />
           </div>
           <div>
-            <h3 className="font-extrabold text-sm">Atendimento Karolícias</h3>
-            <p className="text-xs text-pink-100 opacity-90">Nossa equipe responde em breve.</p>
+            <h3 className="font-extrabold text-sm text-white">Atendimento Karolícias</h3>
+            <p className="text-xs text-[#fde2ea] opacity-90">Nossa equipe responde em breve.</p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 bg-white/20 backdrop-blur-xs px-2.5 py-1 rounded-full text-[10px] font-bold text-white border border-white/20">
+        <div className="flex items-center gap-1.5 bg-white/15 backdrop-blur-xs px-2.5 py-1 rounded-full text-[10px] font-bold text-[#e5c678] border border-[#c8993a]/40">
           <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
           <span>Cliente Logado</span>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#f8f7f4] relative">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#fcf7f5] relative">
         {messages.length === 0 ? (
           <div className="absolute inset-0 flex items-center justify-center flex-col text-gray-400 p-6 text-center">
              <MessageCircle className="w-12 h-12 mb-3 opacity-20" />
@@ -106,8 +107,8 @@ export default function UserChatView({ userEmail, supabase }: UserChatViewProps)
                 <div 
                   className={`max-w-[80%] px-4 py-2 rounded-2xl ${
                     isMe 
-                      ? 'bg-pink-500 text-white rounded-tr-sm' 
-                      : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm shadow-sm'
+                      ? 'bg-[#1a3d28] text-white border border-[#c8993a]/40 rounded-tr-sm' 
+                      : 'bg-white border border-[#c8993a]/30 text-gray-800 rounded-tl-sm shadow-sm'
                   }`}
                 >
                   <p className="text-sm break-words">{msg.message}</p>
@@ -128,18 +129,18 @@ export default function UserChatView({ userEmail, supabase }: UserChatViewProps)
         <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={handleSendMessage} className="p-3 bg-white border-t border-pink-100 flex items-center gap-2 shrink-0">
+      <form onSubmit={handleSendMessage} className="p-3 bg-white border-t border-[#c8993a]/25 flex items-center gap-2 shrink-0">
         <input
           type="text"
           value={newMessage}
           onChange={(e) => setNewMessage(e.target.value)}
           placeholder="Digite sua mensagem..."
-          className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500 transition-colors"
+          className="flex-1 bg-[#fcf7f5] border border-[#c8993a]/35 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a3d28]/15 focus:border-[#1a3d28] transition-colors"
         />
         <button
           type="submit"
           disabled={!newMessage.trim()}
-          className="w-12 h-12 bg-pink-500 hover:bg-pink-600 disabled:bg-pink-200 disabled:cursor-not-allowed text-white rounded-xl flex items-center justify-center transition-colors shrink-0"
+          className="w-12 h-12 bg-[#1a3d28] hover:bg-[#122b1c] disabled:bg-gray-200 disabled:cursor-not-allowed text-[#e5c678] border border-[#c8993a]/50 rounded-xl flex items-center justify-center transition-colors shrink-0"
         >
           <Send className="w-5 h-5 ml-1" />
         </button>

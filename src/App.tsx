@@ -41,6 +41,7 @@ import UnidadesView from "./components/UnidadesView";
 import PoliticasView from "./components/PoliticasView";
 import AdminView from "./components/AdminView";
 import UserChatView from "./components/UserChatView";
+import SnowfallOverlay from "./components/SnowfallOverlay";
 import { playOrderChimeSound } from "./utils/soundAlert";
 
 // Primary Supabase credentials for the app (uooqgfszuhybybqzcmui)
@@ -960,15 +961,18 @@ export default function App(): React.JSX.Element {
   const tabButtons = baseButtons;
 
   return (
-    <div className={`min-h-screen flex flex-col transition-colors duration-300 bg-[#f8f7f4] text-gray-800 selection:bg-amber-100 selection relative overflow-hidden`}>
+    <div className={`min-h-screen flex flex-col transition-colors duration-300 bg-[#fcf7f5] text-gray-800 selection:bg-amber-100 selection relative overflow-hidden theme-natal-site`}>
       
       {/* 1. FLOATING WATERMARK DECORATION */}
       <div className="karolicias-watermark" />
 
+      {/* 2. GENTLE CHRISTMAS SNOWFALL */}
+      <SnowfallOverlay />
+
       {/* Universal Chat Toast */}
       {chatToast.show && (
-        <div className="fixed top-4 right-4 z-50 bg-pink-600 text-white px-5 py-3 rounded-2xl shadow-lg shadow-pink-500/30 flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
-          <MessageCircle className="w-6 h-6 animate-pulse" />
+        <div className="fixed top-4 right-4 z-50 bg-[#1a3d28] border border-[#c8993a]/70 text-white px-5 py-3 rounded-2xl shadow-lg shadow-[#1a3d28]/30 flex items-center gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
+          <MessageCircle className="w-6 h-6 text-[#e5c678] animate-pulse" />
           <p className="font-bold text-sm">{chatToast.message}</p>
         </div>
       )}
@@ -989,26 +993,26 @@ export default function App(): React.JSX.Element {
         
         {/* PWA INSTALL BANNER */}
         {deferredPrompt && (
-          <div className="bg-pink-600 rounded-2xl p-4 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2">
+          <div className="natal-pine-bg border border-[#c8993a]/60 rounded-2xl p-4 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2">
             <div className="flex items-center gap-3 text-white">
-              <div className="bg-white/20 p-2 rounded-xl">
-                <Download className="w-6 h-6" />
+              <div className="bg-white/15 border border-[#c8993a]/40 p-2 rounded-xl">
+                <Download className="w-6 h-6 text-[#e5c678]" />
               </div>
               <div>
                 <h4 className="font-black">Instale o App Karolícias</h4>
-                <p className="text-xs text-pink-100">Tenha acesso rápido e fácil direto do seu celular, computador ou tablet!</p>
+                <p className="text-xs text-[#fde2ea]">Tenha acesso rápido e fácil direto do seu celular, computador ou tablet!</p>
               </div>
             </div>
             <div className="flex w-full sm:w-auto gap-2">
               <button 
                 onClick={() => setDeferredPrompt(null)}
-                className="flex-1 sm:flex-none px-4 py-2 bg-pink-700 hover:bg-pink-800 text-white font-bold rounded-xl text-sm transition text-center"
+                className="flex-1 sm:flex-none px-4 py-2 bg-[#122b1c] hover:bg-[#0d1f14] border border-white/15 text-white font-bold rounded-xl text-sm transition text-center cursor-pointer"
               >
                 Agora não
               </button>
               <button 
                 onClick={handleInstallClick}
-                className="flex-1 sm:flex-none px-6 py-2 bg-white text-pink-600 hover:bg-pink-50 font-black rounded-xl text-sm shadow transition flex items-center justify-center gap-2"
+                className="flex-1 sm:flex-none px-6 py-2 bg-[#e84878] hover:bg-[#d63667] text-white font-black rounded-xl text-sm shadow transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 Instalar App
               </button>
@@ -1018,8 +1022,8 @@ export default function App(): React.JSX.Element {
 
         {/* UPPER TAB SELECTOR BAR */}
         <div className="relative -mx-4 md:mx-0">
-          <div className={`absolute top-0 bottom-4 right-0 w-10 bg-gradient-to-l pointer-events-none md:hidden z-10 from-pink-50 to-transparent`} />
-          <div className={`absolute top-0 bottom-4 left-0 w-6 bg-gradient-to-r pointer-events-none md:hidden z-10 from-pink-50 to-transparent`} />
+          <div className={`absolute top-0 bottom-4 right-0 w-10 bg-gradient-to-l pointer-events-none md:hidden z-10 from-[#fcf7f5] to-transparent`} />
+          <div className={`absolute top-0 bottom-4 left-0 w-6 bg-gradient-to-r pointer-events-none md:hidden z-10 from-[#fcf7f5] to-transparent`} />
           
           <div className="overflow-x-auto scrollbar-none px-4 md:px-0 pb-4 pt-2" id="global-scroller-tabs">
             <div className="flex items-center md:justify-center gap-2 w-max min-w-full">
@@ -1030,6 +1034,7 @@ export default function App(): React.JSX.Element {
                 const isNatalMenuBlocked = tab.id === "natal" && !!blockedConfigs?.natalBlocked;
                 const isEncomendaDisabled = tab.id === "encomenda" && isStoreEffectivelyClosed;
                 const isTabDisabled = isEncomendaDisabled || isNatalMenuBlocked;
+                const isNatalTab = tab.id === "natal";
                 return (
                   <button
                     key={tab.id}
@@ -1041,12 +1046,14 @@ export default function App(): React.JSX.Element {
                       isTabDisabled 
                         ? ("bg-white border-pink-200 text-gray-500 opacity-60 cursor-not-allowed hidden md:flex") 
                         : isActive 
-                        ? "bg-pink-600 border-pink-700 text-white shadow-md transform scale-105 cursor-pointer" 
-                        : ("bg-white/90 backdrop-blur-sm border-pink-100/80 text-gray-600 hover:border-amber-400 hover hover:bg-white shadow-sm cursor-pointer")
+                        ? "bg-[#1a3d28] border-[#c8993a] text-white shadow-md transform scale-105 cursor-pointer" 
+                        : isNatalTab
+                        ? "bg-[#1a3d28]/10 border-[#c8993a]/70 text-[#1a3d28] hover:bg-[#1a3d28]/20 shadow-sm cursor-pointer"
+                        : ("bg-white/95 backdrop-blur-sm border-[#c8993a]/30 text-gray-700 hover:border-[#c8993a] hover:text-[#1a3d28] hover:bg-white shadow-sm cursor-pointer")
                     }`}
                     id={`tab-pill-${tab.id}`}
                   >
-                    <TabIcon className={`w-5 h-5 md:w-4.5 md:h-4.5 shrink-0 ${isTabDisabled && "grayscale"}`} />
+                    <TabIcon className={`w-5 h-5 md:w-4.5 md:h-4.5 shrink-0 ${isTabDisabled ? "grayscale" : isActive ? "text-[#e5c678]" : isNatalTab ? "text-[#1a3d28]" : "text-[#e84878]"}`} />
                     <span className="hidden md:inline md:text-[13px] font-black">{tab.label}</span>
                     {tab.id === "chat" && unreadChatCount > 0 && (
                       <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-black h-4 min-w-[16px] flex items-center justify-center rounded-full px-1 shadow-sm border border-white z-10">
@@ -1305,11 +1312,15 @@ export default function App(): React.JSX.Element {
       {/* REGISTRATION PROMPT MODAL */}
       {showRegisterPrompt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className={`relative w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border animate-in zoom-in-95 duration-200 text-center p-6 ${
-            "bg-white border-pink-100"
-          }`}>
-            <span className="text-4xl block mb-2" role="img" aria-label="wave">👋</span>
-            <h3 className={`font-extrabold text-xl mb-2 text-[#3a3a3a]`}>Bem vindo a Karolicias!</h3>
+          <div className={`relative w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border-2 animate-in zoom-in-95 duration-200 text-center p-6 bg-white border-[#c8993a]/50`}>
+            <div className="h-1.5 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+            <img
+              src="/assets/natal-theme/web/14-enfeite-k.webp"
+              alt="Enfeite Karolícias"
+              referrerPolicy="no-referrer"
+              className="w-16 h-16 object-contain mx-auto mb-2 mt-1 animate-natal-sway"
+            />
+            <h3 className={`font-extrabold text-xl mb-2 text-[#1a3d28]`}>Bem vindo a Karolicias!</h3>
             <p className={`text-sm mb-6 text-gray-600`}>
               Cadastre-se para acompanhar suas encomendas com facilidade e ter acesso ao chat exclusivo para conversar em tempo real com a nossa equipe. Leva só um minutinho!
             </p>
@@ -1319,9 +1330,7 @@ export default function App(): React.JSX.Element {
                   setShowRegisterPrompt(false);
                   setIsAuthModalOpen(true);
                 }}
-                className={`w-full py-3 font-bold text-white rounded-xl transition ${
-                  "bg-pink-600 hover:bg-pink-700"
-                }`}
+                className={`w-full py-3 font-bold text-white rounded-xl transition bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 cursor-pointer`}
               >
                 Sim, quero me cadastrar
               </button>
@@ -1330,9 +1339,7 @@ export default function App(): React.JSX.Element {
                   setShowRegisterPrompt(false);
                   localStorage.setItem("karolicias_prompt_dismissed", "true");
                 }}
-                className={`w-full py-2.5 font-semibold text-sm rounded-xl transition ${
-                  "bg-white text-gray-700 hover:bg-pink-100"
-                }`}
+                className={`w-full py-2.5 font-semibold text-sm rounded-xl transition bg-white text-gray-700 hover:bg-[#fdeef3] cursor-pointer`}
               >
                 Agora não
               </button>
@@ -1344,24 +1351,21 @@ export default function App(): React.JSX.Element {
       {/* POP-UP / AUTH MODAL FOR LOGGING IN AND SIGNING UP */}
       {isAuthModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className={`relative w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border animate-in zoom-in-95 duration-200 ${
-            "bg-pink-50 border-pink-100"
-          }`}>
+          <div className={`relative w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border-2 animate-in zoom-in-95 duration-200 bg-[#fcf7f5] border-[#c8993a]/50`}>
+            <div className="h-1.5 w-full natal-stripes-bar" />
             {/* Close Button */}
-            <div className="absolute right-4 top-4 z-10">
+            <div className="absolute right-4 top-5 z-10">
               <button 
                 onClick={() => setIsAuthModalOpen(false)}
-                className={`p-1.5 rounded-full transition-colors cursor-pointer ${
-                  "text-gray-500 hover:text-gray-700 hover:bg-pink-100"
-                }`}
+                className={`p-1.5 rounded-full transition-colors cursor-pointer text-gray-500 hover:text-gray-700 hover:bg-[#fdeef3]`}
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-1 max-h-[90vh] overflow-y-auto">
-              <div className={`p-3 text-center border-b mt-4 border-pink-100/50`}>
-                <h3 className={`font-extrabold text-lg text-[#3a3a3a]`}>Acessar Conta Karolícias</h3>
+              <div className={`p-3 text-center border-b mt-3 border-[#c8993a]/25`}>
+                <h3 className={`font-extrabold text-lg text-[#1a3d28]`}>Acessar Conta Karolícias</h3>
                 <p className={`text-[11px] font-bold mt-2 text-gray-500 max-w-sm mx-auto leading-tight`}>
                   Conecte-se para gerenciar seus pedidos e ter acesso ao nosso chat exclusivo para conversar em tempo real com a equipe!
                 </p>
@@ -1381,14 +1385,26 @@ export default function App(): React.JSX.Element {
       )}
 
       {/* Universal footer */}
-      <footer className={`border-t transition-colors duration-300 py-4 mt-6 text-center text-xs text-gray-600 relative z-10 ${
-        "bg-white border-pink-100/60"
-      }`}>
+      <footer className={`border-t transition-colors duration-300 py-5 mt-6 text-center text-xs text-gray-600 relative z-10 bg-white/95 border-[#c8993a]/30`}>
         <div className="max-w-5xl mx-auto px-4 space-y-2">
-          <p className={`font-extrabold tracking-wide text-pink-600`}>
-            Karolícias © {new Date().getFullYear()}
-          </p>
-          <p className={`text-[10px] font-medium opacity-60 text-gray-600`}>
+          <div className="flex items-center justify-center gap-2">
+            <img
+              src="/assets/natal-theme/web/02-estrela.webp"
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-4 h-4 object-contain"
+            />
+            <p className={`font-extrabold tracking-wide text-[#1a3d28]`}>
+              Karolícias © {new Date().getFullYear()}
+            </p>
+            <img
+              src="/assets/natal-theme/web/02-estrela.webp"
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-4 h-4 object-contain"
+            />
+          </div>
+          <p className={`text-[10px] font-medium opacity-70 text-gray-600`}>
             Construido por JS Informática
           </p>
         </div>

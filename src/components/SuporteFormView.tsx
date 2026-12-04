@@ -127,16 +127,17 @@ export const SuporteFormView: React.FC<SuporteFormViewProps> = ({ onBackToMenu, 
       )}
 
       {/* Hero header */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-pink-100 shadow-sm relative overflow-hidden card-brand">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#c8993a]/40 shadow-sm relative overflow-hidden card-brand">
+        <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+        <div className="flex items-center gap-3 mb-2 pt-1">
+          <div className="w-12 h-12 rounded-2xl bg-[#1a3d28] border border-[#c8993a]/50 flex items-center justify-center text-[#e5c678] shrink-0">
             <MessageSquare className="w-6 h-6" />
           </div>
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-100 mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#1a3d28]/10 text-[#1a3d28] border border-[#c8993a]/35 mb-1">
               Atendimento ao Cliente
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-gray-800 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-black text-[#1a3d28] tracking-tight">
               Falar com Atendente Karolícias
             </h1>
           </div>
@@ -147,7 +148,8 @@ export const SuporteFormView: React.FC<SuporteFormViewProps> = ({ onBackToMenu, 
       </div>
 
       {!submittedMessage ? (
-        <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-6 sm:p-8 border border-pink-100 shadow-sm space-y-6">
+        <form onSubmit={handleSubmit} className="bg-white rounded-3xl p-6 sm:p-8 border border-[#c8993a]/35 shadow-sm space-y-6 relative overflow-hidden card-brand">
+          <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
           
           {errorMessage && (
             <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
@@ -231,14 +233,14 @@ export const SuporteFormView: React.FC<SuporteFormViewProps> = ({ onBackToMenu, 
             />
           </div>
 
-          <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-pink-100">
+          <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#c8993a]/25">
             <p className="text-[11px] text-gray-500 font-medium">
               * Nosso time atende diariamente das 08h às 19h30 via WhatsApp.
             </p>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full sm:w-auto px-8 py-3.5 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto px-8 py-3.5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white rounded-xl text-xs font-black shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>
@@ -247,7 +249,7 @@ export const SuporteFormView: React.FC<SuporteFormViewProps> = ({ onBackToMenu, 
                 </>
               ) : (
                 <>
-                  <Send className="w-4 h-4" />
+                  <Send className="w-4 h-4 text-[#e5c678]" />
                   <span>Enviar Solicitação de Suporte</span>
                 </>
               )}
@@ -328,7 +330,7 @@ export const SuporteFormView: React.FC<SuporteFormViewProps> = ({ onBackToMenu, 
               <button
                 type="button"
                 onClick={onBackToMenu}
-                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs shadow transition cursor-pointer"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white font-bold text-xs shadow transition cursor-pointer"
               >
                 Voltar ao Menu Principal
               </button>

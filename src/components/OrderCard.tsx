@@ -39,9 +39,9 @@ function OrderReceiptViewer({ fileSource, protocol }: { fileSource: string; prot
   if (isPdf) {
     return (
       <div className="w-full space-y-2.5">
-        <div className="border border-pink-200 rounded-2xl overflow-hidden bg-white p-3 shadow-3xs space-y-2">
-          <div className="flex items-center justify-between border-b border-pink-100 pb-2">
-            <span className="text-[11px] font-black text-pink-700 flex items-center gap-1.5">
+        <div className="border border-[#c8993a]/40 rounded-2xl overflow-hidden bg-white p-3 shadow-3xs space-y-2">
+          <div className="flex items-center justify-between border-b border-[#c8993a]/20 pb-2">
+            <span className="text-[11px] font-black text-[#1a3d28] flex items-center gap-1.5">
               <span>📄</span>
               <span>Comprovante em PDF ({protocol})</span>
             </span>
@@ -49,16 +49,16 @@ function OrderReceiptViewer({ fileSource, protocol }: { fileSource: string; prot
               href={resolvedSrc} 
               target="_blank" 
               rel="noopener noreferrer"
-              className="px-3 py-1 bg-pink-600 hover:bg-pink-700 text-white rounded-lg text-[10px] font-black transition duration-150 flex items-center gap-1 shadow-xs cursor-pointer"
+              className="px-3 py-1 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/50 text-white rounded-lg text-[10px] font-black transition duration-150 flex items-center gap-1 shadow-xs cursor-pointer"
             >
-              <Eye className="w-3 h-3" />
+              <Eye className="w-3 h-3 text-[#e5c678]" />
               <span>Abrir PDF em Nova Aba</span>
             </a>
           </div>
           <iframe 
             src={resolvedSrc} 
             title={`Comprovante PDF ${protocol}`}
-            className="w-full h-64 rounded-xl border border-pink-100 bg-pink-50/20"
+            className="w-full h-64 rounded-xl border border-[#c8993a]/25 bg-[#fcf7f5]"
           />
         </div>
       </div>
@@ -67,10 +67,10 @@ function OrderReceiptViewer({ fileSource, protocol }: { fileSource: string; prot
 
   return (
     <div className="w-full space-y-2">
-      <div className="border border-pink-200 rounded-2xl overflow-hidden bg-pink-50/40 relative min-h-[140px] flex items-center justify-center p-3">
+      <div className="border border-[#c8993a]/40 rounded-2xl overflow-hidden bg-[#fcf7f5] relative min-h-[140px] flex items-center justify-center p-3">
         {loading && !hasError && (
-          <div className="absolute inset-0 flex items-center justify-center bg-pink-50/70 z-10">
-            <span className="w-5 h-5 border-2 border-pink-500 border-t-transparent rounded-full animate-spin"></span>
+          <div className="absolute inset-0 flex items-center justify-center bg-[#fcf7f5]/80 z-10">
+            <span className="w-5 h-5 border-2 border-[#1a3d28] border-t-transparent rounded-full animate-spin"></span>
           </div>
         )}
         {hasError ? (
@@ -82,9 +82,9 @@ function OrderReceiptViewer({ fileSource, protocol }: { fileSource: string; prot
               href={resolvedSrc} 
               target="_blank" 
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-3 py-1 bg-pink-600 text-white rounded-lg text-[10px] font-extrabold hover:bg-pink-700 transition cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1 bg-[#1a3d28] text-white rounded-lg text-[10px] font-extrabold hover:bg-[#122b1c] transition cursor-pointer"
             >
-              <Eye className="w-3 h-3" />
+              <Eye className="w-3 h-3 text-[#e5c678]" />
               <span>Visualizar / Abrir Arquivo</span>
             </a>
           </div>
@@ -108,9 +108,9 @@ function OrderReceiptViewer({ fileSource, protocol }: { fileSource: string; prot
             href={resolvedSrc} 
             target="_blank" 
             rel="noopener noreferrer"
-            className="flex-1 text-center py-2 bg-white text-pink-700 font-black rounded-xl text-[10px] hover:bg-pink-50 transition duration-150 cursor-pointer flex items-center justify-center gap-1.5 border border-pink-200 shadow-3xs"
+            className="flex-1 text-center py-2 bg-white text-[#1a3d28] font-black rounded-xl text-[10px] hover:bg-[#fcf7f5] transition duration-150 cursor-pointer flex items-center justify-center gap-1.5 border border-[#c8993a]/40 shadow-3xs"
           >
-            <Eye className="w-3.5 h-3.5 text-pink-600" />
+            <Eye className="w-3.5 h-3.5 text-[#c8993a]" />
             <span>Abrir Imagem em Tamanho Cheio</span>
           </a>
         </div>
@@ -330,14 +330,14 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
 
   return (
     <div 
-      className="bg-pink-50/50 border border-pink-100/50 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden"
+      className="bg-[#fcf7f5] border border-[#c8993a]/40 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all relative overflow-hidden"
       id={`order-card-${order.protocol}`}
     >
       {/* Decorative side accent */}
-      <div className="absolute left-0 top-0 bottom-0 w-1 bg-pink-500"></div>
+      <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#1a3d28] via-[#c8993a] to-[#e84878]"></div>
 
       <div className="flex items-center justify-between gap-2">
-        <span className="font-extrabold text-pink-600 text-sm tracking-wide bg-pink-50 border border-pink-100 px-3 py-1 rounded-full">
+        <span className="font-extrabold text-[#1a3d28] text-sm tracking-wide bg-white border border-[#c8993a]/50 px-3 py-1 rounded-full">
           {order.protocol}
         </span>
         <span className={`text-[10px] font-extrabold uppercase tracking-wider border px-2.5 py-1 rounded-lg ${statusBg}`}>
@@ -353,11 +353,11 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
         
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-2.5 text-xs text-gray-600">
           <span className="flex items-center space-x-1.5">
-            <Calendar className="w-3.5 h-3.5 text-pink-500 shrink-0" />
+            <Calendar className="w-3.5 h-3.5 text-[#1a3d28] shrink-0" />
             <span>Retirada: <strong>{formatDateToBR(order.pickupDate)}</strong></span>
           </span>
           <span className="flex items-center space-x-1.5">
-            <Clock className="w-3.5 h-3.5 text-pink-500 shrink-0" />
+            <Clock className="w-3.5 h-3.5 text-[#c8993a] shrink-0" />
             <span>Horário: <strong>{order.pickupTime}</strong></span>
           </span>
         </div>
@@ -365,17 +365,17 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
       
       {/* Order Items Breakdown */}
       {items.length > 0 && (
-        <div className="border-t border-dashed border-pink-100 pt-3.5 mt-3.5">
+        <div className="border-t border-dashed border-[#c8993a]/30 pt-3.5 mt-3.5">
           <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider mb-2 block">Itens do Pedido</span>
           <ul className="space-y-2">
             {items.map((item, idx) => (
               <li key={idx} className="text-xs text-gray-700 flex items-start space-x-2.5 leading-tight">
-                {item.type === "torta" && <Cake className="w-4 h-4 text-pink-500 shrink-0 mt-0.5" />}
-                {item.type === "empadao" && <ShoppingBag className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />}
-                {item.type === "box" && <Gift className="w-4 h-4 text-pink-600 shrink-0 mt-0.5" />}
+                {item.type === "torta" && <Cake className="w-4 h-4 text-[#e84878] shrink-0 mt-0.5" />}
+                {item.type === "empadao" && <ShoppingBag className="w-4 h-4 text-[#c8993a] shrink-0 mt-0.5" />}
+                {item.type === "box" && <Gift className="w-4 h-4 text-[#1a3d28] shrink-0 mt-0.5" />}
                 {item.type === "miniBolo" && <Cake className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />}
-                {item.type === "tortaSalgada" && <ShoppingBag className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />}
-                {item.type === "miniSalgados" && <Gift className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />}
+                {item.type === "tortaSalgada" && <ShoppingBag className="w-4 h-4 text-[#1a3d28] shrink-0 mt-0.5" />}
+                {item.type === "miniSalgados" && <Gift className="w-4 h-4 text-[#c8993a] shrink-0 mt-0.5" />}
                 <span>{item.label}</span>
               </li>
             ))}
@@ -385,7 +385,7 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
       
       {/* COMPROVANTE PREVIEW FOR CLIENT TRACKING */}
       {(order.receipt_url || order.comprovante || order.receipt_base64 || order.comprovante_base64) && (
-        <div className="border-t border-dashed border-pink-100 pt-3.5 mt-3.5 space-y-2">
+        <div className="border-t border-dashed border-[#c8993a]/30 pt-3.5 mt-3.5 space-y-2">
           <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider block">Comprovante de Pagamento Anexado</span>
           <OrderReceiptViewer 
             fileSource={order.receipt_url || order.comprovante || order.receipt_base64 || order.comprovante_base64 || ""} 
@@ -394,9 +394,9 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
         </div>
       )}
       
-      <div className="border-t border-pink-100 pt-3.5 mt-3.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="border-t border-[#c8993a]/25 pt-3.5 mt-3.5 flex flex-wrap items-center justify-between gap-2">
         <div className="text-xs font-semibold text-gray-600">
-          Total: <strong className="text-gray-900 text-base font-extrabold">{formatValue(order.totalValue)}</strong>
+          Total: <strong className="text-[#1a3d28] text-base font-extrabold">{formatValue(order.totalValue)}</strong>
         </div>
         
         <div className="flex items-center gap-2">
@@ -410,10 +410,10 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
           <button
             type="button"
             onClick={() => printOrder(order)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white font-extrabold text-[11px] rounded-xl shadow-xs hover:shadow transition cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/50 text-white font-extrabold text-[11px] rounded-xl shadow-xs hover:shadow transition cursor-pointer"
             title="Imprimir ficha completa deste pedido"
           >
-            <Printer className="w-3.5 h-3.5" />
+            <Printer className="w-3.5 h-3.5 text-[#e5c678]" />
             <span>Imprimir Pedido</span>
           </button>
         </div>

@@ -91,10 +91,11 @@ export default function AuthForm({ onAuthSubmit, isSupabaseConfigured, onOpenCon
   };
 
   return (
-    <div className="bg-white rounded-3xl p-6 shadow-md border border-pink-100/40" id="login-section">
-      <div className="border-b border-pink-100 pb-4 mb-6 flex justify-between items-center">
+    <div className="bg-white rounded-3xl p-6 shadow-md border border-[#c8993a]/40 relative overflow-hidden" id="login-section">
+      <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0" />
+      <div className="border-b border-[#c8993a]/25 pb-4 mb-6 pt-1 flex justify-between items-center">
         <div>
-          <h3 className="font-extrabold text-gray-900 text-lg tracking-tight">
+          <h3 className="font-extrabold text-[#1a3d28] text-lg tracking-tight">
             {isRegistering ? "Criar Nova Conta" : "Acesse sua Conta"}
           </h3>
           <p className="text-xs text-gray-600 mt-0.5">
@@ -104,7 +105,7 @@ export default function AuthForm({ onAuthSubmit, isSupabaseConfigured, onOpenCon
             }
           </p>
         </div>
-        <span className="text-2xl select-none" role="img" aria-label="cookie">🍪</span>
+        <img src="/assets/natal-theme/web/14-enfeite-k.webp" alt="Karolícias" referrerPolicy="no-referrer" className="w-10 h-10 object-contain shrink-0" />
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -121,7 +122,7 @@ export default function AuthForm({ onAuthSubmit, isSupabaseConfigured, onOpenCon
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 placeholder="Seu nome" 
-                className="block w-full px-4 py-2.5 bg-pink-50 border border-pink-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-pink-500/15 focus:border-pink-500 transition-colors text-gray-900"
+                className="block w-full px-4 py-2.5 bg-[#fcf7f5] border border-[#c8993a]/40 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1a3d28]/15 focus:border-[#1a3d28] transition-colors text-gray-900"
                 disabled={loading}
               />
             </div>
@@ -137,7 +138,7 @@ export default function AuthForm({ onAuthSubmit, isSupabaseConfigured, onOpenCon
                   value={telefone}
                   onChange={(e) => setTelefone(e.target.value)}
                   placeholder="(00) 00000-0000" 
-                  className="block w-full px-4 py-2.5 bg-pink-50 border border-pink-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-pink-500/15 focus:border-pink-500 transition-colors text-gray-900"
+                  className="block w-full px-4 py-2.5 bg-[#fcf7f5] border border-[#c8993a]/40 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1a3d28]/15 focus:border-[#1a3d28] transition-colors text-gray-900"
                   disabled={loading}
                 />
               </div>
@@ -151,7 +152,7 @@ export default function AuthForm({ onAuthSubmit, isSupabaseConfigured, onOpenCon
                   required 
                   value={dataNascimento}
                   onChange={(e) => setDataNascimento(e.target.value)}
-                  className="block w-full px-4 py-2.5 bg-pink-50 border border-pink-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-pink-500/15 focus:border-pink-500 transition-colors text-gray-900"
+                  className="block w-full px-4 py-2.5 bg-[#fcf7f5] border border-[#c8993a]/40 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1a3d28]/15 focus:border-[#1a3d28] transition-colors text-gray-900"
                   disabled={loading}
                 />
               </div>
@@ -170,7 +171,7 @@ export default function AuthForm({ onAuthSubmit, isSupabaseConfigured, onOpenCon
             value={email}
             onChange={(e) => setEmail(e.target.value.toLowerCase())}
             placeholder={isRegistering ? "joao.silva" : "joao.silva"} 
-            className="block w-full px-4 py-2.5 bg-pink-50 border border-pink-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-pink-500/15 focus:border-pink-500 transition-colors text-gray-900"
+            className="block w-full px-4 py-2.5 bg-[#fcf7f5] border border-[#c8993a]/40 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1a3d28]/15 focus:border-[#1a3d28] transition-colors text-gray-900"
             disabled={loading}
           />
         </div>
@@ -184,7 +185,7 @@ export default function AuthForm({ onAuthSubmit, isSupabaseConfigured, onOpenCon
             <button 
               type="button" 
               onClick={() => setShowPassword(!showPassword)}
-              className="text-[11px] font-semibold text-pink-600 hover:underline"
+              className="text-[11px] font-semibold text-[#1a3d28] hover:underline"
               disabled={loading}
             >
               {showPassword ? "Esconder" : "Visualizar"}
@@ -197,7 +198,7 @@ export default function AuthForm({ onAuthSubmit, isSupabaseConfigured, onOpenCon
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••" 
-              className="block w-full px-4 py-2.5 bg-pink-50 border border-pink-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-pink-500/15 focus:border-pink-500 transition-colors text-gray-900"
+              className="block w-full px-4 py-2.5 bg-[#fcf7f5] border border-[#c8993a]/40 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1a3d28]/15 focus:border-[#1a3d28] transition-colors text-gray-900"
               disabled={loading}
             />
           </div>
@@ -221,14 +222,14 @@ export default function AuthForm({ onAuthSubmit, isSupabaseConfigured, onOpenCon
         <button 
           type="submit" 
           disabled={loading}
-          className="w-full py-3 bg-pink-600 text-white rounded-xl font-bold text-sm hover:bg-pink-700 active:scale-98 transition flex items-center justify-center space-x-2 cursor-pointer shadow-sm hover:shadow"
+          className="w-full py-3 bg-[#1a3d28] text-white border border-[#c8993a]/60 rounded-xl font-bold text-sm hover:bg-[#122b1c] active:scale-98 transition flex items-center justify-center space-x-2 cursor-pointer shadow-sm hover:shadow"
         >
           {loading ? (
-            <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+            <Loader2 className="w-4 h-4 animate-spin text-[#e5c678]" />
           ) : isRegistering ? (
-            <UserPlus className="w-4 h-4 text-amber-400" />
+            <UserPlus className="w-4 h-4 text-[#e5c678]" />
           ) : (
-            <LogIn className="w-4 h-4 text-amber-400" />
+            <LogIn className="w-4 h-4 text-[#e5c678]" />
           )}
           <span>{loading ? "Processando..." : isRegistering ? "Criar Conta" : "Entrar"}</span>
         </button>
@@ -241,7 +242,7 @@ export default function AuthForm({ onAuthSubmit, isSupabaseConfigured, onOpenCon
             setIsRegistering(!isRegistering);
             setFeedback({ type: null, message: "" });
           }}
-          className="text-xs font-bold text-pink-600 hover hover:underline transition-colors cursor-pointer"
+          className="text-xs font-bold text-[#1a3d28] hover:text-[#e84878] hover:underline transition-colors cursor-pointer"
           disabled={loading}
           id="toggle-auth-btn"
         >
@@ -253,7 +254,7 @@ export default function AuthForm({ onAuthSubmit, isSupabaseConfigured, onOpenCon
       </div>
 
       {!isSupabaseConfigured && (
-        <div className="mt-4 pt-3.5 border-t border-pink-100 text-center">
+        <div className="mt-4 pt-3.5 border-t border-[#c8993a]/25 text-center">
           <p className="text-[10px] text-amber-600 font-bold flex items-center justify-center gap-1">
             <KeyRound className="w-3.5 h-3.5" />
             Sincronização de usuários indisponível em modo offline/simulação.
