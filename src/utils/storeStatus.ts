@@ -55,8 +55,8 @@ export function getBrasiliaTime(): {
   const dateStr = `${partMap.year}-${partMap.month}-${partMap.day}`;
   const timeFormatted = `${String(hour).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 
-  // Horário noturno bloqueado: das 19:30:00 até as 07:59:59 da manhã seguinte
-  const isPastClosing = hour > 19 || (hour === 19 && minutes >= 30) || hour < 8;
+  // Horário após as 19:30:00 (de 19:30 em diante)
+  const isPastClosing = hour > 19 || (hour === 19 && minutes >= 30);
 
   return {
     hour,
@@ -66,6 +66,25 @@ export function getBrasiliaTime(): {
     timeFormatted,
     isPast19h: isPastClosing
   };
+}
+
+/**
+ * Retorna true se já passou das 19:30 no horário oficial de Brasília
+ */
+export function isPast1930Brasilia(): boolean {
+  const { hour, minutes } = getBrasiliaTime();
+  return hour > 19 || (hour === 19 && minutes >= 30);
+}
+
+/**
+ * Retorna a data de amanhã (YYYY-MM-DD) no horário oficial de Brasília
+ */
+export function getTomorrowBrasiliaDate(): string {
+  const { dateStr } = getBrasiliaTime();
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const amanha = new Date(y, m - 1, d);
+  amanha.setDate(amanha.getDate() + 1);
+  return `${amanha.getFullYear()}-${String(amanha.getMonth() + 1).padStart(2, '0')}-${String(amanha.getDate()).padStart(2, '0')}`;
 }
 
 /**
@@ -112,17 +131,6 @@ export function isStoreCurrentlyClosed(
       }
     }
 
-    // Bloqueio automático após as 19:30 (solicitações de pedidos de Natal permitidas apenas até as 19:30)
-    const { isPast19h, timeFormatted } = getBrasiliaTime();
-    if (isPast19h || blockedConfigs?.closeAfter19) {
-      if (isPast19h) {
-        return {
-          isClosed: true,
-          reason: `Nosso horário de recebimento de pedidos de Natal encerra às 19:30 (horário atual: ${timeFormatted}). Não estamos aceitando novas solicitações neste horário. O sistema reabrirá às 08h.`
-        };
-      }
-    }
-
     return {
       isClosed: false,
       reason: ''
@@ -137,7 +145,7 @@ export function isStoreCurrentlyClosed(
     };
   }
 
-  const { hour, dateStr, isPast19h, timeFormatted } = getBrasiliaTime();
+  const { hour, dateStr } = getBrasiliaTime();
   const currentHourSlot = `${String(hour).padStart(2, '0')}:00`;
 
   // 2. Bloqueio por horário do relógio (00:00 às 23:00): bloqueia encomendas comuns durante qualquer hora bloqueada
@@ -156,16 +164,6 @@ export function isStoreCurrentlyClosed(
       return {
         isClosed: true,
         reason: `Os pedidos de encomendas estão bloqueados neste horário (${currentHourSlot}). Tente novamente em um horário liberado.`
-      };
-    }
-  }
-
-  // 3. Bloqueio automático após as 19:30 (solicitações de encomendas permitidas apenas até as 19:30)
-  if (isPast19h || blockedConfigs?.closeAfter19) {
-    if (isPast19h) {
-      return {
-        isClosed: true,
-        reason: `Nosso horário de recebimento de encomendas encerra às 19:30 (horário atual: ${timeFormatted}). Não estamos aceitando novas solicitações neste horário. O sistema reabrirá às 08h.`
       };
     }
   }
@@ -209,6 +207,20 @@ export function getAvailableHoursForDate(
 ): string[] {
   if (!dateStr) return [];
 
+  const { dateStr: hojeStr } = getBrasiliaTime();
+  if (dateStr <= hojeStr) {
+    return [];
+  }
+
+  // Regra das 19h30: a partir das 19h30, o dia seguinte não aceita mais pedidos
+  const enforce1930 = blockedConfigs?.closeAfter19 !== false;
+  if (enforce1930 && isPast1930Brasilia()) {
+    const amanhaStr = getTomorrowBrasiliaDate();
+    if (dateStr <= amanhaStr) {
+      return [];
+    }
+  }
+
   // Se a data inteira estiver na lista de bloqueio de datas
   if (blockedConfigs?.dates?.includes(dateStr)) {
     return [];
@@ -225,7 +237,7 @@ export function getAvailableHoursForDate(
 }
 
 /**
- * Verifica se uma data está completamente bloqueada (ou na lista de datas, ou com todos os horários bloqueados)
+ * Verifica se uma data está completamente bloqueada (ou na lista de datas, mesmo dia, dia posterior após 19:30, ou com todos os horários bloqueados)
  */
 export function isDateFullyBlocked(
   dateStr: string,
@@ -234,15 +246,28 @@ export function isDateFullyBlocked(
 ): boolean {
   if (!dateStr) return false;
   const { dateStr: hojeStr } = getBrasiliaTime();
-  if (isNatal && dateStr <= hojeStr) return true;
+
+  // 1. Mesmo dia e datas passadas são sempre bloqueadas (não há preparo no mesmo dia)
+  if (dateStr <= hojeStr) return true;
+
+  // 2. Regra das 19h30: a partir das 19h30, pedidos para o dia seguinte (amanhã) são bloqueados
+  const enforce1930 = blockedConfigs?.closeAfter19 !== false;
+  if (enforce1930 && isPast1930Brasilia()) {
+    const amanhaStr = getTomorrowBrasiliaDate();
+    if (dateStr <= amanhaStr) return true;
+  }
+
+  // 3. Bloqueio administrativo de datas
   if (blockedConfigs?.dates?.includes(dateStr)) return true;
 
+  // 4. Sem horários disponíveis
   const availableHours = getAvailableHoursForDate(dateStr, blockedConfigs, isNatal);
   return availableHours.length === 0;
 }
 
 /**
- * Encontra a próxima data válida e disponível para encomenda, ignorando datas bloqueadas
+ * Encontra a próxima data válida e disponível para encomenda, ignorando datas bloqueadas.
+ * A partir das 19:30, a busca se inicia automaticamente a partir de 2 dias à frente (dia posterior ao dia seguinte).
  */
 export function getNextAvailableRetrievalDate(
   blockedConfigs?: BlockedConfigs,
@@ -251,7 +276,12 @@ export function getNextAvailableRetrievalDate(
   const { dateStr } = getBrasiliaTime();
   const [y, m, d] = dateStr.split('-').map(Number);
   const data = new Date(y, m - 1, d);
-  data.setDate(data.getDate() + 1); // Começa por amanhã
+
+  // A partir das 19h30, não é mais possível fazer pedidos para amanhã (+1 dia).
+  // A próxima data permitida parte de depois de amanhã (+2 dias).
+  const enforce1930 = blockedConfigs?.closeAfter19 !== false;
+  const daysAhead = (enforce1930 && isPast1930Brasilia()) ? 2 : 1;
+  data.setDate(data.getDate() + daysAhead);
 
   let attempts = 0;
   while (attempts < 60) {

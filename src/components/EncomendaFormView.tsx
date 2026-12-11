@@ -1,4 +1,4 @@
-import { isStoreCurrentlyClosed, isSlotBlocked, isDateFullyBlocked, getNextAvailableRetrievalDate, getAvailableHoursForDate, getBrasiliaTime } from "../utils/storeStatus";
+import { isStoreCurrentlyClosed, isSlotBlocked, isDateFullyBlocked, getNextAvailableRetrievalDate, getAvailableHoursForDate, getBrasiliaTime, isPast1930Brasilia, getTomorrowBrasiliaDate } from "../utils/storeStatus";
 import React, { useState, useEffect, useRef } from "react";
 import { 
   User, 
@@ -198,7 +198,7 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
       }
       return prev;
     });
-  }, [blockedConfigs?.dates, blockedConfigs?.hours]);
+  }, [blockedConfigs]);
 
     // Sync hour listings when retrieval date changes
   useEffect(() => {
@@ -318,18 +318,41 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
     // Same day block validation and administratively blocked dates
   const validateDateRetrieval = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
-    if (!val) return;
-
-    if (isDateFullyBlocked(val, blockedConfigs)) {
-      setGenericError("A data selecionada está indisponível para retiradas de encomendas (bloqueada ou com todos os horários preenchidos)!");
-      setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs));
+    if (!val) {
+      const nextValid = getNextAvailableRetrievalDate(blockedConfigs);
+      e.target.value = nextValid;
+      setDataRetirada(nextValid);
       return;
     }
 
     const { dateStr: hojeStr } = getBrasiliaTime();
     if (val <= hojeStr) {
+      const nextValid = getNextAvailableRetrievalDate(blockedConfigs);
+      e.target.value = nextValid;
       setShowSameDayModal(true);
-      setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs));
+      setDataRetirada(nextValid);
+      return;
+    }
+
+    const enforce1930 = blockedConfigs?.closeAfter19 !== false;
+    if (enforce1930 && isPast1930Brasilia()) {
+      const amanhaStr = getTomorrowBrasiliaDate();
+      if (val <= amanhaStr) {
+        const nextValid = getNextAvailableRetrievalDate(blockedConfigs);
+        e.target.value = nextValid;
+        setGenericError(
+          `Após as 19h30, não é mais possível fazer encomendas para o dia seguinte (${amanhaStr.split("-").reverse().join("/")}). As encomendas agora são aceitas para datas a partir de ${nextValid.split("-").reverse().join("/")}.`
+        );
+        setDataRetirada(nextValid);
+        return;
+      }
+    }
+
+    if (isDateFullyBlocked(val, blockedConfigs)) {
+      const nextValid = getNextAvailableRetrievalDate(blockedConfigs);
+      e.target.value = nextValid;
+      setGenericError("A data selecionada está indisponível para retiradas de encomendas (bloqueada ou com todos os horários preenchidos)!");
+      setDataRetirada(nextValid);
       return;
     }
 
@@ -610,8 +633,9 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
       return;
     }
 
-    if (blockedConfigs?.dates?.includes(dataRetirada)) {
-      setGenericError("A data selecionada não está mais disponível para encomendas. Por favor, escolha outra data.");
+    if (isDateFullyBlocked(dataRetirada, blockedConfigs)) {
+      setGenericError("A data selecionada não está disponível para encomendas. Por favor, escolha outra data.");
+      setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs));
       return;
     }
 
@@ -737,9 +761,10 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
       setGenericError(storeStatusCheck.reason || "A loja está fechada para novas encomendas após as 19:30.");
       return;
     }
-    if (blockedConfigs?.dates?.includes(dataRetirada)) {
+    if (isDateFullyBlocked(dataRetirada, blockedConfigs)) {
       setShowConfirmModal(false);
       setGenericError("A data selecionada acabou de ser bloqueada para novas encomendas. Por favor, escolha outra data.");
+      setDataRetirada(getNextAvailableRetrievalDate(blockedConfigs));
       return;
     }
     if (isSlotBlocked(dataRetirada, horarioRetirada, blockedConfigs)) {
@@ -1155,6 +1180,7 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
                 <input 
                    type="date" 
                    required
+                   min={getNextAvailableRetrievalDate(blockedConfigs)}
                    value={dataRetirada}
                    onChange={validateDateRetrieval}
                    className="block w-full px-3.5 py-2 bg-pink-50/60 border border-pink-200 rounded-xl text-xs font-semibold focus:outline-none"

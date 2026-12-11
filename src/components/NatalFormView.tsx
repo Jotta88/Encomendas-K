@@ -1,4 +1,4 @@
-import { isStoreCurrentlyClosed, isSlotBlocked, isDateFullyBlocked, getNextAvailableRetrievalDate, getAvailableHoursForDate, getBrasiliaTime } from "../utils/storeStatus";
+import { isStoreCurrentlyClosed, isSlotBlocked, isDateFullyBlocked, getNextAvailableRetrievalDate, getAvailableHoursForDate, getBrasiliaTime, isPast1930Brasilia, getTomorrowBrasiliaDate } from "../utils/storeStatus";
 import React, { useState, useEffect, useRef } from "react";
 import {
   User,
@@ -467,6 +467,20 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
       setShowSameDayModal(true);
       setDataRetirada(nextValid);
       return;
+    }
+
+    const enforce1930 = blockedConfigs?.closeAfter19 !== false;
+    if (enforce1930 && isPast1930Brasilia()) {
+      const amanhaStr = getTomorrowBrasiliaDate();
+      if (val <= amanhaStr) {
+        const nextValid = getNextAvailableRetrievalDate(blockedConfigs, true);
+        e.target.value = nextValid;
+        setGenericError(
+          `Após as 19h30, não é mais possível fazer pedidos de Natal para o dia posterior (${amanhaStr.split("-").reverse().join("/")}). Os pedidos agora estão liberados para datas a partir de ${nextValid.split("-").reverse().join("/")}.`
+        );
+        setDataRetirada(nextValid);
+        return;
+      }
     }
 
     if (isDateFullyBlocked(val, blockedConfigs, true)) {
@@ -1275,6 +1289,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                     <input
                       type="date"
                       required
+                      min={getNextAvailableRetrievalDate(blockedConfigs, true)}
                       value={dataRetirada}
                       onChange={validateDateRetrieval}
                       className="block w-full px-3.5 py-2 bg-[#fcf7f5] border border-[#c8993a]/40 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1a3d28]/15 focus:border-[#1a3d28]"

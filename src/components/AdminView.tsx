@@ -2522,12 +2522,12 @@ export default function AdminView({
             <div className="flex items-center justify-between bg-pink-50 border border-pink-100 p-4 rounded-2xl">
               <div>
                 <h5 className="font-black text-gray-800 text-sm">
-                  {blockedConfigs.closeAfter19 ? "Fechar após 19h30: ATIVADO" : "Fechar após 19h30: DESATIVADO"}
+                  {blockedConfigs.closeAfter19 ? "Regra das 19h30 (Bloquear dia seguinte): ATIVADO" : "Regra das 19h30: DESATIVADO"}
                 </h5>
                 <p className="text-xs text-gray-600 mt-1">
                   {blockedConfigs.closeAfter19 
-                    ? "A loja fechará automaticamente para novas encomendas todos os dias a partir das 19h30."
-                    : "A loja permanecerá aberta após as 19h30, dependendo apenas do botão acima."}
+                    ? "Após as 19h30, pedidos para o dia seguinte são bloqueados automaticamente (as páginas de encomendas e pedidos de Natal permanecem abertas para pedidos a partir de 2 dias em diante)."
+                    : "Pedidos para o dia seguinte permanecerão liberados mesmo após as 19h30."}
                 </p>
               </div>
               <button
@@ -2539,8 +2539,8 @@ export default function AdminView({
                   };
                   saveAndApplyBlockedConfigs(updatedConfigs);
                   logAdminAction(
-                    `${newClose19State ? "Ativou" : "Desativou"} a regra de fechamento automático após 19h30`,
-                    `Configuração automática de horário noturno alterada para ${newClose19State ? "ATIVADO" : "DESATIVADO"}`,
+                    `${newClose19State ? "Ativou" : "Desativou"} a regra de bloqueio do dia posterior após 19h30`,
+                    `Configuração de bloqueio do dia seguinte após as 19h30 alterada para ${newClose19State ? "ATIVADO" : "DESATIVADO"}`,
                     "Status da Loja"
                   );
                 }}
