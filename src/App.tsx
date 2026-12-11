@@ -1024,7 +1024,8 @@ export default function App(): React.JSX.Element {
                 const TabIcon = tab.icon;
                 const isActive = activeTab === tab.id;
                 const isStoreEffectivelyClosed = isStoreCurrentlyClosed(blockedConfigs).isClosed;
-                const isNatalMenuBlocked = tab.id === "natal" && !!blockedConfigs?.natalBlocked;
+                const isNatalClosed = isStoreCurrentlyClosed(blockedConfigs, true).isClosed;
+                const isNatalMenuBlocked = tab.id === "natal" && (isNatalClosed || !!blockedConfigs?.natalBlocked);
                 const isEncomendaDisabled = tab.id === "encomenda" && isStoreEffectivelyClosed;
                 const isTabDisabled = isEncomendaDisabled || isNatalMenuBlocked;
                 const isNatalTab = tab.id === "natal";

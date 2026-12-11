@@ -112,6 +112,17 @@ export function isStoreCurrentlyClosed(
       }
     }
 
+    // Bloqueio automático após as 19:30 (solicitações de pedidos de Natal permitidas apenas até as 19:30)
+    const { isPast19h, timeFormatted } = getBrasiliaTime();
+    if (isPast19h || blockedConfigs?.closeAfter19) {
+      if (isPast19h) {
+        return {
+          isClosed: true,
+          reason: `Nosso horário de recebimento de pedidos de Natal encerra às 19:30 (horário atual: ${timeFormatted}). Não estamos aceitando novas solicitações neste horário. O sistema reabrirá às 08h.`
+        };
+      }
+    }
+
     return {
       isClosed: false,
       reason: ''

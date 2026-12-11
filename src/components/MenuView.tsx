@@ -258,9 +258,10 @@ export default function MenuView({
           const Icon = item.icon;
           const isEncomenda = item.id === "encomenda";
           const isNatal = item.id === "natal";
-          const isNatalBlockedItem = isNatal && !!blockedConfigs?.natalBlocked;
           const isEncomendaClosed = isEncomenda && isStoreCurrentlyClosed(blockedConfigs).isClosed;
-          const isStoreClosedItem = isEncomendaClosed || isNatalBlockedItem;
+          const isNatalClosed = isNatal && isStoreCurrentlyClosed(blockedConfigs, true).isClosed;
+          const isNatalBlocked = isNatal && !!blockedConfigs?.natalBlocked;
+          const isStoreClosedItem = isEncomendaClosed || isNatalClosed || isNatalBlocked;
           
           return (
             <button
@@ -323,17 +324,19 @@ export default function MenuView({
                   )}
                   {isStoreClosedItem && (
                     <span className="bg-rose-100 text-rose-700 text-[9px] uppercase px-1.5 py-0.5 rounded font-black ml-1">
-                      {isNatalBlockedItem ? "Bloqueado" : "Fechada"}
+                      {isNatalBlocked ? "Bloqueado" : "Fechada"}
                     </span>
                   )}
                 </h4>
                 <p className={`text-xs leading-relaxed max-w-lg ${
                   (item as any).isNatalCard ? "text-[#fde2ea]" : "text-gray-600"
                 }`}>
-                  {isNatalBlockedItem
+                  {isNatal && isNatalBlocked
                     ? "O Cardápio de Natal está temporariamente bloqueado pela administração."
-                    : isStoreClosedItem
-                    ? "As encomendas estão temporariamente indisponíveis."
+                    : isNatal && isNatalClosed
+                    ? (isStoreCurrentlyClosed(blockedConfigs, true).reason || "O Cardápio de Natal está temporariamente indisponível neste horário.")
+                    : isEncomendaClosed
+                    ? "As encomendas estão temporariamente indisponíveis neste horário."
                     : item.description}
                 </p>
               </div>

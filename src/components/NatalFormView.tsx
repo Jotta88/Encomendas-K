@@ -1085,7 +1085,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
             <Lock className="w-8 h-8 text-rose-600" />
           </div>
           <h2 className="text-xl font-black text-rose-950">
-            Pedidos de Natal Temporariamente Bloqueados
+            {blockedConfigs?.natalBlocked ? "Pedidos de Natal Temporariamente Bloqueados" : "Sistema Fechado para Pedidos de Natal"}
           </h2>
           <p className="text-sm font-semibold text-rose-800 max-w-md mx-auto leading-relaxed">
             {natalClosedReason || "O Cardápio Especial de Natal está temporariamente pausado pela administração. Em breve retornaremos com novas vagas!"}
