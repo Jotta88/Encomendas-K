@@ -10,7 +10,7 @@ export const INITIAL_BLOCKED_CONFIGS: BlockedConfigs = {
   dates: [],
   hours: [],
   isStoreClosed: false,
-  closeAfter19: false,
+  closeAfter19: true,
   models: [],
   massas: [],
   sizes: [],
