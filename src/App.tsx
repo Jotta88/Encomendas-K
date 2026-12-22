@@ -742,26 +742,7 @@ export default function App(): React.JSX.Element {
       }
     });
 
-    // 3. Limpeza automática de comprovantes antigos (somente quando um gestor autorizado está logado)
-    let cleanupTimer: any = null;
-    let cleanupInterval: any = null;
-    if (isManager) {
-      const runAutoCleanup = () => {
-        supabaseService.autoCleanupOldReceipts().then((res) => {
-          if (res.cleanedOrdersCount > 0) {
-            console.log(`[Karolícias Auto-Cleanup] ${res.message}`);
-            loadAllOrders(true);
-          }
-        }).catch(console.warn);
-      };
-
-      cleanupTimer = setTimeout(runAutoCleanup, 4000);
-      cleanupInterval = setInterval(runAutoCleanup, 60 * 60 * 1000); // a cada 1 hora
-    }
-    
     return () => {
-      if (cleanupTimer) clearTimeout(cleanupTimer);
-      if (cleanupInterval) clearInterval(cleanupInterval);
       unsubscribe();
     };
   }, []);

@@ -218,66 +218,38 @@ export default function AdminStorageTools({ supabaseService }: AdminStorageTools
   return (
     <div className="space-y-6">
       {/* AUTOMATIC RETENTION POLICY CARD */}
-      <div className="bg-gradient-to-br from-pink-50/70 via-white to-rose-50/50 rounded-3xl p-6 shadow-sm border border-pink-200/70 space-y-4">
+      <div className="bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/40 rounded-3xl p-6 shadow-sm border border-emerald-200/70 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-pink-600 text-white flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="font-extrabold text-gray-900 text-base">
-                  Limpeza Automática de Comprovantes
+                  Retenção de Pedidos e Comprovantes
                 </h3>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Regra Ativa no Sistema
+                  <Check className="w-3 h-3" />
+                  Limpeza Automática Desativada
                 </span>
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
-                Exclusão automática programada do mês anterior ao anterior para trás
+                Nenhum pedido antigo ou comprovante é apagado automaticamente pelo sistema
               </p>
             </div>
           </div>
-
-          <button
-            onClick={handleRunAutoCleanupNow}
-            disabled={autoCleanupLoading}
-            className="py-2.5 px-4 bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white rounded-xl text-xs font-black transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-          >
-            {autoCleanupLoading ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Executando Limpeza...
-              </>
-            ) : (
-              <>
-                <RefreshCw className="w-3.5 h-3.5" />
-                Executar Limpeza Agora
-              </>
-            )}
-          </button>
         </div>
 
-        {/* DETAILS & RULE EXPLANATION */}
-        <div className="bg-white rounded-2xl p-4 border border-pink-100 grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs">
+        <div className="bg-white rounded-2xl p-4 border border-emerald-100 grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
           <div className="space-y-1">
-            <span className="text-[10px] uppercase font-bold text-gray-400 block tracking-wider">Mês Atual de Referência</span>
-            <p className="font-black text-gray-800 capitalize flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-pink-600" />
-              {currentMonthName} de {now.getFullYear()}
-            </p>
-            <p className="text-[11px] text-gray-500">Mês atual em vigência</p>
-          </div>
-
-          <div className="space-y-1">
-            <span className="text-[10px] uppercase font-bold text-gray-400 block tracking-wider">Regra de Corte de Retenção</span>
-            <p className="font-black text-rose-700 capitalize flex items-center gap-1.5">
-              <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-              {twoMonthsAgoName} e anteriores
+            <span className="text-[10px] uppercase font-bold text-gray-400 block tracking-wider">Política Atual</span>
+            <p className="font-black text-emerald-700 flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-emerald-600" />
+              Preservação Total do Histórico
             </p>
             <p className="text-[11px] text-gray-500">
-              Pedidos com data anterior a <strong>{cutoffDateStr}</strong> têm os comprovantes removidos
+              A antiga regra de limpeza dos últimos 2 meses foi desativada.
             </p>
           </div>
 
@@ -285,34 +257,13 @@ export default function AdminStorageTools({ supabaseService }: AdminStorageTools
             <span className="text-[10px] uppercase font-bold text-gray-400 block tracking-wider">Proteção de Dados</span>
             <p className="font-black text-emerald-700 flex items-center gap-1.5">
               <Check className="w-3.5 h-3.5 text-emerald-600" />
-              Informações Preservadas
+              Pedidos e Comprovantes Mantidos
             </p>
             <p className="text-[11px] text-gray-500">
-              Cliente, produtos, valores, status e datas permanecem 100% salvos
+              Cliente, produtos, valores, status, datas e comprovantes permanecem salvos no banco.
             </p>
           </div>
         </div>
-
-        {autoCleanupMsg && (
-          <div className="bg-pink-100/70 border border-pink-300/60 rounded-xl p-3 text-xs text-pink-950 font-semibold flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-pink-700 shrink-0" />
-            <span>{autoCleanupMsg}</span>
-          </div>
-        )}
-
-        {autoCleanupSummary && !autoCleanupMsg && (
-          <div className="flex items-center justify-between text-[11px] text-gray-500 bg-white/70 px-3 py-2 rounded-xl border border-pink-100/60">
-            <span className="flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-gray-400" />
-              Última verificação automática: {new Date(autoCleanupSummary.executedAt).toLocaleString("pt-BR")}
-            </span>
-            <span className="font-bold text-pink-900">
-              {autoCleanupSummary.cleanedOrdersCount > 0 
-                ? `${autoCleanupSummary.cleanedOrdersCount} pedidos otimizados`
-                : "Storage e banco atualizados"}
-            </span>
-          </div>
-        )}
       </div>
 
       <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
