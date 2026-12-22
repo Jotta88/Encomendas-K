@@ -69,6 +69,9 @@ import {
   getDoc,
   setDoc,
   updateDoc,
+  addDoc,
+  query,
+  where,
   onSnapshot
 } from "firebase/firestore";
 
@@ -1744,8 +1747,18 @@ export class SupabaseService {
 
   // --- CHAT MESSAGES ---
   public async getChatMessages(u1: string, u2: string): Promise<any[]> {
+    const cleanU1 = (u1 || "").trim().toLowerCase();
+    const cleanU2 = (u2 || "").trim().toLowerCase();
+    if (!cleanU1 || !cleanU2) return [];
+
     let supaMsgs: any[] = [];
     let fbMsgs: any[] = [];
+
+    const matchesPair = (m: any) => {
+      const s = String(m.sender_email || "").trim().toLowerCase();
+      const r = String(m.receiver_email || "").trim().toLowerCase();
+      return (s === cleanU1 && r === cleanU2) || (s === cleanU2 && r === cleanU1);
+    };
 
     // 1. Fetch chat messages from Primary Supabase + Previous Primary (Read-Only) + Firebase
     const client = this.getClient();
@@ -1754,9 +1767,9 @@ export class SupabaseService {
         const { data } = await client
           .from("chat_messages")
           .select("*")
-          .or(`and(sender_email.eq.${u1},receiver_email.eq.${u2}),and(sender_email.eq.${u2},receiver_email.eq.${u1})`)
+          .or(`and(sender_email.ilike.${cleanU1},receiver_email.ilike.${cleanU2}),and(sender_email.ilike.${cleanU2},receiver_email.ilike.${cleanU1})`)
           .order("created_at", { ascending: true });
-        if (data) supaMsgs = data;
+        if (data) supaMsgs = data.filter(matchesPair);
       } catch {}
     }
 
@@ -1766,9 +1779,9 @@ export class SupabaseService {
         const { data } = await leg0
           .from("chat_messages")
           .select("*")
-          .or(`and(sender_email.eq.${u1},receiver_email.eq.${u2}),and(sender_email.eq.${u2},receiver_email.eq.${u1})`)
+          .or(`and(sender_email.ilike.${cleanU1},receiver_email.ilike.${cleanU2}),and(sender_email.ilike.${cleanU2},receiver_email.ilike.${cleanU1})`)
           .order("created_at", { ascending: true });
-        if (data) supaMsgs = [...data, ...supaMsgs];
+        if (data) supaMsgs = [...data.filter(matchesPair), ...supaMsgs];
       } catch {}
     }
 
@@ -1776,10 +1789,7 @@ export class SupabaseService {
       const fbSnap = await getDocs(collection(db, "chat_messages"));
       fbSnap.docs.forEach(d => {
         const msg = d.data();
-        if (
-          (msg.sender_email === u1 && msg.receiver_email === u2) ||
-          (msg.sender_email === u2 && msg.receiver_email === u1)
-        ) {
+        if (matchesPair(msg)) {
           fbMsgs.push({ fbId: d.id, ...msg });
         }
       });
@@ -1799,11 +1809,14 @@ export class SupabaseService {
     const list = Array.from(mergedMap.values());
     list.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
     
-    setLocalCache(`karolicias_chat_${u1}_${u2}`, list);
+    setLocalCache(`karolicias_chat_${cleanU1}_${cleanU2}`, list);
     return list;
   }
 
   public async getUnreadCount(r: string): Promise<number> {
+    const cleanR = (r || "").trim().toLowerCase();
+    if (!cleanR) return 0;
+
     let total = 0;
     const client = this.getClient();
     if (client) {
@@ -1811,7 +1824,7 @@ export class SupabaseService {
         const { count } = await client
           .from("chat_messages")
           .select("id", { count: "exact", head: true })
-          .eq("receiver_email", r)
+          .ilike("receiver_email", cleanR)
           .eq("read", false);
         total += count || 0;
       } catch {}
@@ -1823,7 +1836,7 @@ export class SupabaseService {
         const { count } = await leg0
           .from("chat_messages")
           .select("id", { count: "exact", head: true })
-          .eq("receiver_email", r)
+          .ilike("receiver_email", cleanR)
           .eq("read", false);
         total += count || 0;
       } catch {}
@@ -1860,8 +1873,10 @@ export class SupabaseService {
 
     const contactsMap: Record<string, any> = {};
     allMsgs.forEach((msg: any) => {
-      const isFromAdmin = msg.sender_email === 'admin@karolicias.com.br';
-      const contactEmail = isFromAdmin ? msg.receiver_email : msg.sender_email;
+      const senderClean = String(msg.sender_email || "").trim().toLowerCase();
+      const receiverClean = String(msg.receiver_email || "").trim().toLowerCase();
+      const isFromAdmin = senderClean === 'admin@karolicias.com.br';
+      const contactEmail = isFromAdmin ? receiverClean : senderClean;
       if (!contactEmail || contactEmail === 'admin@karolicias.com.br') return;
 
       if (!contactsMap[contactEmail]) {
@@ -1869,18 +1884,20 @@ export class SupabaseService {
           email: contactEmail,
           unreadCount: 0,
           lastMessageAt: msg.created_at,
-          lastMessageSender: msg.sender_email
+          lastMessageSender: senderClean,
+          lastMessageText: msg.message || ""
         };
       } else {
         const currentLastTime = new Date(contactsMap[contactEmail].lastMessageAt).getTime();
         const msgTime = new Date(msg.created_at).getTime();
         if (msgTime > currentLastTime) {
           contactsMap[contactEmail].lastMessageAt = msg.created_at;
-          contactsMap[contactEmail].lastMessageSender = msg.sender_email;
+          contactsMap[contactEmail].lastMessageSender = senderClean;
+          contactsMap[contactEmail].lastMessageText = msg.message || "";
         }
       }
 
-      if (msg.receiver_email === 'admin@karolicias.com.br' && !msg.read) {
+      if (receiverClean === 'admin@karolicias.com.br' && !msg.read) {
         contactsMap[contactEmail].unreadCount += 1;
       }
     });
@@ -1898,9 +1915,13 @@ export class SupabaseService {
   }
 
   public async sendMessage(sender: string, receiver: string, message: string): Promise<boolean> {
+    const cleanSender = (sender || "").trim().toLowerCase();
+    const cleanReceiver = (receiver || "").trim().toLowerCase();
+    if (!cleanSender || !cleanReceiver || !message.trim()) return false;
+
     const payload = {
-      sender_email: sender,
-      receiver_email: receiver,
+      sender_email: cleanSender,
+      receiver_email: cleanReceiver,
       message,
       read: false,
       created_at: new Date().toISOString()
@@ -1921,18 +1942,22 @@ export class SupabaseService {
       }
     }
 
-    return true;
+    return false;
   }
 
   public async markMessagesAsRead(sender: string, receiver: string): Promise<boolean> {
+    const cleanSender = (sender || "").trim().toLowerCase();
+    const cleanReceiver = (receiver || "").trim().toLowerCase();
+    if (!cleanSender || !cleanReceiver) return false;
+
     const client = this.getClient();
     if (client) {
       try {
         await client
           .from("chat_messages")
           .update({ read: true })
-          .eq("sender_email", sender)
-          .eq("receiver_email", receiver)
+          .ilike("sender_email", cleanSender)
+          .ilike("receiver_email", cleanReceiver)
           .eq("read", false);
       } catch {}
     }
@@ -2039,6 +2064,77 @@ export class SupabaseService {
     }
 
     return true;
+  }
+
+  public async updateAppUserProfile(
+    email: string,
+    updates: { nome?: string; telefone?: string; data_nascimento?: string; avatar_url?: string }
+  ): Promise<boolean> {
+    const cleanEmail = (email || "").trim().toLowerCase();
+    if (!cleanEmail) return false;
+
+    let success = false;
+    const client = this.getClient();
+    if (client) {
+      try {
+        // Find existing record by email
+        const { data: found } = await client
+          .from("app_users")
+          .select("id")
+          .ilike("email", cleanEmail)
+          .limit(1);
+
+        if (found && found.length > 0) {
+          const { error } = await client
+            .from("app_users")
+            .update(updates)
+            .eq("id", found[0].id);
+          if (!error) success = true;
+        } else {
+          // Insert if not found
+          const { error } = await client.from("app_users").insert({
+            id: "usr_" + Date.now(),
+            email: cleanEmail,
+            ...updates,
+            created_at: new Date().toISOString()
+          });
+          if (!error) success = true;
+        }
+      } catch (e) {
+        console.error("Error updating user profile in Supabase:", e);
+      }
+    }
+
+    try {
+      const q = query(collection(db, "app_users"), where("email", "==", cleanEmail));
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        for (const d of snap.docs) {
+          await updateDoc(doc(db, "app_users", d.id), updates);
+        }
+      } else {
+        await addDoc(collection(db, "app_users"), {
+          email: cleanEmail,
+          ...updates,
+          created_at: new Date().toISOString()
+        });
+      }
+      success = true;
+    } catch {}
+
+    // Update local cache
+    try {
+      const cached = getLocalCache<any[]>("karolicias_app_users", []);
+      const updatedCache = cached.map(u => {
+        if (String(u.email || "").trim().toLowerCase() === cleanEmail) {
+          return { ...u, ...updates };
+        }
+        return u;
+      });
+      setLocalCache("karolicias_app_users", updatedCache);
+    } catch {}
+
+    return success;
   }
 
   public async loginUser(email: string, password: string): Promise<any | null> {

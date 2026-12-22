@@ -13,10 +13,12 @@ export default function UserChatView({ userEmail, supabase }: UserChatViewProps)
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [sendError, setSendError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const normalizedUserEmail = (userEmail || "").trim().toLowerCase();
 
   const fetchMessages = async () => {
-    const data = await supabase.getChatMessages(userEmail, "admin@karolicias.com.br");
+    const data = await supabase.getChatMessages(normalizedUserEmail, "admin@karolicias.com.br");
     setMessages(prev => {
       if (JSON.stringify(prev) === JSON.stringify(data)) return prev;
       return data;
@@ -24,10 +26,12 @@ export default function UserChatView({ userEmail, supabase }: UserChatViewProps)
     setLoading(false);
     
     // Mark as read what the admin sent & play chime
-    const hasUnread = data.some(m => m.receiver_email === userEmail && !m.read);
+    const hasUnread = data.some(
+      m => (m.receiver_email || "").trim().toLowerCase() === normalizedUserEmail && !m.read
+    );
     if (hasUnread) {
       playOrderChimeSound();
-      await supabase.markMessagesAsRead("admin@karolicias.com.br", userEmail);
+      await supabase.markMessagesAsRead("admin@karolicias.com.br", normalizedUserEmail);
     }
   };
 
@@ -37,7 +41,7 @@ export default function UserChatView({ userEmail, supabase }: UserChatViewProps)
       if (!document.hidden) fetchMessages();
     }, 12000);
     return () => clearInterval(interval);
-  }, [userEmail]);
+  }, [normalizedUserEmail]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -45,13 +49,15 @@ export default function UserChatView({ userEmail, supabase }: UserChatViewProps)
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMessage.trim()) return;
+    const text = newMessage.trim();
+    if (!text) return;
+    setSendError(null);
 
     const tempMsg: ChatMessage = {
       id: Date.now().toString(),
-      sender_email: userEmail,
+      sender_email: normalizedUserEmail,
       receiver_email: "admin@karolicias.com.br",
-      message: newMessage,
+      message: text,
       read: false,
       created_at: new Date().toISOString()
     };
@@ -59,7 +65,13 @@ export default function UserChatView({ userEmail, supabase }: UserChatViewProps)
     setMessages(prev => [...prev, tempMsg]);
     setNewMessage("");
 
-    await supabase.sendMessage(userEmail, "admin@karolicias.com.br", tempMsg.message);
+    const ok = await supabase.sendMessage(normalizedUserEmail, "admin@karolicias.com.br", text);
+    if (!ok) {
+      setSendError("Não foi possível enviar sua mensagem agora. Verifique sua conexão e tente novamente.");
+      setMessages(prev => prev.filter(m => m.id !== tempMsg.id));
+      setNewMessage(text);
+      return;
+    }
     fetchMessages();
   };
 
@@ -100,7 +112,7 @@ export default function UserChatView({ userEmail, supabase }: UserChatViewProps)
           </div>
         ) : (
           messages.map((msg, idx) => {
-            const isMe = msg.sender_email === userEmail;
+            const isMe = (msg.sender_email || "").trim().toLowerCase() === normalizedUserEmail;
             const msgKey = msg.id ? `msg_${msg.id}` : `msg_${msg.sender_email}_${msg.created_at || idx}_${idx}`;
             return (
               <div key={msgKey} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
@@ -128,6 +140,12 @@ export default function UserChatView({ userEmail, supabase }: UserChatViewProps)
         )}
         <div ref={messagesEndRef} />
       </div>
+
+      {sendError && (
+        <div className="px-4 py-2 bg-rose-50 border-t border-rose-200 text-rose-700 text-xs font-bold">
+          {sendError}
+        </div>
+      )}
 
       <form onSubmit={handleSendMessage} className="p-3 bg-white border-t border-[#c8993a]/25 flex items-center gap-2 shrink-0">
         <input

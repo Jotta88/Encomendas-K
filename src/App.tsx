@@ -40,6 +40,7 @@ import UnidadesView from "./components/UnidadesView";
 import PoliticasView from "./components/PoliticasView";
 import AdminView from "./components/AdminView";
 import UserChatView from "./components/UserChatView";
+import UserProfileModal from "./components/UserProfileModal";
 import SnowfallOverlay from "./components/SnowfallOverlay";
 import { playOrderChimeSound } from "./utils/soundAlert";
 
@@ -274,6 +275,9 @@ export default function App(): React.JSX.Element {
   // Chat State
   const [unreadChatCount, setUnreadChatCount] = useState(0);
   const [chatToast, setChatToast] = useState<{show: boolean, message: string}>({show: false, message: ""});
+  const [loggedUserName, setLoggedUserName] = useState<string | null>(null);
+  const [loggedUserAvatar, setLoggedUserAvatar] = useState<string | null>(null);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
   // Administrative Block Configurations
   const [blockedConfigs, setBlockedConfigs] = useState<BlockedConfigs>(() => {
@@ -707,6 +711,15 @@ export default function App(): React.JSX.Element {
       if (savedRole === "gestor") {
         setActiveTab("admin");
       }
+      supabaseService.getAppUsers().then(users => {
+        const found = users.find(
+          u => String(u.email || "").trim().toLowerCase() === savedUser.trim().toLowerCase()
+        );
+        if (found) {
+          if (found.nome || found.name) setLoggedUserName(found.nome || found.name);
+          if (found.avatar_url) setLoggedUserAvatar(found.avatar_url);
+        }
+      }).catch(() => {});
     }
 
     const isManager = (savedRole === "gestor") && savedUser && (
@@ -871,10 +884,13 @@ export default function App(): React.JSX.Element {
       } else {
         const user = await supabaseService.loginUser(email, password);
         if (user) {
-          localStorage.setItem(USER_SESSION_KEY, email);
+          const canonicalEmail = String(user.email || email).trim().toLowerCase();
+          localStorage.setItem(USER_SESSION_KEY, canonicalEmail);
           localStorage.setItem("karolicias_user_role", user.role);
-          setLoggedUserEmail(email);
+          setLoggedUserEmail(canonicalEmail);
           setLoggedUserRole(user.role);
+          if (user.nome || user.name) setLoggedUserName(user.nome || user.name);
+          if (user.avatar_url) setLoggedUserAvatar(user.avatar_url);
           if (user.role === "gestor") {
             handleTabTransition("admin");
             if ("Notification" in window && Notification.permission === "default") {
@@ -969,13 +985,30 @@ export default function App(): React.JSX.Element {
       {/* Brand Header */}
       <Header 
         userEmail={loggedUserEmail} 
+        userName={loggedUserName}
+        userAvatarUrl={loggedUserAvatar}
         onLogout={handleLogout} 
         onOpenAuth={() => setIsAuthModalOpen(true)}
+        onOpenProfile={() => setIsProfileModalOpen(true)}
         isCupTheme={isCupTheme}
         onToggleCupTheme={toggleCupTheme}
         canInstall={!!deferredPrompt}
         onInstall={handleInstallClick}
+        setActiveTab={handleTabTransition}
       />
+
+      {/* User Profile Modal */}
+      {isProfileModalOpen && loggedUserEmail && (
+        <UserProfileModal
+          userEmail={loggedUserEmail}
+          supabase={supabaseService}
+          onClose={() => setIsProfileModalOpen(false)}
+          onProfileUpdated={(newName, newAvatar) => {
+            setLoggedUserName(newName);
+            if (newAvatar !== undefined) setLoggedUserAvatar(newAvatar);
+          }}
+        />
+      )}
 
       {/* Main Container */}
       <main className="flex-grow w-full mx-auto px-4 sm:px-6 py-4 space-y-6 relative z-10 transition-all duration-300 max-w-7xl">

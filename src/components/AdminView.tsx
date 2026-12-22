@@ -457,33 +457,70 @@ export default function AdminView({
   useEffect(() => {
     supabaseService.getAppUsers().then(data => {
       const list = data && data.length > 0 ? [...data] : [];
-      const existing = new Set(list.map(u => String(u.email || u.nome || "").toLowerCase()));
+      const existingEmails = new Set<string>();
+      const existingNames = new Set<string>();
+      const existingPhones = new Set<string>();
+
+      list.forEach(u => {
+        const em = String(u.email || "").trim().toLowerCase();
+        const nm = String(u.nome || u.name || "").trim().toLowerCase();
+        const ph = String(u.telefone || u.phone || "").replace(/\D/g, "");
+        if (em) existingEmails.add(em);
+        if (nm) existingNames.add(nm);
+        if (ph.length >= 8) existingPhones.add(ph);
+      });
 
       orders.forEach((o: any) => {
-        const name = o.clientName || o.cliente;
-        const key = String(o.email || name || "").toLowerCase();
-        if (name && key && !existing.has(key)) {
-          existing.add(key);
+        const name = String(o.clientName || o.cliente || "").trim();
+        const nameLow = name.toLowerCase();
+        const rawEmail = String(o.email || "").trim().toLowerCase();
+        const phone = String(o.clientPhone || o.telefone || "").trim();
+        const phoneDigits = phone.replace(/\D/g, "");
+        const fallbackEmail = rawEmail || `${nameLow.replace(/\s+/g, ".")}@cliente.com`;
+
+        const alreadyKnown =
+          (rawEmail && existingEmails.has(rawEmail)) ||
+          existingEmails.has(fallbackEmail) ||
+          (nameLow && existingNames.has(nameLow)) ||
+          (phoneDigits.length >= 8 && existingPhones.has(phoneDigits));
+
+        if (name && !alreadyKnown) {
+          existingEmails.add(fallbackEmail);
+          existingNames.add(nameLow);
+          if (phoneDigits.length >= 8) existingPhones.add(phoneDigits);
           list.push({
             id: `ord_${o.id || Math.random()}`,
             nome: name,
-            email: o.email || `${name.toLowerCase().replace(/\s+/g, ".")}@cliente.com`,
-            telefone: o.clientPhone || o.telefone || "Não informado",
+            email: fallbackEmail,
+            telefone: phone || "Não informado",
             created_at: o.createdAt || new Date().toISOString()
           });
         }
       });
 
       saksTickets.forEach((s: any) => {
-        const name = s.client_name || s.cliente;
-        const key = String(s.email || name || "").toLowerCase();
-        if (name && key && !existing.has(key)) {
-          existing.add(key);
+        const name = String(s.client_name || s.cliente || "").trim();
+        const nameLow = name.toLowerCase();
+        const rawEmail = String(s.email || "").trim().toLowerCase();
+        const phone = String(s.phone || s.telefone || "").trim();
+        const phoneDigits = phone.replace(/\D/g, "");
+        const fallbackEmail = rawEmail || `${nameLow.replace(/\s+/g, ".")}@cliente.com`;
+
+        const alreadyKnown =
+          (rawEmail && existingEmails.has(rawEmail)) ||
+          existingEmails.has(fallbackEmail) ||
+          (nameLow && existingNames.has(nameLow)) ||
+          (phoneDigits.length >= 8 && existingPhones.has(phoneDigits));
+
+        if (name && !alreadyKnown) {
+          existingEmails.add(fallbackEmail);
+          existingNames.add(nameLow);
+          if (phoneDigits.length >= 8) existingPhones.add(phoneDigits);
           list.push({
             id: `sak_${s.id || Math.random()}`,
             nome: name,
-            email: s.email || `${name.toLowerCase().replace(/\s+/g, ".")}@cliente.com`,
-            telefone: s.phone || s.telefone || "Não informado",
+            email: fallbackEmail,
+            telefone: phone || "Não informado",
             created_at: s.created_at || new Date().toISOString()
           });
         }
@@ -2451,7 +2488,11 @@ export default function AdminView({
               </p>
             </div>
           </div>
-          <AdminChatView supabase={supabaseService} initialSelectedContact={selectedChatContact} />
+          <AdminChatView
+            supabase={supabaseService}
+            initialSelectedContact={selectedChatContact}
+            knownContacts={appUsers}
+          />
         </div>
       )}
 

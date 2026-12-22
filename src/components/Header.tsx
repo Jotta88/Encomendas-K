@@ -1,10 +1,13 @@
 import React from 'react';
-import { LogIn, LogOut, User } from 'lucide-react';
+import { LogIn, LogOut, User, Settings } from 'lucide-react';
 
 export interface HeaderProps {
   userEmail?: string | null;
+  userName?: string | null;
+  userAvatarUrl?: string | null;
   onLogout?: () => void;
   onOpenAuth?: () => void;
+  onOpenProfile?: () => void;
   isCupTheme?: boolean;
   onToggleCupTheme?: () => void;
   canInstall?: boolean;
@@ -16,8 +19,11 @@ export interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ 
   userEmail, 
+  userName,
+  userAvatarUrl,
   onLogout, 
   onOpenAuth, 
+  onOpenProfile,
   isCupTheme, 
   onToggleCupTheme, 
   setActiveTab
@@ -55,10 +61,23 @@ export const Header: React.FC<HeaderProps> = ({
 
             {userEmail ? (
               <div className="flex items-center gap-2">
-                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1a3d28]/8 text-[#1a3d28] text-xs font-bold border border-[#c8993a]/40">
-                  <User className="w-3.5 h-3.5 text-[#c8993a]" />
-                  <span className="max-w-[140px] truncate">{userEmail}</span>
-                </div>
+                <button
+                  type="button"
+                  onClick={onOpenProfile}
+                  className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1a3d28]/8 text-[#1a3d28] text-xs font-bold border border-[#c8993a]/40 hover:bg-[#1a3d28]/15 transition cursor-pointer"
+                  title="Editar meu perfil e foto"
+                >
+                  <div className="w-6 h-6 rounded-full bg-[#1a3d28] text-white overflow-hidden flex items-center justify-center shrink-0 border border-[#c8993a]">
+                    {userAvatarUrl ? (
+                      <img src={userAvatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-3.5 h-3.5 text-[#e5c678]" />
+                    )}
+                  </div>
+                  <span className="max-w-[140px] truncate">{userName || userEmail}</span>
+                  <Settings className="w-3 h-3 text-[#c8993a] ml-0.5" />
+                </button>
+
                 {onLogout && (
                   <button
                     type="button"
