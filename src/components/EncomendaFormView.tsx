@@ -916,13 +916,17 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
         storage_path: receipt_url || null
       };
 
+      if (comprovante && !receipt_url && !comprovanteBase64) {
+        throw new Error("Não foi possível anexar nem enviar o comprovante. Selecione o arquivo novamente e tente enviar.");
+      }
+
       if (supabaseService && supabaseService.isConfigured()) {
         const savedOrder = await supabaseService.createOrder(orderData);
         if (savedOrder && (savedOrder.protocol || savedOrder.protocolo)) {
           setProtocolo(savedOrder.protocol || savedOrder.protocolo);
         }
       } else {
-        console.warn("Supabase não configurado. Envio simulado local.");
+        throw new Error("Serviço de banco de dados indisponível no momento. Tente novamente em instantes.");
       }
 
       setLoading(false);

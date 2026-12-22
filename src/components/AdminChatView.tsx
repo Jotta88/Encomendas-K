@@ -115,7 +115,7 @@ export default function AdminChatView({ supabase, initialSelectedContact }: Admi
           fetchMessages(selectedContact);
         }
       }
-    }, 5000);
+    }, 12000);
     return () => clearInterval(interval);
   }, [selectedContact]);
 

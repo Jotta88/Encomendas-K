@@ -35,7 +35,7 @@ export default function UserChatView({ userEmail, supabase }: UserChatViewProps)
     fetchMessages();
     const interval = setInterval(() => {
       if (!document.hidden) fetchMessages();
-    }, 5000);
+    }, 12000);
     return () => clearInterval(interval);
   }, [userEmail]);
 

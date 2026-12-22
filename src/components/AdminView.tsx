@@ -1,4 +1,4 @@
-import { isValidOrder } from "../utils/supabase";
+import { isValidOrder, normalizeOrderStatus } from "../utils/supabase";
 import React, { useState, useEffect, useRef } from "react";
 import { 
   Users,
@@ -341,7 +341,7 @@ export default function AdminView({
       } catch {}
     };
     fetchOnline();
-    const interval = setInterval(fetchOnline, 8000);
+    const interval = setInterval(fetchOnline, 30000);
     return () => {
       isMounted = false;
       clearInterval(interval);
@@ -418,7 +418,7 @@ export default function AdminView({
           tablesStatus: { orders: !error ? `OK (${count || 0} pedidos)` : `Erro: ${error?.message}` },
           storageOk: true,
           message: !error 
-            ? `Conexão bem sucedida com o Novo Banco Supabase! (${count || 0} pedidos no banco, ${latencyMs}ms de latência)`
+            ? `Conexão bem sucedida com o Banco Supabase Pro! (${count || 0} pedidos no banco, ${latencyMs}ms de latência)`
             : `Erro ao conectar: ${error?.message}`
         });
       }
@@ -691,18 +691,28 @@ export default function AdminView({
     }
   };
 
-  // Filter, search and sort orders by pickup date and time ascending
-  const filteredOrders = (orders || []).filter((order) => {
+  // Base valid & search-matched orders (used for per-status counts & tab filtering)
+  const validSearchMatchedOrders = (orders || []).filter((order) => {
     if (!isValidOrder(order)) return false;
     const nameStr = String(order.clientName || "");
     const protoStr = String(order.protocol || "");
     const term = String(searchTerm || "");
-    const matchesSearch = 
+    return (
       nameStr.toLowerCase().includes(term.toLowerCase()) ||
-      protoStr.toLowerCase().includes(term.toLowerCase());
-    
-    if (statusFilter === "todos") return matchesSearch;
-    return matchesSearch && String(order.status || "Pendente").toLowerCase() === statusFilter.toLowerCase();
+      protoStr.toLowerCase().includes(term.toLowerCase())
+    );
+  });
+
+  const orderStatusCounts = validSearchMatchedOrders.reduce<Record<string, number>>((acc, o) => {
+    const st = normalizeOrderStatus(o.status);
+    acc[st] = (acc[st] || 0) + 1;
+    return acc;
+  }, {});
+
+  // Filter, search and sort orders by pickup date and time ascending
+  const filteredOrders = validSearchMatchedOrders.filter((order) => {
+    if (statusFilter === "todos") return true;
+    return normalizeOrderStatus(order.status).toLowerCase() === normalizeOrderStatus(statusFilter).toLowerCase();
   }).sort((a, b) => {
     if (sortBy === "createdAt") {
       const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
@@ -1879,7 +1889,7 @@ export default function AdminView({
         </div>
       )}
 
-      {activeAdminTab === "orders" && (        <div className="space-y-6">          <div className="bg-white p-5 rounded-2xl shadow-3xs border border-pink-100 flex items-center justify-between">            <h4 className="font-extrabold text-gray-800 text-lg flex items-center gap-2">              <ShoppingBag className="w-5 h-5 text-pink-600" /> Encomendas Ativas ({orders.length})            </h4>          </div>          {/* SEARCH AND FILTERS */}
+      {activeAdminTab === "orders" && (        <div className="space-y-6">          <div className="bg-white p-5 rounded-2xl shadow-3xs border border-pink-100 flex items-center justify-between gap-3">            <h4 className="font-extrabold text-gray-800 text-lg flex items-center gap-2">              <ShoppingBag className="w-5 h-5 text-pink-600" /> Encomendas Ativas ({validSearchMatchedOrders.length})            </h4>            <button              type="button"              onClick={() => onRefreshOrders()}              disabled={isRefreshing}              className="px-3 py-1.5 bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 rounded-xl text-[11px] font-black flex items-center gap-1.5 transition cursor-pointer disabled:opacity-60"            >              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />              <span>{isRefreshing ? "Buscando..." : "Atualizar"}</span>            </button>          </div>          {/* SEARCH AND FILTERS */}
           <div className="bg-transparent p-4 rounded-2xl border border-pink-100/50 flex flex-col gap-4">
             <div className="relative w-full">
               <Search className="w-4 h-4 text-gray-500 absolute left-3 top-3" />
@@ -1896,23 +1906,28 @@ export default function AdminView({
               <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 flex-1">
                 <Filter className="w-3.5 h-3.5 text-gray-500 shrink-0" />
                 {[
-                  { value: "todos", label: "Tudo" },
-                  { value: "Pendente", label: "Pendentes" },
-                  { value: "Aprovado", label: "Aprovados" },
-                  { value: "Preparando", label: "Fabricação" },
-                  { value: "Pronto para Retirada", label: "Prontos" },
-                  { value: "Finalizado", label: "Finalizados" }
+                  { value: "todos", label: "Tudo", count: validSearchMatchedOrders.length },
+                  { value: "Pendente", label: "Pendentes", count: orderStatusCounts["Pendente"] || 0 },
+                  { value: "Aprovado", label: "Aprovados", count: orderStatusCounts["Aprovado"] || 0 },
+                  { value: "Preparando", label: "Fabricação", count: orderStatusCounts["Preparando"] || 0 },
+                  { value: "Pronto para Retirada", label: "Prontos", count: orderStatusCounts["Pronto para Retirada"] || 0 },
+                  { value: "Finalizado", label: "Finalizados", count: orderStatusCounts["Finalizado"] || 0 }
                 ].map((f) => (
                   <button
                     key={f.value}
                     onClick={() => setStatusFilter(f.value)}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-tight transition whitespace-nowrap cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-tight transition whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
                       statusFilter.toLowerCase() === f.value.toLowerCase()
                         ? "bg-neutral-950 text-white shadow-lg ring-2 ring-amber-500/50"
                         : "bg-pink-50 text-pink-600 border border-pink-200 hover:bg-pink-200 hover:text-pink-800"
                     }`}
                   >
-                    {f.label}
+                    <span>{f.label}</span>
+                    <span className={`px-1.5 py-0.2 rounded-md text-[9px] font-black ${
+                      statusFilter.toLowerCase() === f.value.toLowerCase()
+                        ? "bg-white/20 text-white"
+                        : "bg-white text-pink-700"
+                    }`}>{f.count}</span>
                   </button>
                 ))}
               </div>
@@ -1978,7 +1993,7 @@ export default function AdminView({
                         </span>
                         
                         <select 
-                          value={order.status || "Pendente"}
+                          value={normalizeOrderStatus(order.status)}
                           onChange={(e) => handleUpdateStatus(order.id || "", order.protocol, e.target.value)}
                           disabled={isUpdating}
                           className="text-[10px] sm:text-[11px] uppercase font-black bg-white text-pink-700 border border-pink-200 rounded px-2 py-1 focus:outline-none cursor-pointer"
@@ -4127,7 +4142,7 @@ export default function AdminView({
                 <div className="space-y-1">
                   <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider block">Alterar Status</span>
                   <select 
-                    value={selectedOrder.status || "Pendente"}
+                    value={normalizeOrderStatus(selectedOrder.status)}
                     onChange={(e) => handleUpdateStatus(selectedOrder.id || "", selectedOrder.protocol, e.target.value)}
                     className="w-full bg-white border border-pink-200 rounded-xl px-3 py-2 font-bold text-neutral-800 focus:outline-none cursor-pointer"
                   >

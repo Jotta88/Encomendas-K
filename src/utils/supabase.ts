@@ -28,6 +28,37 @@ export function isValidOrder(o: any): boolean {
 
   return true;
 }
+
+export function normalizeOrderStatus(rawStatus: any): string {
+  const s = String(rawStatus || "").trim();
+  if (!s) return "Pendente";
+  const lower = s.toLowerCase();
+  if (lower === "pendente" || lower === "pendentes") return "Pendente";
+  if (lower === "aprovado" || lower === "aprovados") return "Aprovado";
+  if (
+    lower === "preparando" ||
+    lower === "em produção" ||
+    lower === "em producao" ||
+    lower === "fabricação" ||
+    lower === "fabricacao"
+  ) {
+    return "Preparando";
+  }
+  if (lower === "pronto" || lower === "prontos" || lower === "pronto para retirada") {
+    return "Pronto para Retirada";
+  }
+  if (
+    lower === "finalizado" ||
+    lower === "finalizados" ||
+    lower === "concluido" ||
+    lower === "concluído" ||
+    lower === "entregue"
+  ) {
+    return "Finalizado";
+  }
+  if (lower === "cancelado" || lower === "cancelados") return "Cancelado";
+  return s;
+}
 import { Order, SupabaseConfig, OnlineUser } from "../types";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import { db } from "./firebase";
@@ -41,21 +72,25 @@ import {
   onSnapshot
 } from "firebase/firestore";
 
-// Primary Supabase database for ALL NEW WRITES and primary reads
+// Primary Supabase database for ALL NEW WRITES and primary reads (uooqgfszuhybybqzcmui - Pro)
 export const NEW_SUPABASE_URL = "https://uooqgfszuhybybqzcmui.supabase.co";
 export const NEW_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVvb3FnZnN6dWh5YnlicXpjbXVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTYxMDksImV4cCI6MjExMTg3MjEwOX0.J__JbUkPgkL5aWO4-l4o8SAaovicBOdjr9IB6Z-UKss";
 
-// Legacy Supabase database 0 (Previous Primary - READ-ONLY fallback for historical data & receipts)
-export const LEGACY_SUPABASE_URL_0 = "https://ynbnshwexitzzyowboex.supabase.co";
-export const LEGACY_SUPABASE_KEY_0 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InluYm5zaHdleGl0enp5b3dib2V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0MzQ3MTEsImV4cCI6MjEwODAxMDcxMX0.fFz35uYOQrp5RejzInR6gmnt-pdhyW6GAIjaedhGvQM";
+// Legacy Supabase database 0 (kupesuovhcvtrqocoiik - STRICTLY READ-ONLY historical fallback)
+export const LEGACY_SUPABASE_URL_0 = "https://kupesuovhcvtrqocoiik.supabase.co";
+export const LEGACY_SUPABASE_KEY_0 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1cGVzdW92aGN2dHJxb2NvaWlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MTM4MzUsImV4cCI6MjExMzM4OTgzNX0.EscPvIFQ-WXZVACNLWYji-hcGk8ilq0q5_30y6H2KJQ";
 
-// Legacy Supabase database 1 (Former Primary - READ-ONLY fallback for historical data)
-export const LEGACY_SUPABASE_URL_1 = "https://agkkzrvsbojpjmyoioaw.supabase.co";
-export const LEGACY_SUPABASE_KEY_1 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFna2t6cnZzYm9qcGpteW9pb2F3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5NjAyMjUsImV4cCI6MjEwMDUzNjIyNX0.pEAgR-zx6i22QBFex4H11TaZcb_vZ4k0whHv7MwKnjQ";
+// Legacy Supabase database 1 (Former Primary ynbnshwexitzzyowboex - READ-ONLY fallback for historical data & receipts)
+export const LEGACY_SUPABASE_URL_1 = "https://ynbnshwexitzzyowboex.supabase.co";
+export const LEGACY_SUPABASE_KEY_1 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InluYm5zaHdleGl0enp5b3dib2V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0MzQ3MTEsImV4cCI6MjEwODAxMDcxMX0.fFz35uYOQrp5RejzInR6gmnt-pdhyW6GAIjaedhGvQM";
 
-// Legacy Supabase database 2 (Old Legacy - READ-ONLY fallback for historical data)
-export const LEGACY_SUPABASE_URL_2 = "https://tfjgtsqdsforybfltxua.supabase.co";
-export const LEGACY_SUPABASE_KEY_2 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmamd0c3Fkc2ZvcnliZmx0eHVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwNjkxNzEsImV4cCI6MjA5NTY0NTE3MX0.MVL1itcs_H6UvXMpbwZmHCjWAo54_Ff0Kx8yuaPXEis";
+// Legacy Supabase database 2 (Former Primary agkkzrvsbojpjmyoioaw - READ-ONLY fallback for historical data)
+export const LEGACY_SUPABASE_URL_2 = "https://agkkzrvsbojpjmyoioaw.supabase.co";
+export const LEGACY_SUPABASE_KEY_2 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFna2t6cnZzYm9qcGpteW9pb2F3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5NjAyMjUsImV4cCI6MjEwMDUzNjIyNX0.pEAgR-zx6i22QBFex4H11TaZcb_vZ4k0whHv7MwKnjQ";
+
+// Legacy Supabase database 3 (Old Legacy tfjgtsqdsforybfltxua - READ-ONLY fallback for historical data)
+export const LEGACY_SUPABASE_URL_3 = "https://tfjgtsqdsforybfltxua.supabase.co";
+export const LEGACY_SUPABASE_KEY_3 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmamd0c3Fkc2ZvcnliZmx0eHVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwNjkxNzEsImV4cCI6MjA5NTY0NTE3MX0.MVL1itcs_H6UvXMpbwZmHCjWAo54_Ff0Kx8yuaPXEis";
 
 function resolveExistingReceipt(value: any): any {
   if (!value || typeof value !== "string") return value;
@@ -65,7 +100,7 @@ function resolveExistingReceipt(value: any): any {
   const isPdf = value.toLowerCase().endsWith(".pdf");
   const subFolder = isPdf ? "pdf/" : "";
   const cleanPath = value.startsWith("pdf/") ? value : `${subFolder}${value}`;
-  return `${LEGACY_SUPABASE_URL_0}/storage/v1/object/public/comprovantes/${cleanPath}`;
+  return `${LEGACY_SUPABASE_URL_1}/storage/v1/object/public/comprovantes/${cleanPath}`;
 }
 
 function getLocalCache<T>(key: string, defaultValue: T): T {
@@ -127,7 +162,17 @@ export class SupabaseService {
   private legacyClient0: SupabaseClient | null = null;
   private legacyClient1: SupabaseClient | null = null;
   private legacyClient2: SupabaseClient | null = null;
+  private legacyClient3: SupabaseClient | null = null;
   public latestBlockedConfigs: any = null;
+  private legacyOrdersCache: {
+    fetchedAt: number;
+    recentMonthsOnly: boolean;
+    l0: any[];
+    l1: any[];
+    l2: any[];
+    l3: any[];
+    fb: any[];
+  } | null = null;
 
   constructor(config?: SupabaseConfig) {
     this.config = config || { url: NEW_SUPABASE_URL, key: NEW_SUPABASE_KEY };
@@ -151,7 +196,7 @@ export class SupabaseService {
     return this.client;
   }
 
-  // Legacy client 0 (Previous Primary ynbnshwexitzzyowboex - Read-Only)
+  // Legacy client 0 (kupesuovhcvtrqocoiik - STRICTLY Read-Only)
   public getLegacyClient0(): SupabaseClient | null {
     if (!this.legacyClient0) {
       try {
@@ -161,7 +206,7 @@ export class SupabaseService {
     return this.legacyClient0;
   }
 
-  // Legacy client 1 (Former Primary - Read-Only)
+  // Legacy client 1 (Former Primary ynbnshwexitzzyowboex - Read-Only)
   public getLegacyClient1(): SupabaseClient | null {
     if (!this.legacyClient1) {
       try {
@@ -171,7 +216,7 @@ export class SupabaseService {
     return this.legacyClient1;
   }
 
-  // Legacy client 2 (Old Legacy - Read-Only)
+  // Legacy client 2 (Former Primary agkkzrvsbojpjmyoioaw - Read-Only)
   public getLegacyClient2(): SupabaseClient | null {
     if (!this.legacyClient2) {
       try {
@@ -181,9 +226,19 @@ export class SupabaseService {
     return this.legacyClient2;
   }
 
+  // Legacy client 3 (Old Legacy tfjgtsqdsforybfltxua - Read-Only)
+  public getLegacyClient3(): SupabaseClient | null {
+    if (!this.legacyClient3) {
+      try {
+        this.legacyClient3 = createClient(LEGACY_SUPABASE_URL_3, LEGACY_SUPABASE_KEY_3);
+      } catch {}
+    }
+    return this.legacyClient3;
+  }
+
   // Backwards compatibility for getLegacyClient
   public getLegacyClient(): SupabaseClient | null {
-    return this.getLegacyClient0() || this.getLegacyClient1() || this.getLegacyClient2();
+    return this.getLegacyClient0() || this.getLegacyClient1() || this.getLegacyClient2() || this.getLegacyClient3();
   }
 
   public isConfigured(): boolean {
@@ -593,7 +648,7 @@ export class SupabaseService {
     try {
       const sources: Array<{ name: string; dbClient: SupabaseClient; orders: any[] }> = [];
       const { data: primaryOrders, error: fetchErr } = await client.from("orders").select("*");
-      if (fetchErr && !this.getLegacyClient0()) {
+      if (fetchErr) {
         return {
           success: false,
           cutoffDate: cutoffStr,
@@ -604,14 +659,6 @@ export class SupabaseService {
         };
       }
       if (primaryOrders) sources.push({ name: "primary", dbClient: client, orders: primaryOrders });
-
-      const leg0 = this.getLegacyClient0();
-      if (leg0) {
-        try {
-          const { data: legOrders } = await leg0.from("orders").select("*");
-          if (legOrders) sources.push({ name: "legacy0", dbClient: leg0, orders: legOrders });
-        } catch {}
-      }
 
       const parseOrderDateHelper = (order: any): Date | null => {
         const candidates = [
@@ -823,39 +870,47 @@ export class SupabaseService {
     let legacyOrders0: any[] = [];
     let legacyOrders1: any[] = [];
     let legacyOrders2: any[] = [];
+    let legacyOrders3: any[] = [];
     let fbOrders: any[] = [];
 
     const now = new Date();
-    // Volta 2 meses no tempo. Isso garante que:
-    // 1. Pegue o mês vigente.
-    // 2. Pegue o mês anterior (cobrir casos onde o cliente pediu no fim do mês passado para o mês atual).
-    // O >= não tem limite superior, então pedidos feitos para o "mês posterior" (futuros) também entram.
     const startOfSearchISO = new Date(now.getFullYear(), now.getMonth() - 2, 1).toISOString();
 
-    // 1. Fetch from Primary Supabase (NEW DATABASE: uooqgfszuhybybqzcmui.supabase.co)
-    const client = this.getClient();
-    if (client) {
-      try {
+    const withTimeout = <T,>(promise: Promise<T>, fallback: T, ms = 3500): Promise<T> =>
+      Promise.race([
+        promise,
+        new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))
+      ]);
+
+    const fetchPrimaryAllPages = async (): Promise<any[]> => {
+      const client = this.getClient();
+      if (!client) return [];
+      const pageSize = 500;
+      const all: any[] = [];
+      for (let page = 0; page < 20; page++) {
+        const from = page * pageSize;
+        const to = from + pageSize - 1;
         let query = client.from("orders").select("*");
         if (queryStr) {
-          // Usa ilike para busca case-insensitive no servidor Supabase
           query = query.or(`protocol.ilike.%${queryStr}%,clientname.ilike.%${queryStr}%,clientphone.ilike.%${queryStr}%`);
         }
         if (recentMonthsOnly) {
           query = query.gte("created_at", startOfSearchISO);
         }
-        const { data, error } = await query.order("created_at", { ascending: false });
-        if (!error && data && Array.isArray(data)) primaryOrders = data;
-      } catch (e) {
-        console.warn("Primary Supabase getOrders warning:", e);
+        const { data, error } = await query
+          .order("created_at", { ascending: false })
+          .range(from, to);
+        if (error || !data || !Array.isArray(data)) break;
+        all.push(...data);
+        if (data.length < pageSize) break;
       }
-    }
+      return all;
+    };
 
-    // 2. Fetch from Legacy Supabase 0 (Previous Primary ynbnshwexitzzyowboex - READ-ONLY)
-    const legClient0 = this.getLegacyClient0();
-    if (legClient0) {
+    const fetchLegacySupa = async (supaClient: SupabaseClient | null): Promise<any[]> => {
+      if (!supaClient) return [];
       try {
-        let query = legClient0.from("orders").select("*");
+        let query = supaClient.from("orders").select("*");
         if (queryStr) {
           query = query.or(`protocol.ilike.%${queryStr}%,clientname.ilike.%${queryStr}%,clientphone.ilike.%${queryStr}%`);
         }
@@ -863,66 +918,78 @@ export class SupabaseService {
           query = query.gte("created_at", startOfSearchISO);
         }
         const { data } = await query;
-        if (data && Array.isArray(data)) legacyOrders0 = data;
-      } catch {}
-    }
-
-    // 3. Fetch from Legacy Supabase 1 (Former Primary - READ-ONLY)
-    const legClient1 = this.getLegacyClient1();
-    if (legClient1) {
-      try {
-        let query = legClient1.from("orders").select("*");
-        if (queryStr) {
-          query = query.or(`protocol.ilike.%${queryStr}%,clientname.ilike.%${queryStr}%,clientphone.ilike.%${queryStr}%`);
-        }
-        if (recentMonthsOnly) {
-          query = query.gte("created_at", startOfSearchISO);
-        }
-        const { data } = await query;
-        if (data && Array.isArray(data)) legacyOrders1 = data;
-      } catch {}
-    }
-
-    // 3. Fetch from Legacy Supabase 2 (Old Legacy - READ-ONLY)
-    const legClient2 = this.getLegacyClient2();
-    if (legClient2) {
-      try {
-        let query = legClient2.from("orders").select("*");
-        if (queryStr) {
-          query = query.or(`protocol.ilike.%${queryStr}%,clientname.ilike.%${queryStr}%,clientphone.ilike.%${queryStr}%`);
-        }
-        if (recentMonthsOnly) {
-          query = query.gte("created_at", startOfSearchISO);
-        }
-        const { data } = await query;
-        if (data && Array.isArray(data)) legacyOrders2 = data;
-      } catch {}
-    }
-
-    // 4. Fetch from Firebase Firestore (READ-ONLY)
-    try {
-      const fbSnap = await getDocs(collection(db, "orders"));
-      let mapped = fbSnap.docs.map(d => ({ fbId: d.id, ...d.data() } as any));
-      
-      if (recentMonthsOnly) {
-        mapped = mapped.filter(o => {
-          const createdAt = o.createdAt || o.created_at;
-          if (!createdAt) return false;
-          return createdAt >= startOfSearchISO;
-        });
+        return Array.isArray(data) ? data : [];
+      } catch {
+        return [];
       }
+    };
 
-      if (queryStr) {
-        const lq = queryStr.toLowerCase();
-        mapped = mapped.filter(o => 
-          (o.protocol && String(o.protocol).toLowerCase().includes(lq)) ||
-          (o.clientName && String(o.clientName).toLowerCase().includes(lq)) ||
-          (o.clientPhone && String(o.clientPhone).toLowerCase().includes(lq))
-        );
+    const fetchFbOrders = async (): Promise<any[]> => {
+      try {
+        const fbSnap = await getDocs(collection(db, "orders"));
+        let mapped = fbSnap.docs.map(d => ({ fbId: d.id, ...d.data() } as any));
+        if (recentMonthsOnly) {
+          mapped = mapped.filter(o => {
+            const createdAt = o.createdAt || o.created_at;
+            return !!createdAt && createdAt >= startOfSearchISO;
+          });
+        }
+        if (queryStr) {
+          const lq = queryStr.toLowerCase();
+          mapped = mapped.filter(o =>
+            (o.protocol && String(o.protocol).toLowerCase().includes(lq)) ||
+            (o.clientName && String(o.clientName).toLowerCase().includes(lq)) ||
+            (o.clientPhone && String(o.clientPhone).toLowerCase().includes(lq))
+          );
+        }
+        return mapped;
+      } catch {
+        return [];
       }
-      fbOrders = mapped;
-    } catch (e) {
-      console.warn("Firebase getOrders warning:", e);
+    };
+
+    const LEGACY_CACHE_TTL_MS = 10 * 60 * 1000;
+    const canUseLegacyCache =
+      !queryStr &&
+      this.legacyOrdersCache !== null &&
+      this.legacyOrdersCache.recentMonthsOnly === recentMonthsOnly &&
+      Date.now() - this.legacyOrdersCache.fetchedAt < LEGACY_CACHE_TTL_MS;
+
+    if (canUseLegacyCache && this.legacyOrdersCache) {
+      primaryOrders = await fetchPrimaryAllPages();
+      legacyOrders0 = this.legacyOrdersCache.l0;
+      legacyOrders1 = this.legacyOrdersCache.l1;
+      legacyOrders2 = this.legacyOrdersCache.l2;
+      legacyOrders3 = this.legacyOrdersCache.l3;
+      fbOrders = this.legacyOrdersCache.fb;
+    } else {
+      const [pRes, l0Res, l1Res, l2Res, l3Res, fbRes] = await Promise.allSettled([
+        fetchPrimaryAllPages(),
+        withTimeout(fetchLegacySupa(this.getLegacyClient0()), []),
+        withTimeout(fetchLegacySupa(this.getLegacyClient1()), []),
+        withTimeout(fetchLegacySupa(this.getLegacyClient2()), []),
+        withTimeout(fetchLegacySupa(this.getLegacyClient3()), []),
+        withTimeout(fetchFbOrders(), [])
+      ]);
+
+      if (pRes.status === "fulfilled") primaryOrders = pRes.value;
+      if (l0Res.status === "fulfilled") legacyOrders0 = l0Res.value;
+      if (l1Res.status === "fulfilled") legacyOrders1 = l1Res.value;
+      if (l2Res.status === "fulfilled") legacyOrders2 = l2Res.value;
+      if (l3Res.status === "fulfilled") legacyOrders3 = l3Res.value;
+      if (fbRes.status === "fulfilled") fbOrders = fbRes.value;
+
+      if (!queryStr) {
+        this.legacyOrdersCache = {
+          fetchedAt: Date.now(),
+          recentMonthsOnly,
+          l0: legacyOrders0,
+          l1: legacyOrders1,
+          l2: legacyOrders2,
+          l3: legacyOrders3,
+          fb: fbOrders
+        };
+      }
     }
 
         // Merge & Deduplicate (Primary new database takes precedence, strictly unique by protocol)
@@ -968,7 +1035,7 @@ export class SupabaseService {
         deliveryTime: o.deliverytime || o.deliveryTime || o.delivery_time || (isFullOrderObj && (itemsObj.deliveryTime || itemsObj.pickupTime)) || "",
         pickupTime: o.deliverytime || o.deliveryTime || o.delivery_time || (isFullOrderObj && (itemsObj.pickupTime || itemsObj.deliveryTime)) || "",
         totalValue: o.totalvalue ?? o.totalValue ?? o.total_value ?? (isFullOrderObj && itemsObj.totalValue) ?? 0,
-        status: o.status || (isFullOrderObj && itemsObj.status) || "Pendente",
+        status: normalizeOrderStatus(o.status || (isFullOrderObj && itemsObj.status) || "Pendente"),
         comprovante_auto_cleaned: !!(o.comprovante_auto_cleaned || (isFullOrderObj && itemsObj.comprovante_auto_cleaned)),
         comprovante_cleaned_at: o.comprovante_cleaned_at || (isFullOrderObj && itemsObj.comprovante_cleaned_at),
         createdAt: o.created_at || o.createdAt || (isFullOrderObj && itemsObj.createdAt),
@@ -976,7 +1043,16 @@ export class SupabaseService {
       };
     };
 
-    // Historical legacy 2
+    // Historical legacy 3 (tfjgtsqdsforybfltxua)
+    legacyOrders3.forEach(rawO => {
+      const o = normalizeDbOrder(rawO);
+      if (isValidOrder(o)) {
+        const key = String(o.protocol || o.protocolo || o.id || "").trim().toUpperCase();
+        if (key) mergedMap.set(key, o);
+      }
+    });
+
+    // Historical legacy 2 (agkkzrvsbojpjmyoioaw)
     legacyOrders2.forEach(rawO => {
       const o = normalizeDbOrder(rawO);
       if (isValidOrder(o)) {
@@ -985,7 +1061,7 @@ export class SupabaseService {
       }
     });
 
-    // Historical legacy 1
+    // Historical legacy 1 (ynbnshwexitzzyowboex)
     legacyOrders1.forEach(rawO => {
       const o = normalizeDbOrder(rawO);
       if (isValidOrder(o)) {
@@ -1006,7 +1082,7 @@ export class SupabaseService {
       }
     });
 
-    // Historical Legacy 0 (Previous Primary ynbnshwexitzzyowboex)
+    // Historical Legacy 0 (Previous Primary uooqgfszuhybybqzcmui - STRICTLY READ-ONLY)
     legacyOrders0.forEach(rawO => {
       const o = normalizeDbOrder(rawO);
       if (isValidOrder(o)) {
@@ -1015,7 +1091,7 @@ export class SupabaseService {
       }
     });
 
-    // Primary NEW Supabase database (uooqgfszuhybybqzcmui - Highest priority)
+    // Primary NEW Supabase database (kupesuovhcvtrqocoiik - Highest priority)
     primaryOrders.forEach(o => {
       const normalized = normalizeDbOrder(o);
 
@@ -1040,7 +1116,20 @@ export class SupabaseService {
     });
 
     if (unifiedList.length > 0) {
-      setLocalCache("karolicias_orders_cache", unifiedList);
+      const compactCache = unifiedList.map((o: any) => {
+        const copy: any = { ...o };
+        if (typeof copy.comprovante === "string" && copy.comprovante.startsWith("data:") && copy.comprovante.length > 4000) {
+          delete copy.comprovante;
+        }
+        if (typeof copy.comprovante_base64 === "string" && copy.comprovante_base64.length > 4000) {
+          delete copy.comprovante_base64;
+        }
+        if (typeof copy.receipt_base64 === "string" && copy.receipt_base64.length > 4000) {
+          delete copy.receipt_base64;
+        }
+        return copy;
+      });
+      setLocalCache("karolicias_orders_cache", compactCache);
       return unifiedList;
     }
     return getLocalCache<Order[]>("karolicias_orders_cache", []);
@@ -1150,38 +1239,45 @@ export class SupabaseService {
       natal_box_sabor: order.natalBoxSabor ?? null
     };
 
-    if (client) {
-      try {
-        const { data, error } = await client.from("orders").insert(dbPayload).select().single();
-        if (!error && data) {
-          savedOrder = {
-            ...order,
-            ...data,
-            protocol: finalProtocol,
-            protocolo: finalProtocol,
-            clientName: data.clientname || order.clientName,
-            clientPhone: data.clientphone || order.clientPhone,
-            deliveryType: data.deliverytype || order.deliveryType,
-            deliveryDate: data.deliverydate || order.deliveryDate || order.pickupDate,
-            pickupDate: data.deliverydate || order.pickupDate || order.deliveryDate,
-            deliveryTime: data.deliverytime || order.deliveryTime || order.pickupTime,
-            pickupTime: data.deliverytime || order.pickupTime || order.deliveryTime,
-            totalValue: data.totalvalue ?? order.totalValue
-          };
-        } else if (error) {
-          console.warn("Primary Supabase createOrder error, trying core fallback insert:", error);
-          const { data: d2 } = await client.from("orders").insert(corePayload).select().single();
-          if (d2) {
-            savedOrder = { ...order, ...d2, protocol: finalProtocol };
-          }
+    if (!client) {
+      throw new Error("Conexão com o banco de dados não configurada no momento.");
+    }
+
+    let lastDbError: string | null = null;
+    try {
+      const { data, error } = await client.from("orders").insert(dbPayload).select().single();
+      if (!error && data) {
+        savedOrder = {
+          ...order,
+          ...data,
+          protocol: finalProtocol,
+          protocolo: finalProtocol,
+          clientName: data.clientname || order.clientName,
+          clientPhone: data.clientphone || order.clientPhone,
+          deliveryType: data.deliverytype || order.deliveryType,
+          deliveryDate: data.deliverydate || order.deliveryDate || order.pickupDate,
+          pickupDate: data.deliverydate || order.pickupDate || order.deliveryDate,
+          deliveryTime: data.deliverytime || order.deliveryTime || order.pickupTime,
+          pickupTime: data.deliverytime || order.pickupTime || order.deliveryTime,
+          totalValue: data.totalvalue ?? order.totalValue
+        };
+      } else if (error) {
+        lastDbError = error.message || "Falha ao inserir pedido no banco.";
+        console.warn("Primary Supabase createOrder error, trying core fallback insert:", error);
+        const { data: d2, error: err2 } = await client.from("orders").insert(corePayload).select().single();
+        if (!err2 && d2) {
+          savedOrder = { ...order, ...d2, protocol: finalProtocol };
+        } else if (err2) {
+          lastDbError = err2.message || lastDbError;
         }
-      } catch (e) {
-        console.warn("Primary Supabase createOrder exception:", e);
       }
+    } catch (e: any) {
+      lastDbError = e?.message || "Erro de rede ao salvar pedido.";
+      console.warn("Primary Supabase createOrder exception:", e);
     }
 
     if (!savedOrder) {
-      savedOrder = { id: dbPayload.id, ...order, protocol: finalProtocol };
+      throw new Error(`Não foi possível gravar seu pedido no banco de dados (${lastDbError || "erro desconhecido"}). Tente novamente ou fale com o atendimento.`);
     }
 
     const cached = getLocalCache<Order[]>("karolicias_orders_cache", []);
@@ -1189,45 +1285,58 @@ export class SupabaseService {
     return savedOrder;
   }
 
+  public subscribeToOrdersRealtime(onChange: () => void): () => void {
+    const client = this.getClient();
+    if (!client) return () => {};
+    let channel: any = null;
+    try {
+      channel = client
+        .channel("public:orders_realtime")
+        .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+          onChange();
+        })
+        .subscribe();
+    } catch {}
+    return () => {
+      if (channel) client.removeChannel(channel);
+    };
+  }
+
   public async updateOrderStatus(orderId: string, protocol: string, status: string): Promise<boolean> {
     const client = this.getClient();
     let updatedInPrimary = false;
+    let primaryErrorMsg: string | null = null;
     if (client) {
       try {
         if (orderId && !orderId.startsWith("local_")) {
-          const { data } = await client.from("orders").update({ status }).eq("id", orderId).select("id");
+          const { data, error } = await client.from("orders").update({ status }).eq("id", orderId).select("id");
+          if (error) primaryErrorMsg = error.message;
           if (data && data.length > 0) updatedInPrimary = true;
         }
         if (!updatedInPrimary && protocol) {
-          const { data } = await client.from("orders").update({ status }).eq("protocol", protocol).select("id");
+          const { data, error } = await client.from("orders").update({ status }).eq("protocol", protocol).select("id");
+          if (error) primaryErrorMsg = error.message;
           if (data && data.length > 0) updatedInPrimary = true;
         }
-      } catch (e) {
+      } catch (e: any) {
+        primaryErrorMsg = e?.message || "Erro de rede";
         console.warn("Primary Supabase updateOrderStatus warning:", e);
       }
     }
 
-    // Permite manipular pedidos existentes no banco anterior (sem gravar novos pedidos lá)
-    const leg0 = this.getLegacyClient0();
-    let updatedInLegacy0 = false;
-    if (leg0) {
+    let updatedInFb = false;
+    if (!updatedInPrimary && orderId && !orderId.startsWith("local_")) {
       try {
-        if (orderId && !orderId.startsWith("local_")) {
-          const { data } = await leg0.from("orders").update({ status }).eq("id", orderId).select("id");
-          if (data && data.length > 0) updatedInLegacy0 = true;
-        }
-        if (!updatedInLegacy0 && protocol) {
-          const { data } = await leg0.from("orders").update({ status }).eq("protocol", protocol).select("id");
-          if (data && data.length > 0) updatedInLegacy0 = true;
-        }
+        await updateDoc(doc(db, "orders", String(orderId)), { status });
+        updatedInFb = true;
       } catch {}
     }
 
-    // Fallback para pedidos históricos que existam apenas no Firestore
-    if (!updatedInPrimary && !updatedInLegacy0 && orderId && !orderId.startsWith("local_")) {
-      try {
-        await updateDoc(doc(db, "orders", String(orderId)), { status });
-      } catch {}
+    if (!updatedInPrimary && !updatedInFb) {
+      if (primaryErrorMsg) {
+        console.error("Erro ao atualizar status no banco:", primaryErrorMsg);
+      }
+      return false;
     }
 
     const cached = getLocalCache<Order[]>("karolicias_orders_cache", []);
@@ -1262,16 +1371,8 @@ export class SupabaseService {
       }
     }
 
-    // Permite manipular/editar registros que ainda estejam no banco anterior
-    const leg0 = this.getLegacyClient0();
-    if (leg0 && !updatedPrimary) {
-      try {
-        const { data } = await leg0.from("orders").update(payload).eq("id", orderId).select("id");
-        if ((!data || data.length === 0) && orderUpdate.protocol) {
-          await leg0.from("orders").update(payload).eq("protocol", orderUpdate.protocol);
-        }
-      } catch {}
-    }
+    // Banco anterior (uooqgfszuhybybqzcmui) mantido estritamente como somente leitura.
+    void updatedPrimary;
   }
 
   /**
@@ -1464,12 +1565,6 @@ export class SupabaseService {
     }
 
     if (!updatedPrimary && !strId.startsWith("local_")) {
-      const leg0 = this.getLegacyClient0();
-      if (leg0) {
-        try {
-          await leg0.from("saks_tickets").update({ status }).eq("id", id);
-        } catch {}
-      }
       try {
         await updateDoc(doc(db, "saks_tickets", strId), { status });
       } catch {}
@@ -1597,12 +1692,6 @@ export class SupabaseService {
     }
 
     if (!updatedPrimary && !strId.startsWith("local_")) {
-      const leg0 = this.getLegacyClient0();
-      if (leg0) {
-        try {
-          await leg0.from("support_messages").update({ status }).eq("id", id);
-        } catch {}
-      }
       try {
         await updateDoc(doc(db, "support_messages", strId), { status });
       } catch {}
@@ -1684,12 +1773,13 @@ export class SupabaseService {
     let intervalId: any = null;
 
     const fetchLatest = async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       const cfg = await this.getBlockedConfigs();
       if (cfg) { this.latestBlockedConfigs = cfg; callback(cfg); }
     };
 
     fetchLatest();
-    intervalId = setInterval(fetchLatest, 3000);
+    intervalId = setInterval(fetchLatest, 60000);
 
     const client = this.getClient();
     let channel: any = null;
@@ -2071,18 +2161,6 @@ export class SupabaseService {
     if (client) {
       try {
         await client
-          .from("chat_messages")
-          .update({ read: true })
-          .eq("sender_email", sender)
-          .eq("receiver_email", receiver)
-          .eq("read", false);
-      } catch {}
-    }
-
-    const leg0 = this.getLegacyClient0();
-    if (leg0) {
-      try {
-        await leg0
           .from("chat_messages")
           .update({ read: true })
           .eq("sender_email", sender)

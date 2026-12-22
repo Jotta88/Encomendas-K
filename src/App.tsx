@@ -43,7 +43,7 @@ import UserChatView from "./components/UserChatView";
 import SnowfallOverlay from "./components/SnowfallOverlay";
 import { playOrderChimeSound } from "./utils/soundAlert";
 
-// Primary Supabase credentials for the app (uooqgfszuhybybqzcmui)
+// Primary Supabase credentials for the app (uooqgfszuhybybqzcmui - Pro)
 const FIXED_SUPABASE_URL = "https://uooqgfszuhybybqzcmui.supabase.co";
 const FIXED_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVvb3FnZnN6dWh5YnlicXpjbXVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTYxMDksImV4cCI6MjExMTg3MjEwOX0.J__JbUkPgkL5aWO4-l4o8SAaovicBOdjr9IB6Z-UKss";
 
@@ -742,30 +742,31 @@ export default function App(): React.JSX.Element {
       }
     });
 
-    // 3. Limpeza automática de comprovantes antigos (mês anterior ao anterior para trás)
-    // Preserva a capacidade do storage e do banco de dados, mantendo os dados dos pedidos
-    const runAutoCleanup = () => {
-      supabaseService.autoCleanupOldReceipts().then((res) => {
-        if (res.cleanedOrdersCount > 0) {
-          console.log(`[Karolícias Auto-Cleanup] ${res.message}`);
-          if (isManager) {
+    // 3. Limpeza automática de comprovantes antigos (somente quando um gestor autorizado está logado)
+    let cleanupTimer: any = null;
+    let cleanupInterval: any = null;
+    if (isManager) {
+      const runAutoCleanup = () => {
+        supabaseService.autoCleanupOldReceipts().then((res) => {
+          if (res.cleanedOrdersCount > 0) {
+            console.log(`[Karolícias Auto-Cleanup] ${res.message}`);
             loadAllOrders(true);
           }
-        }
-      }).catch(console.warn);
-    };
+        }).catch(console.warn);
+      };
 
-    const cleanupTimer = setTimeout(runAutoCleanup, 2500);
-    const cleanupInterval = setInterval(runAutoCleanup, 60 * 60 * 1000); // a cada 1 hora
+      cleanupTimer = setTimeout(runAutoCleanup, 4000);
+      cleanupInterval = setInterval(runAutoCleanup, 60 * 60 * 1000); // a cada 1 hora
+    }
     
     return () => {
-      clearTimeout(cleanupTimer);
-      clearInterval(cleanupInterval);
+      if (cleanupTimer) clearTimeout(cleanupTimer);
+      if (cleanupInterval) clearInterval(cleanupInterval);
       unsubscribe();
     };
   }, []);
 
-  // Poll for background arrivals every 3.5 seconds EXCLUSIVAMENTE para Sofia e Jeosadaque (Gestores)
+  // Poll backup a cada 60s + Realtime para novas encomendas EXCLUSIVAMENTE para Sofia e Jeosadaque (Gestores)
   useEffect(() => {
     if (!isAuthorizedManager(loggedUserEmail, loggedUserRole)) {
       return;
@@ -773,13 +774,27 @@ export default function App(): React.JSX.Element {
 
     loadAllOrders(true);
 
+    let realtimeDebounce: any = null;
+    const unsubRealtime = supabaseService.subscribeToOrdersRealtime(() => {
+      if (realtimeDebounce) clearTimeout(realtimeDebounce);
+      realtimeDebounce = setTimeout(() => {
+        if (!document.hidden) {
+          loadAllOrders(true);
+        }
+      }, 1500);
+    });
+
     const interval = setInterval(() => {
       if (!document.hidden) {
         loadAllOrders(true);
       }
-    }, 3500);
+    }, 60000);
 
-    return () => clearInterval(interval);
+    return () => {
+      if (realtimeDebounce) clearTimeout(realtimeDebounce);
+      unsubRealtime();
+      clearInterval(interval);
+    };
   }, [loggedUserEmail, loggedUserRole]);
 
   // Poll for chat messages (every 60 seconds when page visible)
@@ -806,14 +821,14 @@ export default function App(): React.JSX.Element {
       };
       
       checkChat();
-      interval = setInterval(checkChat, 15000);
+      interval = setInterval(checkChat, 30000);
     }
     return () => {
       if (interval) clearInterval(interval);
     };
   }, [loggedUserEmail, loggedUserRole]);
 
-  // Update user presence periodically (every 20 seconds) if logged in
+  // Update user presence periodically (every 45 seconds) if logged in
   useEffect(() => {
     let interval: any;
     if (loggedUserEmail) {
@@ -823,7 +838,7 @@ export default function App(): React.JSX.Element {
         }
       };
       updatePresence();
-      interval = setInterval(updatePresence, 20000);
+      interval = setInterval(updatePresence, 45000);
     }
     return () => {
       if (interval) clearInterval(interval);
