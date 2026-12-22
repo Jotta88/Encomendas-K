@@ -42,7 +42,8 @@ import AdminView from "./components/AdminView";
 import UserChatView from "./components/UserChatView";
 import UserProfileModal from "./components/UserProfileModal";
 import SnowfallOverlay from "./components/SnowfallOverlay";
-import { playOrderChimeSound } from "./utils/soundAlert";
+import MessengerToast, { MessengerAlertData } from "./components/MessengerToast";
+import { playOrderChimeSound, playMessengerDingSound } from "./utils/soundAlert";
 
 // Primary Supabase credentials for the app (uooqgfszuhybybqzcmui - Pro)
 const FIXED_SUPABASE_URL = "https://uooqgfszuhybybqzcmui.supabase.co";
@@ -298,14 +299,8 @@ export default function App(): React.JSX.Element {
   const [adminSubTab, setAdminSubTab] = useState<"orders" | "saks" | "suporte" | "blocks" | "dashboard" | "users" | "chat" | "storage" | "logs">("orders");
 
   // Global Pop-Up Alert State for new arrivals (Orders, SAKs, Support, Chat)
-  const [globalArrivalAlert, setGlobalArrivalAlert] = useState<{
-    type: "pedido" | "sak" | "suporte" | "chat";
-    title: string;
-    description: string;
-    protocol?: string;
-    client?: string;
-    subTab: "orders" | "saks" | "suporte" | "chat";
-  } | null>(null);
+  const [globalArrivalAlert, setGlobalArrivalAlert] = useState<MessengerAlertData | null>(null);
+  const [adminChatTargetUser, setAdminChatTargetUser] = useState<string | null>(null);
 
   // Registra o timestamp em que esta sessão foi iniciada no navegador
   // Pedidos e chamados criados antes dessa sessão NÃO devem disparar alertas de novidade
@@ -360,9 +355,18 @@ export default function App(): React.JSX.Element {
   // Multi-frequency chime sound alert
   const playNewArrivalAlertSound = (type: "pedido" | "sak" | "suporte" | "chat") => {
     try {
+      if (type === "chat") {
+        playMessengerDingSound();
+        return;
+      }
+      if (type === "pedido") {
+        playOrderChimeSound();
+        return;
+      }
+
       const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
       if (audioCtx.state === "suspended") {
-        audioCtx.resume();
+        audioCtx.resume().catch(() => {});
       }
 
       const playNote = (freq: number, startTime: number, duration: number, oscType: OscillatorType = "sine") => {
@@ -379,10 +383,7 @@ export default function App(): React.JSX.Element {
       };
 
       const now = audioCtx.currentTime;
-      if (type === "pedido" || type === "chat") {
-        playOrderChimeSound();
-        return;
-      } else if (type === "sak") {
+      if (type === "sak") {
         playNote(880.00, now, 0.25, "square"); // A5
         playNote(1174.66, now + 0.15, 0.35, "square"); // D6
       } else {
@@ -401,17 +402,11 @@ export default function App(): React.JSX.Element {
     return clean.includes("sofia") || clean.includes("jeosadaque") || clean.includes("admin") || clean.includes("gestor");
   };
 
-  const triggerGlobalArrivalAlert = (alertData: {
-    type: "pedido" | "sak" | "suporte" | "chat";
-    title: string;
-    description: string;
-    protocol?: string;
-    client?: string;
-    subTab: "orders" | "saks" | "suporte" | "chat";
-  }) => {
+  const triggerGlobalArrivalAlert = (alertData: MessengerAlertData) => {
     // BLOQUEIO RESTRITO: Clientes NUNCA devem receber alertas ou notificações de pedidos de terceiros.
-    // Somente Sofia e Jeosadaque têm autorização para receber.
-    if (!isAuthorizedManager(loggedUserEmail, loggedUserRole)) {
+    // Somente Sofia e Jeosadaque têm autorização para receber pedidos, SAK e suporte de outros clientes.
+    // MENSAGENS DE CHAT: Devem ser recebidas tanto por gestores (quando cliente manda) quanto por clientes (quando equipe responde)!
+    if (alertData.type !== "chat" && !isAuthorizedManager(loggedUserEmail, loggedUserRole)) {
       return;
     }
 
@@ -421,7 +416,7 @@ export default function App(): React.JSX.Element {
     if ("Notification" in window && Notification.permission === "granted") {
       try {
         new Notification(alertData.title, {
-          body: alertData.description,
+          body: alertData.messageText || alertData.description,
           icon: "/favicon.ico"
         });
       } catch {}
@@ -523,7 +518,6 @@ export default function App(): React.JSX.Element {
 
       if (saksResp) setSaksTickets(saksResp);
       if (supportResp) setSupportMessages(supportResp);
-      setUnreadChatCount(unreadCount);
 
       // 1. CARGA INICIAL: Preenche todas as entidades existentes no banco sem disparar nenhum alerta
       if (!isInitialDataLoadedRef.current) {
@@ -671,21 +665,8 @@ export default function App(): React.JSX.Element {
         });
       }
 
-      // D. Novas Mensagens no Chat
-      if (unreadCount > knownChatCountRef.current && knownChatCountRef.current >= 0) {
-        const diff = unreadCount - knownChatCountRef.current;
-        knownChatCountRef.current = unreadCount;
-        triggerGlobalArrivalAlert({
-          type: "chat",
-          title: "📩 Nova Mensagem no Chat!",
-          description: `Você recebeu ${diff === 1 ? 'uma nova mensagem' : `${diff} novas mensagens`} de atendimento no chat.`,
-          protocol: "CHAT",
-          client: "Cliente",
-          subTab: "chat"
-        });
-      } else {
-        knownChatCountRef.current = unreadCount;
-      }
+      // D. Contagem de chat é gerenciada exclusivamente pelo listener em tempo real (subscribeToIncomingChat + checkChat)
+      knownChatCountRef.current = unreadCount;
 
       // Salva snapshot na sessionStorage
       try {
@@ -712,9 +693,11 @@ export default function App(): React.JSX.Element {
         setActiveTab("admin");
       }
       supabaseService.getAppUsers().then(users => {
-        const found = users.find(
-          u => String(u.email || "").trim().toLowerCase() === savedUser.trim().toLowerCase()
-        );
+        const cleanSaved = savedUser.trim().toLowerCase();
+        const localPart = cleanSaved.split("@")[0];
+        const found =
+          users.find(u => String(u.email || "").trim().toLowerCase() === cleanSaved) ||
+          users.find(u => String(u.email || "").trim().toLowerCase() === localPart);
         if (found) {
           if (found.nome || found.name) setLoggedUserName(found.nome || found.name);
           if (found.avatar_url) setLoggedUserAvatar(found.avatar_url);
@@ -729,24 +712,14 @@ export default function App(): React.JSX.Element {
       savedUser.toLowerCase().includes("gestor")
     );
 
-    // Permissão de notificação e carregamento completo de pedidos são exclusivos para Sofia e Jeosadaque
+    // Permissão de notificação é exclusiva para gestores (o carregamento de pedidos ocorre no efeito de sessão abaixo)
     if (isManager) {
       if ("Notification" in window && Notification.permission === "default") {
         Notification.requestPermission().catch(() => {});
       }
-      loadAllOrders(true);
     }
-    
-    // 1. Fetch blocked configs from database on mount
-    supabaseService.getBlockedConfigs().then((remoteConfigs) => {
-      if (remoteConfigs) {
-        const sanitized = sanitizeBlockedConfigs(remoteConfigs);
-        setBlockedConfigs(sanitized);
-        localStorage.setItem("karolicias_blocked_configs", JSON.stringify(sanitized));
-      }
-    }).catch(() => {});
 
-    // 2. Subscribe to blocked configs in real-time from database
+    // 1. Subscribe to blocked configs in real-time (já executa a leitura inicial)
     const unsubscribe = supabaseService.subscribeToBlockedConfigs((realtimeConfigs) => {
       if (realtimeConfigs) {
         const sanitized = sanitizeBlockedConfigs(realtimeConfigs);
@@ -760,7 +733,7 @@ export default function App(): React.JSX.Element {
     };
   }, []);
 
-  // Poll backup a cada 60s + Realtime para novas encomendas EXCLUSIVAMENTE para Sofia e Jeosadaque (Gestores)
+  // Poll backup a cada 3 min + Realtime para novas encomendas EXCLUSIVAMENTE para Sofia e Jeosadaque (Gestores)
   useEffect(() => {
     if (!isAuthorizedManager(loggedUserEmail, loggedUserRole)) {
       return;
@@ -775,14 +748,14 @@ export default function App(): React.JSX.Element {
         if (!document.hidden) {
           loadAllOrders(true);
         }
-      }, 1500);
+      }, 4000);
     });
 
     const interval = setInterval(() => {
       if (!document.hidden) {
         loadAllOrders(true);
       }
-    }, 60000);
+    }, 180000);
 
     return () => {
       if (realtimeDebounce) clearTimeout(realtimeDebounce);
@@ -791,41 +764,117 @@ export default function App(): React.JSX.Element {
     };
   }, [loggedUserEmail, loggedUserRole]);
 
-  // Poll for chat messages (every 30 seconds when page visible)
+  // Realtime & Periodic Poll for chat messages
   useEffect(() => {
-    let interval: any;
-    if (loggedUserEmail) {
-      const checkChat = async () => {
-        if (document.hidden) return;
-        const receiver = loggedUserRole === "gestor" ? "admin@karolicias.com.br" : loggedUserEmail;
-        const count = await supabaseService.getUnreadCount(receiver);
-        setUnreadChatCount((prevCount) => {
-          if (count > prevCount && prevCount >= 0) {
-            const diff = count - prevCount;
-            // Dispara o pop-up flutuante no canto inferior direito tipo Windows Live Messenger
+    if (!loggedUserEmail) return;
+
+    const isManager = isAuthorizedManager(loggedUserEmail, loggedUserRole);
+    const receiver = isManager ? "admin@karolicias.com.br" : loggedUserEmail.trim().toLowerCase();
+
+    const resolveChatSenderInfo = async (rawSender: string) => {
+      const sender = String(rawSender || "").trim().toLowerCase();
+      if (!sender) {
+        return { senderName: "Cliente", senderAvatar: "" };
+      }
+
+      const localPart = sender.split("@")[0];
+      let senderName = sender === "admin@karolicias.com.br" ? "Karolícias Confeitaria" : localPart || "Cliente";
+      let senderAvatar = "";
+
+      try {
+        const users = await supabaseService.getAppUsers();
+        const found =
+          users.find(u => String(u.email || "").trim().toLowerCase() === sender) ||
+          users.find(u => String(u.email || "").trim().toLowerCase() === localPart);
+        if (found) {
+          if (found.nome || found.name) senderName = found.nome || found.name;
+          if (found.avatar_url) senderAvatar = found.avatar_url;
+        }
+      } catch {}
+
+      if (sender !== "admin@karolicias.com.br" && (!senderName || senderName === localPart)) {
+        const orderMatch = allOrders.find(
+          o => String((o as any).email || "").trim().toLowerCase() === sender && o.clientName
+        );
+        if (orderMatch?.clientName) {
+          senderName = orderMatch.clientName;
+        }
+      }
+
+      return { senderName, senderAvatar };
+    };
+
+    // 1. Inscrição em tempo real (Firestore onSnapshot limitado + canal Supabase)
+    const unsubRealtimeChat = supabaseService.subscribeToIncomingChat(receiver, async (msg: any) => {
+      const sender = String(msg.sender_email || "").trim().toLowerCase();
+      const { senderName, senderAvatar } = await resolveChatSenderInfo(sender);
+
+      try {
+        window.dispatchEvent(new CustomEvent("karolicias_chat_message", { detail: msg }));
+      } catch {}
+
+      setUnreadChatCount((prev) => prev + 1);
+
+      triggerGlobalArrivalAlert({
+        type: "chat",
+        title: senderName,
+        description: msg.message || "Nova mensagem recebida.",
+        senderName,
+        senderEmail: sender,
+        senderAvatar,
+        messageText: msg.message || "",
+        protocol: "CHAT",
+        client: senderName,
+        subTab: "chat"
+      });
+    });
+
+    // 2. Fallback de contagem (executa na montagem e a cada 45s)
+    const checkChat = async (force = false) => {
+      if (document.hidden) return;
+      const count = await supabaseService.getUnreadCount(receiver, force);
+      setUnreadChatCount((prevCount) => {
+        if (count > prevCount && prevCount >= 0 && !force) {
+          const diff = count - prevCount;
+          supabaseService.getLatestUnreadMessage(receiver).then(async (latest: any) => {
+            if (!latest) return;
+            const sender = String(latest?.sender_email || "").trim().toLowerCase();
+            const { senderName, senderAvatar } = await resolveChatSenderInfo(sender);
+
             triggerGlobalArrivalAlert({
               type: "chat",
-              title: "📩 Nova Mensagem no Chat!",
-              description: `Você recebeu ${diff === 1 ? 'uma nova mensagem' : `${diff} novas mensagens`} no chat de atendimento.`,
+              title: senderName,
+              description: latest?.message || `Você recebeu ${diff === 1 ? 'uma nova mensagem' : `${diff} novas mensagens`} no chat.`,
+              senderName,
+              senderEmail: sender,
+              senderAvatar,
+              messageText: latest?.message || `Você recebeu ${diff === 1 ? 'uma nova mensagem' : `${diff} novas mensagens`} no chat.`,
               protocol: "CHAT",
-              client: "Cliente",
+              client: senderName,
               subTab: "chat"
             });
-            playOrderChimeSound();
-          }
-          return count;
-        });
-      };
-      
-      checkChat();
-      interval = setInterval(checkChat, 20000);
-    }
+          });
+        }
+        return count;
+      });
+    };
+
+    const handleChatRead = () => {
+      checkChat(true);
+    };
+
+    checkChat(false);
+    window.addEventListener("karolicias_chat_read", handleChatRead);
+    const interval = setInterval(() => checkChat(false), 45000);
+
     return () => {
-      if (interval) clearInterval(interval);
+      unsubRealtimeChat();
+      window.removeEventListener("karolicias_chat_read", handleChatRead);
+      clearInterval(interval);
     };
   }, [loggedUserEmail, loggedUserRole]);
 
-  // Update user presence periodically (every 45 seconds) if logged in
+  // Update user presence periodically (every 75 seconds) if logged in
   useEffect(() => {
     let interval: any;
     if (loggedUserEmail) {
@@ -835,7 +884,7 @@ export default function App(): React.JSX.Element {
         }
       };
       updatePresence();
-      interval = setInterval(updatePresence, 45000);
+      interval = setInterval(updatePresence, 75000);
     }
     return () => {
       if (interval) clearInterval(interval);
@@ -1172,7 +1221,12 @@ export default function App(): React.JSX.Element {
 
           {activeTab === "chat" && loggedUserEmail && (
             <div className="max-w-4xl mx-auto w-full pt-4 pb-12 px-4 fade-in">
-               <UserChatView userEmail={loggedUserEmail} supabase={supabaseService} />
+               <UserChatView 
+                 userEmail={loggedUserEmail} 
+                 userName={loggedUserName}
+                 userAvatarUrl={loggedUserAvatar}
+                 supabase={supabaseService} 
+               />
             </div>
           )}
 
@@ -1210,111 +1264,38 @@ export default function App(): React.JSX.Element {
               isRefreshing={isRefreshing}
               loggedUserEmail={loggedUserEmail}
               initialAdminSubTab={adminSubTab}
+              initialChatContact={adminChatTargetUser}
               />
           )}
 
         </div>
       </main>
 
-      {/* GLOBAL HIGH-PRIORITY ARRIVAL POP-UP MODAL - EXCLUSIVO PARA SOFIA E JEOSADAQUE */}
-      {globalArrivalAlert && isAuthorizedManager(loggedUserEmail, loggedUserRole) && (
-        <div 
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setGlobalArrivalAlert(null);
+      {/* WINDOWS LIVE MESSENGER NOTIFICATION TOAST POP-UP (CANTO INFERIOR DIREITO) */}
+      {globalArrivalAlert && (
+        <MessengerToast
+          alert={globalArrivalAlert}
+          onOpen={(alert) => {
+            if (alert.type === "chat") {
+              if (isAuthorizedManager(loggedUserEmail, loggedUserRole)) {
+                if (alert.senderEmail && alert.senderEmail !== "admin@karolicias.com.br") {
+                  setAdminChatTargetUser(alert.senderEmail);
+                }
+                setAdminSubTab("chat");
+                setActiveTab("admin");
+              } else {
+                setActiveTab("chat");
+              }
+            } else {
+              if (alert.subTab) {
+                setAdminSubTab(alert.subTab);
+              }
+              setActiveTab("admin");
+            }
+            setGlobalArrivalAlert(null);
           }}
-          className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-300"
-        >
-          <div className={`relative w-full max-w-sm rounded-[2.5rem] shadow-2xl border-4 overflow-hidden animate-in zoom-in-95 duration-300 ${
-            globalArrivalAlert.type === "pedido" ? "bg-gradient-to-b from-pink-50 to-white border-pink-200" :
-            globalArrivalAlert.type === "sak" ? "bg-gradient-to-b from-blue-50 to-white border-blue-200" :
-            globalArrivalAlert.type === "suporte" ? "bg-gradient-to-b from-emerald-50 to-white border-emerald-200" :
-            "bg-gradient-to-b from-indigo-50 to-white border-indigo-200"
-          }`}>
-            
-            {/* Top Accent Line */}
-            <div className={`h-2.5 w-full bg-gradient-to-r ${
-              globalArrivalAlert.type === "pedido" ? "from-pink-500 via-rose-500 to-amber-500" :
-              globalArrivalAlert.type === "sak" ? "from-blue-600 via-indigo-600 to-purple-600" :
-              globalArrivalAlert.type === "suporte" ? "from-emerald-500 via-teal-600 to-cyan-600" :
-              "from-indigo-600 via-purple-600 to-pink-600"
-            }`} />
-
-            {/* Close Button Top Right */}
-            <button 
-              onClick={() => setGlobalArrivalAlert(null)}
-              className="absolute top-4 right-4 p-2 text-gray-400 hover:text-gray-700 bg-white/80 hover:bg-white rounded-full transition shadow-sm cursor-pointer z-10"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="p-8 text-center space-y-4">
-              {/* Badge Icon */}
-              <div className={`w-20 h-20 mx-auto rounded-3xl flex items-center justify-center shadow-xl transform -rotate-2 animate-bounce ${
-                globalArrivalAlert.type === "pedido" ? "bg-pink-100 text-pink-600 shadow-pink-200/50 border-2 border-pink-300" :
-                globalArrivalAlert.type === "sak" ? "bg-blue-100 text-blue-600 shadow-blue-200/50 border-2 border-blue-300" :
-                globalArrivalAlert.type === "suporte" ? "bg-emerald-100 text-emerald-600 shadow-emerald-200/50 border-2 border-emerald-300" :
-                "bg-indigo-100 text-indigo-600 shadow-indigo-200/50 border-2 border-indigo-300"
-              }`}>
-                {globalArrivalAlert.type === "pedido" && <ShoppingBag className="w-10 h-10" />}
-                {globalArrivalAlert.type === "sak" && <Headset className="w-10 h-10" />}
-                {globalArrivalAlert.type === "suporte" && <AlertCircle className="w-10 h-10" />}
-                {globalArrivalAlert.type === "chat" && <MessageSquare className="w-10 h-10" />}
-              </div>
-
-              <div className="space-y-1">
-                <span className={`inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
-                  globalArrivalAlert.type === "pedido" ? "bg-pink-100 text-pink-700" :
-                  globalArrivalAlert.type === "sak" ? "bg-blue-100 text-blue-700" :
-                  globalArrivalAlert.type === "suporte" ? "bg-emerald-100 text-emerald-700" :
-                  "bg-indigo-100 text-indigo-700"
-                }`}>
-                  {globalArrivalAlert.type === "pedido" ? "Novo Pedido" :
-                   globalArrivalAlert.type === "sak" ? "Novo Chamado SAK" :
-                   globalArrivalAlert.type === "suporte" ? "Solicitação de Suporte" :
-                   "Nova Mensagem"}
-                </span>
-                <h3 className="font-extrabold text-2xl text-gray-900 tracking-tight leading-tight">
-                  {globalArrivalAlert.title}
-                </h3>
-                {globalArrivalAlert.protocol && (
-                  <p className="text-xs font-black text-gray-500 uppercase tracking-widest">
-                    Protocolo: #{globalArrivalAlert.protocol}
-                  </p>
-                )}
-              </div>
-
-              <p className="text-xs text-gray-600 leading-relaxed font-medium bg-white/60 p-3 rounded-2xl border border-gray-100">
-                {globalArrivalAlert.description}
-              </p>
-
-              <div className="pt-2 space-y-2">
-                <button 
-                  onClick={() => {
-                    setAdminSubTab(globalArrivalAlert.subTab);
-                    setActiveTab("admin");
-                    setGlobalArrivalAlert(null);
-                  }}
-                  className={`w-full py-3.5 rounded-2xl text-white font-black text-xs tracking-wider uppercase transition shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
-                    globalArrivalAlert.type === "pedido" ? "bg-pink-600 hover:bg-pink-700 shadow-pink-200" :
-                    globalArrivalAlert.type === "sak" ? "bg-blue-600 hover:bg-blue-700 shadow-blue-200" :
-                    globalArrivalAlert.type === "suporte" ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-200" :
-                    "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-200"
-                  }`}
-                >
-                  <span>Ver no Sistema Agora</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-
-                <button 
-                  onClick={() => setGlobalArrivalAlert(null)}
-                  className="w-full py-2.5 text-gray-400 hover:text-gray-600 font-bold text-[11px] uppercase transition cursor-pointer"
-                >
-                  Fechar Alerta
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+          onClose={() => setGlobalArrivalAlert(null)}
+        />
       )}
 
       {/* REGISTRATION PROMPT MODAL */}

@@ -99,6 +99,7 @@ export interface AppUser {
   nome?: string;
   telefone?: string;
   data_nascimento?: string;
+  avatar_url?: string;
 }
 
 export interface ChatMessage {
@@ -115,6 +116,7 @@ export interface OnlineUser {
   name?: string;
   phone?: string;
   role?: string;
+  avatar_url?: string;
   lastActiveAt: string;
   secondsAgo: number;
 }

@@ -36,6 +36,7 @@ interface UnifiedChatContact {
   secondsAgo?: number;
   isRegistered: boolean;
   isSyntheticOrderContact: boolean;
+  avatar_url?: string;
 }
 
 const normalizeSearchText = (value: string): string =>
@@ -115,13 +116,39 @@ export default function AdminChatView({
 
   useEffect(() => {
     loadDirectoryUsers(false);
+
+    const handleProfileUpdated = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail?.email) return;
+      const updatedEmail = String(detail.email).trim().toLowerCase();
+      setDirectoryUsers(prev =>
+        prev.map(u => {
+          const uEmail = String(u.email || "").trim().toLowerCase();
+          if (uEmail === updatedEmail) {
+            return {
+              ...u,
+              ...(detail.nome ? { nome: detail.nome } : {}),
+              ...(detail.telefone ? { telefone: detail.telefone } : {}),
+              ...(detail.avatar_url !== undefined ? { avatar_url: detail.avatar_url } : {})
+            };
+          }
+          return u;
+        })
+      );
+      fetchContacts();
+    };
+
+    window.addEventListener("karolicias_profile_updated", handleProfileUpdated);
+    return () => {
+      window.removeEventListener("karolicias_profile_updated", handleProfileUpdated);
+    };
   }, []);
 
-  const fetchContacts = async () => {
+  const fetchContacts = async (forceRefresh = false) => {
     try {
       const [data, detailedOnline] = await Promise.all([
-        supabase.getContactsWithUnread(),
-        supabase.getOnlineUsersDetailed()
+        supabase.getContactsWithUnread(forceRefresh),
+        supabase.getOnlineUsersDetailed(forceRefresh)
       ]);
 
       const currentUnreadTotal = data.reduce((acc: number, c: any) => acc + (c.unreadCount || 0), 0);
@@ -162,7 +189,7 @@ export default function AdminChatView({
     if (hasUnread) {
       playOrderChimeSound();
       await supabase.markMessagesAsRead(cleanEmail, "admin@karolicias.com.br");
-      fetchContacts();
+      fetchContacts(true);
     }
   };
 
@@ -176,16 +203,29 @@ export default function AdminChatView({
   }, [initialSelectedContact]);
 
   useEffect(() => {
-    fetchContacts();
+    fetchContacts(false);
+
+    const handleIncomingRealtime = () => {
+      fetchContacts(true);
+      if (selectedContact) {
+        fetchMessages(selectedContact);
+      }
+    };
+
+    window.addEventListener("karolicias_chat_message", handleIncomingRealtime);
     const interval = setInterval(() => {
       if (!document.hidden) {
-        fetchContacts();
+        fetchContacts(false);
         if (selectedContact) {
           fetchMessages(selectedContact);
         }
       }
-    }, 12000);
-    return () => clearInterval(interval);
+    }, 25000);
+
+    return () => {
+      window.removeEventListener("karolicias_chat_message", handleIncomingRealtime);
+      clearInterval(interval);
+    };
   }, [selectedContact]);
 
   useEffect(() => {
@@ -256,7 +296,8 @@ export default function AdminChatView({
           hasChatHistory: false,
           isOnline: false,
           isRegistered: false,
-          isSyntheticOrderContact: false
+          isSyntheticOrderContact: false,
+          avatar_url: ""
         });
       }
       return map.get(email)!;
@@ -284,6 +325,9 @@ export default function AdminChatView({
       if (cleanPhone && (!entry.phone || entry.isSyntheticOrderContact)) {
         entry.phone = cleanPhone;
       }
+      if (u.avatar_url && (!entry.avatar_url || entry.isSyntheticOrderContact)) {
+        entry.avatar_url = u.avatar_url;
+      }
       if (!isSynthetic) {
         entry.isRegistered = true;
         entry.isSyntheticOrderContact = false;
@@ -303,6 +347,7 @@ export default function AdminChatView({
       entry.lastMessageText = c.lastMessageText || "";
       if (c.name && !entry.name) entry.name = c.name;
       if (c.phone && !entry.phone) entry.phone = c.phone;
+      if (c.avatar_url) entry.avatar_url = c.avatar_url;
     });
 
     // 3. Usuários online agora
@@ -316,6 +361,7 @@ export default function AdminChatView({
       }
       if (ou.name && !entry.name) entry.name = ou.name;
       if (ou.phone && !entry.phone) entry.phone = ou.phone;
+      if (ou.avatar_url) entry.avatar_url = ou.avatar_url;
     });
 
     const list = Array.from(map.values());
@@ -428,7 +474,17 @@ export default function AdminChatView({
       >
         <div className="flex items-center gap-3 overflow-hidden min-w-0">
           <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shrink-0 relative shadow-3xs border border-pink-100">
-            <User className={`w-5 h-5 ${isOnline ? "text-emerald-600" : contact.isRegistered ? "text-pink-500" : "text-gray-400"}`} />
+            <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
+              {contact.avatar_url ? (
+                <img
+                  src={contact.avatar_url}
+                  alt={contact.name || contact.email}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <User className={`w-5 h-5 ${isOnline ? "text-emerald-600" : contact.isRegistered ? "text-pink-500" : "text-gray-400"}`} />
+              )}
+            </div>
             {hasUnread && (
               <span
                 className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-600 rounded-full border-2 border-white animate-pulse shadow-xs"
@@ -729,7 +785,17 @@ export default function AdminChatView({
                   <ArrowLeft className="w-4 h-4 text-gray-600" />
                 </button>
                 <div className="w-11 h-11 bg-pink-100 rounded-full flex items-center justify-center shrink-0 relative">
-                  <User className="w-5 h-5 text-pink-600" />
+                  <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
+                    {selectedContactDetails?.avatar_url || selectedOnlineDetails?.avatar_url ? (
+                      <img
+                        src={selectedContactDetails?.avatar_url || selectedOnlineDetails?.avatar_url}
+                        alt={selectedContactDetails?.name || selectedContact}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <User className="w-5 h-5 text-pink-600" />
+                    )}
+                  </div>
                   {onlineUsers.includes(selectedContact.toLowerCase()) && (
                     <span
                       className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white animate-pulse shadow-xs"
@@ -822,32 +888,63 @@ export default function AdminChatView({
                 messages.map((msg, idx) => {
                   const isMe = (msg.sender_email || "").trim().toLowerCase() === "admin@karolicias.com.br";
                   const msgKey = msg.id ? `msg_${msg.id}` : `msg_${msg.sender_email}_${msg.created_at || idx}_${idx}`;
+                  const clientAvatar = selectedContactDetails?.avatar_url || selectedOnlineDetails?.avatar_url;
+                  const clientName = selectedContactDetails?.name || selectedOnlineDetails?.name || selectedContact;
+
                   return (
-                    <div key={msgKey} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
-                      <div
-                        className={`max-w-[80%] px-4 py-2.5 rounded-2xl ${
-                          isMe
-                            ? "bg-pink-600 text-white rounded-tr-sm shadow-sm"
-                            : "bg-white border border-gray-100 text-gray-800 rounded-tl-sm shadow-sm"
-                        }`}
-                      >
-                        <p className="text-xs sm:text-sm break-words whitespace-pre-wrap font-medium">{msg.message}</p>
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-1 px-1 text-[10px] text-gray-400 font-medium">
-                        {!msg.read && (
-                          <span
-                            className="w-2 h-2 bg-red-500 rounded-full inline-block animate-pulse shrink-0"
-                            title="Mensagem não lida"
-                          />
-                        )}
-                        <span>{new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                        {isMe &&
-                          (msg.read ? (
-                            <CheckCheck className="w-3.5 h-3.5 text-blue-500" />
+                    <div
+                      key={msgKey}
+                      className={`flex items-end gap-2.5 ${isMe ? "justify-end" : "justify-start"}`}
+                    >
+                      {/* Client avatar on left for incoming messages */}
+                      {!isMe && (
+                        <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-white border border-pink-200 flex items-center justify-center shadow-2xs mb-4">
+                          {clientAvatar ? (
+                            <img src={clientAvatar} alt={clientName} className="w-full h-full object-cover rounded-full" />
                           ) : (
-                            <Check className="w-3.5 h-3.5 text-gray-400" />
-                          ))}
+                            <User className="w-4 h-4 text-pink-600" />
+                          )}
+                        </div>
+                      )}
+
+                      {/* Message Bubble */}
+                      <div className={`flex flex-col max-w-[80%] ${isMe ? "items-end" : "items-start"}`}>
+                        <div
+                          className={`px-4 py-2.5 rounded-2xl ${
+                            isMe
+                              ? "bg-pink-600 text-white rounded-tr-sm shadow-sm"
+                              : "bg-white border border-gray-100 text-gray-800 rounded-tl-sm shadow-sm"
+                          }`}
+                        >
+                          <p className="text-xs sm:text-sm break-words whitespace-pre-wrap font-medium">{msg.message}</p>
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-1 px-1 text-[10px] text-gray-400 font-medium">
+                          {!msg.read && (
+                            <span
+                              className="w-2 h-2 bg-red-500 rounded-full inline-block animate-pulse shrink-0"
+                              title="Mensagem não lida"
+                            />
+                          )}
+                          <span>{new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                          {isMe &&
+                            (msg.read ? (
+                              <CheckCheck className="w-3.5 h-3.5 text-blue-300" />
+                            ) : (
+                              <Check className="w-3.5 h-3.5 text-pink-200" />
+                            ))}
+                        </div>
                       </div>
+
+                      {/* Admin avatar on right for sent messages */}
+                      {isMe && (
+                        <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-pink-50 border border-pink-300 flex items-center justify-center p-0.5 shadow-2xs mb-4">
+                          <img
+                            src="/assets/natal-theme/web/17-guirlanda.webp"
+                            alt="Karolícias Admin"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                      )}
                     </div>
                   );
                 })

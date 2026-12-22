@@ -72,6 +72,8 @@ import {
   addDoc,
   query,
   where,
+  orderBy,
+  limit,
   onSnapshot
 } from "firebase/firestore";
 
@@ -176,6 +178,59 @@ export class SupabaseService {
     l3: any[];
     fb: any[];
   } | null = null;
+  private blockedLegacyUrls = new Set<string>();
+  private rateLimitCooldownUntil = 0;
+
+  // In-flight coalescing & TTL caches
+  private ordersCache: { list: Order[]; fetchedAt: number; recentMonthsOnly: boolean } | null = null;
+  private ordersInFlight = new Map<string, Promise<Order[]>>();
+  private saksCache: { list: any[]; fetchedAt: number; legacyFetchedAt: number; leg: any[]; fb: any[] } | null = null;
+  private saksInFlight: Promise<any[]> | null = null;
+  private supportCache: { list: any[]; fetchedAt: number; legacyFetchedAt: number; leg: any[]; fb: any[] } | null = null;
+  private supportInFlight: Promise<any[]> | null = null;
+  private logsCache: { list: any[]; fetchedAt: number; legacyFetchedAt: number; leg: any[]; fb: any[] } | null = null;
+  private logsInFlight: Promise<any[]> | null = null;
+  private blockedConfigsCache: { value: any; fetchedAt: number } | null = null;
+  private blockedConfigsInFlight: Promise<any> | null = null;
+  private appUsersCache: { list: any[]; fetchedAt: number; legacyFetchedAt: number; legacy: any[] } | null = null;
+  private appUsersInFlight: Promise<any[]> | null = null;
+  private avatarsInFlight: Promise<Record<string, any>> | null = null;
+  private onlineCache: { list: OnlineUser[]; fetchedAt: number } | null = null;
+  private onlineInFlight: Promise<OnlineUser[]> | null = null;
+  private contactsCache: { list: any[]; fetchedAt: number } | null = null;
+  private contactsInFlight: Promise<any[]> | null = null;
+  private unreadCountCache = new Map<string, { count: number; fetchedAt: number }>();
+  private legacyChatAllCache: { fetchedAt: number; data: any[] } | null = null;
+  private legacyChatPairCache = new Map<string, any[]>();
+  private chatPairInFlight = new Map<string, Promise<any[]>>();
+
+  private isRateLimitedError(err: any): boolean {
+    const msg = String(err?.message || err?.code || err || "").toLowerCase();
+    return (
+      msg.includes("429") ||
+      msg.includes("quota") ||
+      msg.includes("rate limit") ||
+      msg.includes("resource-exhausted") ||
+      msg.includes("too many requests") ||
+      msg.includes("exceed_egress_quota") ||
+      msg.includes("taxa excedida")
+    );
+  }
+
+  private handlePossibleRateLimit(err: any, urlHint?: string): void {
+    if (!err) return;
+    if (this.isRateLimitedError(err)) {
+      if (urlHint) {
+        this.blockedLegacyUrls.add(urlHint);
+      } else {
+        this.rateLimitCooldownUntil = Date.now() + 45000;
+      }
+    }
+  }
+
+  private isInCooldown(): boolean {
+    return Date.now() < this.rateLimitCooldownUntil;
+  }
 
   constructor(config?: SupabaseConfig) {
     this.config = config || { url: NEW_SUPABASE_URL, key: NEW_SUPABASE_KEY };
@@ -637,6 +692,29 @@ export class SupabaseService {
 
   // --- ORDERS ---
   public async getOrders(queryStr?: string, recentMonthsOnly: boolean = false): Promise<Order[]> {
+    const cacheKey = `${queryStr || ""}::${recentMonthsOnly ? "1" : "0"}`;
+    if (!queryStr && this.ordersCache && this.ordersCache.recentMonthsOnly === recentMonthsOnly) {
+      const age = Date.now() - this.ordersCache.fetchedAt;
+      if (age < 20000 || (this.isInCooldown() && age < 120000)) {
+        return this.ordersCache.list;
+      }
+    }
+
+    const existingReq = this.ordersInFlight.get(cacheKey);
+    if (existingReq) return existingReq;
+
+    const reqPromise = this._fetchOrdersInternal(queryStr, recentMonthsOnly).finally(() => {
+      this.ordersInFlight.delete(cacheKey);
+    });
+    this.ordersInFlight.set(cacheKey, reqPromise);
+    return reqPromise;
+  }
+
+  private async _fetchOrdersInternal(queryStr?: string, recentMonthsOnly: boolean = false): Promise<Order[]> {
+    if (this.isInCooldown() && !queryStr) {
+      return this.ordersCache?.list || getLocalCache<Order[]>("karolicias_orders_cache", []);
+    }
+
     let primaryOrders: any[] = [];
     let legacyOrders0: any[] = [];
     let legacyOrders1: any[] = [];
@@ -671,15 +749,19 @@ export class SupabaseService {
         const { data, error } = await query
           .order("created_at", { ascending: false })
           .range(from, to);
-        if (error || !data || !Array.isArray(data)) break;
+        if (error) {
+          this.handlePossibleRateLimit(error);
+          break;
+        }
+        if (!data || !Array.isArray(data)) break;
         all.push(...data);
         if (data.length < pageSize) break;
       }
       return all;
     };
 
-    const fetchLegacySupa = async (supaClient: SupabaseClient | null): Promise<any[]> => {
-      if (!supaClient) return [];
+    const fetchLegacySupa = async (supaClient: SupabaseClient | null, urlKey: string): Promise<any[]> => {
+      if (!supaClient || this.blockedLegacyUrls.has(urlKey)) return [];
       try {
         let query = supaClient.from("orders").select("*");
         if (queryStr) {
@@ -688,9 +770,14 @@ export class SupabaseService {
         if (recentMonthsOnly) {
           query = query.gte("created_at", startOfSearchISO);
         }
-        const { data } = await query;
+        const { data, error } = await query;
+        if (error) {
+          this.handlePossibleRateLimit(error, urlKey);
+          return [];
+        }
         return Array.isArray(data) ? data : [];
-      } catch {
+      } catch (err) {
+        this.handlePossibleRateLimit(err, urlKey);
         return [];
       }
     };
@@ -714,12 +801,13 @@ export class SupabaseService {
           );
         }
         return mapped;
-      } catch {
+      } catch (err) {
+        this.handlePossibleRateLimit(err);
         return [];
       }
     };
 
-    const LEGACY_CACHE_TTL_MS = 10 * 60 * 1000;
+    const LEGACY_CACHE_TTL_MS = 15 * 60 * 1000;
     const canUseLegacyCache =
       !queryStr &&
       this.legacyOrdersCache !== null &&
@@ -736,10 +824,10 @@ export class SupabaseService {
     } else {
       const [pRes, l0Res, l1Res, l2Res, l3Res, fbRes] = await Promise.allSettled([
         fetchPrimaryAllPages(),
-        withTimeout(fetchLegacySupa(this.getLegacyClient0()), []),
-        withTimeout(fetchLegacySupa(this.getLegacyClient1()), []),
-        withTimeout(fetchLegacySupa(this.getLegacyClient2()), []),
-        withTimeout(fetchLegacySupa(this.getLegacyClient3()), []),
+        withTimeout(fetchLegacySupa(this.getLegacyClient0(), LEGACY_SUPABASE_URL_0), []),
+        withTimeout(fetchLegacySupa(this.getLegacyClient1(), LEGACY_SUPABASE_URL_1), []),
+        withTimeout(fetchLegacySupa(this.getLegacyClient2(), LEGACY_SUPABASE_URL_2), []),
+        withTimeout(fetchLegacySupa(this.getLegacyClient3(), LEGACY_SUPABASE_URL_3), []),
         withTimeout(fetchFbOrders(), [])
       ]);
 
@@ -901,6 +989,9 @@ export class SupabaseService {
         return copy;
       });
       setLocalCache("karolicias_orders_cache", compactCache);
+      if (!queryStr) {
+        this.ordersCache = { list: unifiedList, fetchedAt: Date.now(), recentMonthsOnly };
+      }
       return unifiedList;
     }
     return getLocalCache<Order[]>("karolicias_orders_cache", []);
@@ -1051,6 +1142,7 @@ export class SupabaseService {
       throw new Error(`Não foi possível gravar seu pedido no banco de dados (${lastDbError || "erro desconhecido"}). Tente novamente ou fale com o atendimento.`);
     }
 
+    this.ordersCache = null;
     const cached = getLocalCache<Order[]>("karolicias_orders_cache", []);
     setLocalCache("karolicias_orders_cache", [savedOrder, ...cached]);
     return savedOrder;
@@ -1110,6 +1202,7 @@ export class SupabaseService {
       return false;
     }
 
+    this.ordersCache = null;
     const cached = getLocalCache<Order[]>("karolicias_orders_cache", []);
     const updated = cached.map(o => o.protocol === protocol || o.id === orderId ? { ...o, status } : o);
     setLocalCache("karolicias_orders_cache", updated);
@@ -1142,6 +1235,7 @@ export class SupabaseService {
       }
     }
 
+    this.ordersCache = null;
     // Banco anterior (uooqgfszuhybybqzcmui) mantido estritamente como somente leitura.
     void updatedPrimary;
   }
@@ -1202,84 +1296,117 @@ export class SupabaseService {
 
   // --- SAKS TICKETS ---
   public async getSaksTickets(): Promise<any[]> {
-    let supaTickets: any[] = [];
-    let legacyTickets: any[] = [];
-    let fbTickets: any[] = [];
-
-    const client = this.getClient();
-    if (client) {
-      try {
-        const { data } = await client.from("saks_tickets").select("*").order("timestamp", { ascending: false });
-        if (data) {
-          supaTickets = data.map(t => ({
-            ...t,
-            protocolo: t.protocolo || t.protocol,
-            nomeCompleto: t.nomeCompleto || t.nome_completo || t.author,
-            produtoEspecifico: t.produtoEspecifico || t.produto_especifico || t.category,
-            descricaoProblema: t.descricaoProblema || t.descricao_problema || t.details,
-            telefoneContato: t.telefoneContato || t.telefone_contato
-          }));
-        }
-      } catch {}
-    }
-
-    const legClient = this.getLegacyClient();
-    if (legClient) {
-      try {
-        const { data } = await legClient.from("saks_tickets").select("*");
-        if (data) legacyTickets = data;
-      } catch {}
-    }
-
-    try {
-      const fbSnap = await getDocs(collection(db, "saks_tickets"));
-      fbTickets = fbSnap.docs.map(d => ({ fbId: d.id, ...d.data() }));
-    } catch {}
-
-    const mergedMap = new Map<string, any>();
-    legacyTickets.forEach(t => {
-      const key = String(t.protocolo || t.id || "").trim();
-      if (key) mergedMap.set(key, t);
-    });
-
-    fbTickets.forEach(t => {
-      const key = String(t.protocolo || t.id || t.fbId || "").trim();
-      if (key) {
-        const existing = mergedMap.get(key);
-        mergedMap.set(key, { ...existing, ...t });
+    if (this.saksCache) {
+      const age = Date.now() - this.saksCache.fetchedAt;
+      if (age < 30000 || (this.isInCooldown() && age < 180000)) {
+        return this.saksCache.list;
       }
-    });
+    }
+    if (this.saksInFlight) return this.saksInFlight;
 
-    supaTickets.forEach(t => {
-      const key = String(t.protocolo || t.id || "").trim();
-      if (key) mergedMap.set(key, t);
-    });
+    this.saksInFlight = (async () => {
+      if (this.isInCooldown()) {
+        return this.saksCache?.list || getLocalCache<any[]>("karolicias_saks_tickets_cache", []);
+      }
 
-    // Filter out Saks without information
-    const list = Array.from(mergedMap.values()).filter(t => {
-      const hasContent = Boolean(
+      let supaTickets: any[] = [];
+      let legacyTickets: any[] = this.saksCache?.leg || [];
+      let fbTickets: any[] = this.saksCache?.fb || [];
+
+      const client = this.getClient();
+      if (client) {
+        try {
+          const { data, error } = await client.from("saks_tickets").select("*").order("timestamp", { ascending: false });
+          if (error) this.handlePossibleRateLimit(error);
+          if (data) {
+            supaTickets = data.map(t => ({
+              ...t,
+              protocolo: t.protocolo || t.protocol,
+              nomeCompleto: t.nomeCompleto || t.nome_completo || t.author,
+              produtoEspecifico: t.produtoEspecifico || t.produto_especifico || t.category,
+              descricaoProblema: t.descricaoProblema || t.descricao_problema || t.details,
+              telefoneContato: t.telefoneContato || t.telefone_contato
+            }));
+          }
+        } catch (err) {
+          this.handlePossibleRateLimit(err);
+        }
+      }
+
+      const needLegacyRefresh = !this.saksCache || (Date.now() - this.saksCache.legacyFetchedAt > 15 * 60 * 1000);
+      let legacyFetchedAt = this.saksCache?.legacyFetchedAt || Date.now();
+
+      if (needLegacyRefresh) {
+        legacyFetchedAt = Date.now();
+        const legClient = this.getLegacyClient();
+        if (legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
+          try {
+            const { data, error } = await legClient.from("saks_tickets").select("*");
+            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_0);
+            if (data) legacyTickets = data;
+          } catch (err) {
+            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_0);
+          }
+        }
+
+        try {
+          const fbSnap = await getDocs(collection(db, "saks_tickets"));
+          fbTickets = fbSnap.docs.map(d => ({ fbId: d.id, ...d.data() }));
+        } catch (err) {
+          this.handlePossibleRateLimit(err);
+        }
+      }
+
+      const mergedMap = new Map<string, any>();
+      legacyTickets.forEach(t => {
+        const key = String(t.protocolo || t.id || "").trim();
+        if (key) mergedMap.set(key, t);
+      });
+
+      fbTickets.forEach(t => {
+        const key = String(t.protocolo || t.id || t.fbId || "").trim();
+        if (key) {
+          const existing = mergedMap.get(key);
+          mergedMap.set(key, { ...existing, ...t });
+        }
+      });
+
+      supaTickets.forEach(t => {
+        const key = String(t.protocolo || t.id || "").trim();
+        if (key) mergedMap.set(key, t);
+      });
+
+      const list = Array.from(mergedMap.values()).filter(t => {
+        const hasContent = Boolean(
+          (t.nomeCompleto && String(t.nomeCompleto).trim().length > 0) ||
+          (t.produtoEspecifico && String(t.produtoEspecifico).trim().length > 0) ||
+          (t.descricaoProblema && String(t.descricaoProblema).trim().length > 0) ||
+          (t.telefoneContato && String(t.telefoneContato).trim().length > 0) ||
+          (t.author && String(t.author).trim().length > 0) ||
+          (t.details && String(t.details).trim().length > 0)
+        );
+        return hasContent;
+      });
+
+      if (list.length > 0) {
+        setLocalCache("karolicias_saks_tickets_cache", list);
+        this.saksCache = { list, fetchedAt: Date.now(), legacyFetchedAt, leg: legacyTickets, fb: fbTickets };
+        return list;
+      }
+
+      const cached = getLocalCache<any[]>("karolicias_saks_tickets_cache", []).filter(t => Boolean(
         (t.nomeCompleto && String(t.nomeCompleto).trim().length > 0) ||
         (t.produtoEspecifico && String(t.produtoEspecifico).trim().length > 0) ||
         (t.descricaoProblema && String(t.descricaoProblema).trim().length > 0) ||
-        (t.telefoneContato && String(t.telefoneContato).trim().length > 0) ||
-        (t.author && String(t.author).trim().length > 0) ||
-        (t.details && String(t.details).trim().length > 0)
-      );
-      return hasContent;
+        (t.telefoneContato && String(t.telefoneContato).trim().length > 0)
+      ));
+      this.saksCache = { list: cached, fetchedAt: Date.now(), legacyFetchedAt, leg: legacyTickets, fb: fbTickets };
+      return cached;
+    })().finally(() => {
+      this.saksInFlight = null;
     });
 
-    if (list.length > 0) {
-      setLocalCache("karolicias_saks_tickets_cache", list);
-      return list;
-    }
-
-    const cached = getLocalCache<any[]>("karolicias_saks_tickets_cache", []);
-    return cached.filter(t => Boolean(
-      (t.nomeCompleto && String(t.nomeCompleto).trim().length > 0) ||
-      (t.produtoEspecifico && String(t.produtoEspecifico).trim().length > 0) ||
-      (t.descricaoProblema && String(t.descricaoProblema).trim().length > 0) ||
-      (t.telefoneContato && String(t.telefoneContato).trim().length > 0)
-    ));
+    return this.saksInFlight;
   }
 
   public async createSaksTicket(ticket: any): Promise<any> {
@@ -1319,6 +1446,7 @@ export class SupabaseService {
       result = payload;
     }
 
+    this.saksCache = null;
     const cached = getLocalCache<any[]>("karolicias_saks_tickets_cache", []);
     setLocalCache("karolicias_saks_tickets_cache", [result, ...cached]);
     return result;
@@ -1341,6 +1469,7 @@ export class SupabaseService {
       } catch {}
     }
 
+    this.saksCache = null;
     const cached = getLocalCache<any[]>("karolicias_saks_tickets_cache", []);
     const updated = cached.map(t => String(t.id) === strId ? { ...t, status } : t);
     setLocalCache("karolicias_saks_tickets_cache", updated);
@@ -1349,73 +1478,107 @@ export class SupabaseService {
 
   // --- SUPPORT MESSAGES ---
   public async getSupportMessages(): Promise<any[]> {
-    let supaSupp: any[] = [];
-    let legacySupp: any[] = [];
-    let fbSupp: any[] = [];
-
-    const client = this.getClient();
-    if (client) {
-      try {
-        const { data } = await client.from("support_messages").select("*").order("timestamp", { ascending: false });
-        if (data) supaSupp = data;
-      } catch {}
-    }
-
-    const legClient = this.getLegacyClient();
-    if (legClient) {
-      try {
-        const { data } = await legClient.from("support_messages").select("*");
-        if (data) legacySupp = data;
-      } catch {}
-    }
-
-    try {
-      const fbSnap = await getDocs(collection(db, "support_messages"));
-      fbSupp = fbSnap.docs.map(d => ({ fbId: d.id, ...d.data() }));
-    } catch {}
-
-    const mergedMap = new Map<string, any>();
-    legacySupp.forEach(sm => {
-      const key = String(sm.protocolo || sm.id || "").trim();
-      if (key) mergedMap.set(key, sm);
-    });
-
-    fbSupp.forEach(sm => {
-      const key = String(sm.protocolo || sm.id || sm.fbId || "").trim();
-      if (key) {
-        const existing = mergedMap.get(key);
-        mergedMap.set(key, { ...existing, ...sm });
+    if (this.supportCache) {
+      const age = Date.now() - this.supportCache.fetchedAt;
+      if (age < 30000 || (this.isInCooldown() && age < 180000)) {
+        return this.supportCache.list;
       }
-    });
+    }
+    if (this.supportInFlight) return this.supportInFlight;
 
-    supaSupp.forEach(sm => {
-      const key = String(sm.protocolo || sm.id || "").trim();
-      if (key) mergedMap.set(key, sm);
-    });
+    this.supportInFlight = (async () => {
+      if (this.isInCooldown()) {
+        return this.supportCache?.list || getLocalCache<any[]>("karolicias_support_messages_cache", []);
+      }
 
-    const list = Array.from(mergedMap.values()).filter(sm => {
-      const hasContent = Boolean(
+      let supaSupp: any[] = [];
+      let legacySupp: any[] = this.supportCache?.leg || [];
+      let fbSupp: any[] = this.supportCache?.fb || [];
+
+      const client = this.getClient();
+      if (client) {
+        try {
+          const { data, error } = await client.from("support_messages").select("*").order("timestamp", { ascending: false });
+          if (error) this.handlePossibleRateLimit(error);
+          if (data) supaSupp = data;
+        } catch (err) {
+          this.handlePossibleRateLimit(err);
+        }
+      }
+
+      const needLegacyRefresh = !this.supportCache || (Date.now() - this.supportCache.legacyFetchedAt > 15 * 60 * 1000);
+      let legacyFetchedAt = this.supportCache?.legacyFetchedAt || Date.now();
+
+      if (needLegacyRefresh) {
+        legacyFetchedAt = Date.now();
+        const legClient = this.getLegacyClient();
+        if (legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
+          try {
+            const { data, error } = await legClient.from("support_messages").select("*");
+            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_0);
+            if (data) legacySupp = data;
+          } catch (err) {
+            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_0);
+          }
+        }
+
+        try {
+          const fbSnap = await getDocs(collection(db, "support_messages"));
+          fbSupp = fbSnap.docs.map(d => ({ fbId: d.id, ...d.data() }));
+        } catch (err) {
+          this.handlePossibleRateLimit(err);
+        }
+      }
+
+      const mergedMap = new Map<string, any>();
+      legacySupp.forEach(sm => {
+        const key = String(sm.protocolo || sm.id || "").trim();
+        if (key) mergedMap.set(key, sm);
+      });
+
+      fbSupp.forEach(sm => {
+        const key = String(sm.protocolo || sm.id || sm.fbId || "").trim();
+        if (key) {
+          const existing = mergedMap.get(key);
+          mergedMap.set(key, { ...existing, ...sm });
+        }
+      });
+
+      supaSupp.forEach(sm => {
+        const key = String(sm.protocolo || sm.id || "").trim();
+        if (key) mergedMap.set(key, sm);
+      });
+
+      const list = Array.from(mergedMap.values()).filter(sm => {
+        const hasContent = Boolean(
+          (sm.nomeCompleto && String(sm.nomeCompleto).trim().length > 0) ||
+          (sm.descricaoAssunto && String(sm.descricaoAssunto).trim().length > 0) ||
+          (sm.assuntoPrincipal && String(sm.assuntoPrincipal).trim().length > 0) ||
+          (sm.telefoneRetorno && String(sm.telefoneRetorno).trim().length > 0) ||
+          (sm.author && String(sm.author).trim().length > 0)
+        );
+        return hasContent;
+      }).map(sm => ({ ...sm, status: "Finalizados" }));
+
+      if (list.length > 0) {
+        setLocalCache("karolicias_support_messages_cache", list);
+        this.supportCache = { list, fetchedAt: Date.now(), legacyFetchedAt, leg: legacySupp, fb: fbSupp };
+        return list;
+      }
+
+      const cached = getLocalCache<any[]>("karolicias_support_messages_cache", []).filter(sm => Boolean(
         (sm.nomeCompleto && String(sm.nomeCompleto).trim().length > 0) ||
         (sm.descricaoAssunto && String(sm.descricaoAssunto).trim().length > 0) ||
         (sm.assuntoPrincipal && String(sm.assuntoPrincipal).trim().length > 0) ||
-        (sm.telefoneRetorno && String(sm.telefoneRetorno).trim().length > 0) ||
-        (sm.author && String(sm.author).trim().length > 0)
-      );
-      return hasContent;
-    }).map(sm => ({ ...sm, status: "Finalizados" }));
+        (sm.telefoneRetorno && String(sm.telefoneRetorno).trim().length > 0)
+      )).map(sm => ({ ...sm, status: "Finalizados" }));
+      this.supportCache = { list: cached, fetchedAt: Date.now(), legacyFetchedAt, leg: legacySupp, fb: fbSupp };
+      return cached;
+    })().finally(() => {
+      this.supportInFlight = null;
+    });
 
-    if (list.length > 0) {
-      setLocalCache("karolicias_support_messages_cache", list);
-      return list;
-    }
-
-    const cached = getLocalCache<any[]>("karolicias_support_messages_cache", []);
-    return cached.filter(sm => Boolean(
-      (sm.nomeCompleto && String(sm.nomeCompleto).trim().length > 0) ||
-      (sm.descricaoAssunto && String(sm.descricaoAssunto).trim().length > 0) ||
-      (sm.assuntoPrincipal && String(sm.assuntoPrincipal).trim().length > 0) ||
-      (sm.telefoneRetorno && String(sm.telefoneRetorno).trim().length > 0)
-    )).map(sm => ({ ...sm, status: "Finalizados" }));
+    return this.supportInFlight;
   }
 
   public async createSupportMessage(msg: any): Promise<any> {
@@ -1446,6 +1609,7 @@ export class SupabaseService {
       result = { id: "supp_" + Date.now(), ...payload };
     }
 
+    this.supportCache = null;
     const cached = getLocalCache<any[]>("karolicias_support_messages_cache", []);
     setLocalCache("karolicias_support_messages_cache", [result, ...cached]);
     return result;
@@ -1468,6 +1632,7 @@ export class SupabaseService {
       } catch {}
     }
 
+    this.supportCache = null;
     const cached = getLocalCache<any[]>("karolicias_support_messages_cache", []);
     const updated = cached.map(sm => (String(sm.id) === strId || String(sm.protocolo) === strId) ? { ...sm, status } : sm);
     setLocalCache("karolicias_support_messages_cache", updated);
@@ -1476,68 +1641,87 @@ export class SupabaseService {
   }
 
   // --- APP SETTINGS & BLOCKED CONFIGS ---
-  public async getBlockedConfigs(): Promise<any> {
-    let supaValue: any = null;
-    let fbValue: any = null;
-    let fbUpdatedMs = 0;
-
-    const client = this.getClient();
-    const legClient = this.getLegacyClient();
-
-    const [supaRes, fbRes] = await Promise.allSettled([
-      client
-        ? client.from("app_settings").select("*").eq("id", "blocked_configs").single()
-        : Promise.resolve({ data: null }),
-      getDoc(doc(db, "app_settings", "blocked_configs"))
-    ]);
-
-    if (supaRes.status === "fulfilled" && (supaRes.value as any)?.data?.value) {
-      supaValue = (supaRes.value as any).data.value;
+  public async getBlockedConfigs(forceRefresh = false): Promise<any> {
+    if (!forceRefresh && this.blockedConfigsCache) {
+      const age = Date.now() - this.blockedConfigsCache.fetchedAt;
+      if (age < 30000 || (this.isInCooldown() && age < 180000)) {
+        return this.blockedConfigsCache.value;
+      }
     }
+    if (this.blockedConfigsInFlight) return this.blockedConfigsInFlight;
 
-    if (!supaValue && legClient) {
+    this.blockedConfigsInFlight = (async () => {
+      if (this.isInCooldown() && this.latestBlockedConfigs) {
+        return this.latestBlockedConfigs;
+      }
+
+      let supaValue: any = null;
+      let fbValue: any = null;
+      let fbUpdatedMs = 0;
+
+      const client = this.getClient();
+      const legClient = this.getLegacyClient();
+
+      const [supaRes, fbRes] = await Promise.allSettled([
+        client
+          ? client.from("app_settings").select("*").eq("id", "blocked_configs").single()
+          : Promise.resolve({ data: null }),
+        getDoc(doc(db, "app_settings", "blocked_configs"))
+      ]);
+
+      if (supaRes.status === "fulfilled" && (supaRes.value as any)?.data?.value) {
+        supaValue = (supaRes.value as any).data.value;
+      }
+
+      if (!supaValue && legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
+        try {
+          const { data } = await legClient.from("app_settings").select("*").eq("id", "blocked_configs").single();
+          if (data?.value) supaValue = data.value;
+        } catch {}
+      }
+
+      if (fbRes.status === "fulfilled" && fbRes.value.exists()) {
+        const fbData = fbRes.value.data();
+        if (fbData?.value) {
+          fbValue = fbData.value;
+          fbUpdatedMs = Number(fbValue?._updatedAt || 0) || (fbData?.updatedAt ? Date.parse(fbData.updatedAt) || 0 : 0);
+        }
+      }
+
+      const supaUpdatedMs = Number(supaValue?._updatedAt || 0);
+      let chosenValue: any = null;
+
+      if (supaValue && fbValue) {
+        chosenValue = fbUpdatedMs > supaUpdatedMs ? fbValue : supaValue;
+      } else {
+        chosenValue = supaValue || fbValue;
+      }
+
+      if (chosenValue) {
+        this.latestBlockedConfigs = chosenValue;
+        this.blockedConfigsCache = { value: chosenValue, fetchedAt: Date.now() };
+        return chosenValue;
+      }
+
       try {
-        const { data } = await legClient.from("app_settings").select("*").eq("id", "blocked_configs").single();
-        if (data?.value) supaValue = data.value;
+        const res = await fetch("/api/blocked-configs", { cache: "no-store" });
+        const contentType = res.headers.get("content-type") || "";
+        if (res.ok && contentType.includes("application/json")) {
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            this.latestBlockedConfigs = data;
+            this.blockedConfigsCache = { value: data, fetchedAt: Date.now() };
+            return data;
+          }
+        }
       } catch {}
-    }
 
-    if (fbRes.status === "fulfilled" && fbRes.value.exists()) {
-      const fbData = fbRes.value.data();
-      if (fbData?.value) {
-        fbValue = fbData.value;
-        fbUpdatedMs = Number(fbValue?._updatedAt || 0) || (fbData?.updatedAt ? Date.parse(fbData.updatedAt) || 0 : 0);
-      }
-    }
+      return this.latestBlockedConfigs || null;
+    })().finally(() => {
+      this.blockedConfigsInFlight = null;
+    });
 
-    const supaUpdatedMs = Number(supaValue?._updatedAt || 0);
-    let chosenValue: any = null;
-
-    if (supaValue && fbValue) {
-      chosenValue = fbUpdatedMs > supaUpdatedMs ? fbValue : supaValue;
-    } else {
-      chosenValue = supaValue || fbValue;
-    }
-
-    if (chosenValue) {
-      this.latestBlockedConfigs = chosenValue;
-      fetch("/api/blocked-configs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(chosenValue)
-      }).catch(() => {});
-      return chosenValue;
-    }
-
-    try {
-      const res = await fetch("/api/blocked-configs", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && typeof data === "object") { this.latestBlockedConfigs = data; return data; }
-      }
-    } catch {}
-
-    return null;
+    return this.blockedConfigsInFlight;
   }
 
   public subscribeToBlockedConfigs(callback: (config: any) => void): () => void {
@@ -1550,7 +1734,8 @@ export class SupabaseService {
     };
 
     fetchLatest();
-    intervalId = setInterval(fetchLatest, 60000);
+    // Realtime (Supabase + Firestore) trata mudanças imediatas; polling de fallback apenas a cada 5 minutos
+    intervalId = setInterval(fetchLatest, 300000);
 
     const client = this.getClient();
     let channel: any = null;
@@ -1560,8 +1745,10 @@ export class SupabaseService {
           .channel("public:app_settings_blocked")
           .on("postgres_changes", { event: "*", schema: "public", table: "app_settings", filter: "id=eq.blocked_configs" }, (payload) => {
             if (payload.new && (payload.new as any).value) {
-              this.latestBlockedConfigs = (payload.new as any).value;
-              callback((payload.new as any).value);
+              const val = (payload.new as any).value;
+              this.latestBlockedConfigs = val;
+              this.blockedConfigsCache = { value: val, fetchedAt: Date.now() };
+              callback(val);
             }
           })
           .subscribe();
@@ -1579,6 +1766,7 @@ export class SupabaseService {
             const curTs = Number(this.latestBlockedConfigs?._updatedAt || 0);
             if (!this.latestBlockedConfigs || fbTs >= curTs) {
               this.latestBlockedConfigs = fbVal;
+              this.blockedConfigsCache = { value: fbVal, fetchedAt: Date.now() };
               callback(fbVal);
             }
           }
@@ -1601,6 +1789,7 @@ export class SupabaseService {
       _updatedAt: nowMs
     };
     this.latestBlockedConfigs = payloadWithTs;
+    this.blockedConfigsCache = { value: payloadWithTs, fetchedAt: nowMs };
 
     const client = this.getClient();
     let supaOk = false;
@@ -1646,57 +1835,89 @@ export class SupabaseService {
 
   // --- MODIFICATION LOGS ---
   public async getModificationLogs(): Promise<any[]> {
-    let supaLogs: any[] = [];
-    let legacyLogs: any[] = [];
-    let fbLogs: any[] = [];
-
-    const client = this.getClient();
-    if (client) {
-      try {
-        const { data } = await client.from("modification_logs").select("*").order("timestamp", { ascending: false });
-        if (data && data.length > 0) supaLogs = data;
-      } catch {}
-    }
-
-    const legClient = this.getLegacyClient();
-    if (legClient) {
-      try {
-        const { data } = await legClient.from("modification_logs").select("*");
-        if (data && data.length > 0) legacyLogs = data;
-      } catch {}
-    }
-
-    try {
-      const fbSnap = await getDocs(collection(db, "modification_logs"));
-      fbLogs = fbSnap.docs.map(d => ({ fbId: d.id, ...d.data() }));
-    } catch {}
-
-    const mergedMap = new Map<string, any>();
-    legacyLogs.forEach(l => {
-      const key = String(l.id || l.timestamp + l.action).trim();
-      if (key) mergedMap.set(key, l);
-    });
-
-    fbLogs.forEach(l => {
-      const key = String(l.id || l.fbId || l.timestamp + l.action).trim();
-      if (key) {
-        const existing = mergedMap.get(key);
-        mergedMap.set(key, { ...existing, ...l });
+    if (this.logsCache) {
+      const age = Date.now() - this.logsCache.fetchedAt;
+      if (age < 30000 || (this.isInCooldown() && age < 180000)) {
+        return this.logsCache.list;
       }
-    });
-
-    supaLogs.forEach(l => {
-      const key = String(l.id || l.timestamp + l.action).trim();
-      if (key) mergedMap.set(key, l);
-    });
-
-    const list = Array.from(mergedMap.values());
-    if (list.length > 0) {
-      setLocalCache("karolicias_modification_logs", list);
-      return list;
     }
+    if (this.logsInFlight) return this.logsInFlight;
 
-    return getLocalCache<any[]>("karolicias_modification_logs", []);
+    this.logsInFlight = (async () => {
+      if (this.isInCooldown()) {
+        return this.logsCache?.list || getLocalCache<any[]>("karolicias_modification_logs", []);
+      }
+
+      let supaLogs: any[] = [];
+      let legacyLogs: any[] = this.logsCache?.leg || [];
+      let fbLogs: any[] = this.logsCache?.fb || [];
+
+      const client = this.getClient();
+      if (client) {
+        try {
+          const { data, error } = await client.from("modification_logs").select("*").order("timestamp", { ascending: false }).limit(200);
+          if (error) this.handlePossibleRateLimit(error);
+          if (data && data.length > 0) supaLogs = data;
+        } catch (err) {
+          this.handlePossibleRateLimit(err);
+        }
+      }
+
+      const needLegacyRefresh = !this.logsCache || (Date.now() - this.logsCache.legacyFetchedAt > 15 * 60 * 1000);
+      let legacyFetchedAt = this.logsCache?.legacyFetchedAt || Date.now();
+
+      if (needLegacyRefresh) {
+        legacyFetchedAt = Date.now();
+        const legClient = this.getLegacyClient();
+        if (legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
+          try {
+            const { data } = await legClient.from("modification_logs").select("*").limit(200);
+            if (data && data.length > 0) legacyLogs = data;
+          } catch {}
+        }
+
+        try {
+          const fbSnap = await getDocs(query(collection(db, "modification_logs"), limit(200)));
+          fbLogs = fbSnap.docs.map(d => ({ fbId: d.id, ...d.data() }));
+        } catch (err) {
+          this.handlePossibleRateLimit(err);
+        }
+      }
+
+      const mergedMap = new Map<string, any>();
+      legacyLogs.forEach(l => {
+        const key = String(l.id || l.timestamp + l.action).trim();
+        if (key) mergedMap.set(key, l);
+      });
+
+      fbLogs.forEach(l => {
+        const key = String(l.id || l.fbId || l.timestamp + l.action).trim();
+        if (key) {
+          const existing = mergedMap.get(key);
+          mergedMap.set(key, { ...existing, ...l });
+        }
+      });
+
+      supaLogs.forEach(l => {
+        const key = String(l.id || l.timestamp + l.action).trim();
+        if (key) mergedMap.set(key, l);
+      });
+
+      const list = Array.from(mergedMap.values());
+      if (list.length > 0) {
+        setLocalCache("karolicias_modification_logs", list);
+        this.logsCache = { list, fetchedAt: Date.now(), legacyFetchedAt, leg: legacyLogs, fb: fbLogs };
+        return list;
+      }
+
+      const cached = getLocalCache<any[]>("karolicias_modification_logs", []);
+      this.logsCache = { list: cached, fetchedAt: Date.now(), legacyFetchedAt, leg: legacyLogs, fb: fbLogs };
+      return cached;
+    })().finally(() => {
+      this.logsInFlight = null;
+    });
+
+    return this.logsInFlight;
   }
 
   public subscribeToModificationLogs(callback: (logs: any[]) => void): () => void {
@@ -1707,6 +1928,7 @@ export class SupabaseService {
         channel = client
           .channel("public:modification_logs")
           .on("postgres_changes", { event: "*", schema: "public", table: "modification_logs" }, async () => {
+            this.logsCache = null;
             const logs = await this.getModificationLogs();
             callback(logs);
           })
@@ -1739,6 +1961,7 @@ export class SupabaseService {
       } catch {}
     }
 
+    this.logsCache = null;
     const current = getLocalCache<any[]>("karolicias_modification_logs", []);
     const updated = [logData, ...current];
     setLocalCache("karolicias_modification_logs", updated);
@@ -1751,198 +1974,461 @@ export class SupabaseService {
     const cleanU2 = (u2 || "").trim().toLowerCase();
     if (!cleanU1 || !cleanU2) return [];
 
-    let supaMsgs: any[] = [];
-    let fbMsgs: any[] = [];
+    const pairKey = [cleanU1, cleanU2].sort().join("::");
+    const inFlight = this.chatPairInFlight.get(pairKey);
+    if (inFlight) return inFlight;
 
-    const matchesPair = (m: any) => {
-      const s = String(m.sender_email || "").trim().toLowerCase();
-      const r = String(m.receiver_email || "").trim().toLowerCase();
-      return (s === cleanU1 && r === cleanU2) || (s === cleanU2 && r === cleanU1);
-    };
+    const req = (async () => {
+      if (this.isInCooldown()) {
+        return getLocalCache<any[]>(`karolicias_chat_${cleanU1}_${cleanU2}`, []);
+      }
 
-    // 1. Fetch chat messages from Primary Supabase + Previous Primary (Read-Only) + Firebase
-    const client = this.getClient();
-    if (client) {
-      try {
-        const { data } = await client
-          .from("chat_messages")
-          .select("*")
-          .or(`and(sender_email.ilike.${cleanU1},receiver_email.ilike.${cleanU2}),and(sender_email.ilike.${cleanU2},receiver_email.ilike.${cleanU1})`)
-          .order("created_at", { ascending: true });
-        if (data) supaMsgs = data.filter(matchesPair);
-      } catch {}
-    }
+      let supaMsgs: any[] = [];
+      let fbMsgs: any[] = [];
 
-    const leg0 = this.getLegacyClient0();
-    if (leg0) {
-      try {
-        const { data } = await leg0
-          .from("chat_messages")
-          .select("*")
-          .or(`and(sender_email.ilike.${cleanU1},receiver_email.ilike.${cleanU2}),and(sender_email.ilike.${cleanU2},receiver_email.ilike.${cleanU1})`)
-          .order("created_at", { ascending: true });
-        if (data) supaMsgs = [...data.filter(matchesPair), ...supaMsgs];
-      } catch {}
-    }
+      const matchesPair = (m: any) => {
+        const s = String(m.sender_email || "").trim().toLowerCase();
+        const r = String(m.receiver_email || "").trim().toLowerCase();
+        return (s === cleanU1 && r === cleanU2) || (s === cleanU2 && r === cleanU1);
+      };
 
-    try {
-      const fbSnap = await getDocs(collection(db, "chat_messages"));
-      fbSnap.docs.forEach(d => {
-        const msg = d.data();
-        if (matchesPair(msg)) {
-          fbMsgs.push({ fbId: d.id, ...msg });
+      const client = this.getClient();
+      if (client) {
+        try {
+          const { data, error } = await client
+            .from("chat_messages")
+            .select("*")
+            .or(`and(sender_email.ilike.${cleanU1},receiver_email.ilike.${cleanU2}),and(sender_email.ilike.${cleanU2},receiver_email.ilike.${cleanU1})`)
+            .order("created_at", { ascending: false })
+            .limit(300);
+          if (error) this.handlePossibleRateLimit(error);
+          if (data) supaMsgs = data.filter(matchesPair);
+        } catch (err) {
+          this.handlePossibleRateLimit(err);
         }
+      }
+
+      // Legacy 0 é somente leitura histórica: buscar 1x por sessão para este par
+      if (this.legacyChatPairCache.has(pairKey)) {
+        const cachedLeg = this.legacyChatPairCache.get(pairKey) || [];
+        supaMsgs = [...cachedLeg, ...supaMsgs];
+      } else {
+        const leg0 = this.getLegacyClient0();
+        if (leg0 && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
+          try {
+            const { data, error } = await leg0
+              .from("chat_messages")
+              .select("*")
+              .or(`and(sender_email.ilike.${cleanU1},receiver_email.ilike.${cleanU2}),and(sender_email.ilike.${cleanU2},receiver_email.ilike.${cleanU1})`)
+              .order("created_at", { ascending: true })
+              .limit(300);
+            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_0);
+            const legFiltered = data ? data.filter(matchesPair) : [];
+            this.legacyChatPairCache.set(pairKey, legFiltered);
+            supaMsgs = [...legFiltered, ...supaMsgs];
+          } catch (err) {
+            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_0);
+          }
+        }
+      }
+
+      // Firestore: consulta filtrada apenas pelo participante não-admin (sem scan global)
+      const targetUser = cleanU1 === "admin@karolicias.com.br" ? cleanU2 : cleanU1;
+      try {
+        const [sentSnap, recSnap] = await Promise.all([
+          getDocs(query(collection(db, "chat_messages"), where("sender_email", "==", targetUser), limit(150))),
+          getDocs(query(collection(db, "chat_messages"), where("receiver_email", "==", targetUser), limit(150)))
+        ]);
+        const seenFb = new Set<string>();
+        [...sentSnap.docs, ...recSnap.docs].forEach(d => {
+          if (seenFb.has(d.id)) return;
+          seenFb.add(d.id);
+          const msg = d.data();
+          if (matchesPair(msg)) {
+            fbMsgs.push({ fbId: d.id, ...msg });
+          }
+        });
+      } catch (err) {
+        this.handlePossibleRateLimit(err);
+      }
+
+      const mergedMap = new Map<string, any>();
+      fbMsgs.forEach(m => {
+        const key = String(m.id || m.fbId || `${m.sender_email}_${m.receiver_email}_${m.created_at}_${m.message}`);
+        mergedMap.set(key, m);
       });
-    } catch {}
 
-    const mergedMap = new Map<string, any>();
-    fbMsgs.forEach(m => {
-      const key = String(m.id || m.fbId || `${m.sender_email}_${m.receiver_email}_${m.created_at}_${m.message}`);
-      mergedMap.set(key, m);
+      supaMsgs.forEach(m => {
+        const key = String(m.id || `${m.sender_email}_${m.receiver_email}_${m.created_at}_${m.message}`);
+        mergedMap.set(key, m);
+      });
+
+      const list = Array.from(mergedMap.values());
+      list.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+
+      setLocalCache(`karolicias_chat_${cleanU1}_${cleanU2}`, list);
+      return list;
+    })().finally(() => {
+      this.chatPairInFlight.delete(pairKey);
     });
 
-    supaMsgs.forEach(m => {
-      const key = String(m.id || `${m.sender_email}_${m.receiver_email}_${m.created_at}_${m.message}`);
-      mergedMap.set(key, m);
-    });
-
-    const list = Array.from(mergedMap.values());
-    list.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-    
-    setLocalCache(`karolicias_chat_${cleanU1}_${cleanU2}`, list);
-    return list;
+    this.chatPairInFlight.set(pairKey, req);
+    return req;
   }
 
-  public async getUnreadCount(r: string): Promise<number> {
+  public async getUnreadCount(r: string, forceRefresh = false): Promise<number> {
     const cleanR = (r || "").trim().toLowerCase();
     if (!cleanR) return 0;
 
-    let total = 0;
+    const cached = this.unreadCountCache.get(cleanR);
+    if (!forceRefresh && cached) {
+      const age = Date.now() - cached.fetchedAt;
+      if (age < 15000 || (this.isInCooldown() && age < 120000)) {
+        return cached.count;
+      }
+    }
+    if (this.isInCooldown() && cached) return cached.count;
+
+    const unreadIds = new Set<string>();
     const client = this.getClient();
     if (client) {
       try {
-        const { count } = await client
+        const { data, error } = await client
           .from("chat_messages")
-          .select("id", { count: "exact", head: true })
+          .select("id, sender_email, created_at, message")
           .ilike("receiver_email", cleanR)
-          .eq("read", false);
-        total += count || 0;
-      } catch {}
-    }
-
-    const leg0 = this.getLegacyClient0();
-    if (leg0) {
-      try {
-        const { count } = await leg0
-          .from("chat_messages")
-          .select("id", { count: "exact", head: true })
-          .ilike("receiver_email", cleanR)
-          .eq("read", false);
-        total += count || 0;
-      } catch {}
-    }
-
-    return total;
-  }
-
-  public async getContactsWithUnread(): Promise<any[]> {
-    let allMsgs: any[] = [];
-
-    const client = this.getClient();
-    if (client) {
-      try {
-        const { data } = await client.from("chat_messages").select("*");
-        if (data) allMsgs = [...data];
-      } catch {}
-    }
-
-    const leg0 = this.getLegacyClient0();
-    if (leg0) {
-      try {
-        const { data } = await leg0.from("chat_messages").select("*");
-        if (data) allMsgs = [...allMsgs, ...data];
-      } catch {}
+          .eq("read", false)
+          .limit(100);
+        if (error) this.handlePossibleRateLimit(error);
+        if (data) {
+          data.forEach(m => {
+            const key = String(m.id || `${m.sender_email}_${cleanR}_${m.created_at}_${m.message}`);
+            unreadIds.add(key);
+          });
+        }
+      } catch (err) {
+        this.handlePossibleRateLimit(err);
+      }
     }
 
     try {
-      const fbSnap = await getDocs(collection(db, "chat_messages"));
+      const fbSnap = await getDocs(
+        query(collection(db, "chat_messages"), where("receiver_email", "==", cleanR), limit(100))
+      );
       fbSnap.docs.forEach(d => {
-        allMsgs.push({ fbId: d.id, ...d.data() });
+        const m = d.data();
+        if (!m.read) {
+          const key = String(m.id || d.id || `${m.sender_email}_${cleanR}_${m.created_at}_${m.message}`);
+          unreadIds.add(key);
+        }
       });
-    } catch {}
+    } catch (err) {
+      this.handlePossibleRateLimit(err);
+    }
 
-    const contactsMap: Record<string, any> = {};
-    allMsgs.forEach((msg: any) => {
-      const senderClean = String(msg.sender_email || "").trim().toLowerCase();
-      const receiverClean = String(msg.receiver_email || "").trim().toLowerCase();
-      const isFromAdmin = senderClean === 'admin@karolicias.com.br';
-      const contactEmail = isFromAdmin ? receiverClean : senderClean;
-      if (!contactEmail || contactEmail === 'admin@karolicias.com.br') return;
+    this.unreadCountCache.set(cleanR, { count: unreadIds.size, fetchedAt: Date.now() });
+    return unreadIds.size;
+  }
 
-      if (!contactsMap[contactEmail]) {
-        contactsMap[contactEmail] = {
-          email: contactEmail,
-          unreadCount: 0,
-          lastMessageAt: msg.created_at,
-          lastMessageSender: senderClean,
-          lastMessageText: msg.message || ""
-        };
-      } else {
-        const currentLastTime = new Date(contactsMap[contactEmail].lastMessageAt).getTime();
-        const msgTime = new Date(msg.created_at).getTime();
-        if (msgTime > currentLastTime) {
-          contactsMap[contactEmail].lastMessageAt = msg.created_at;
-          contactsMap[contactEmail].lastMessageSender = senderClean;
-          contactsMap[contactEmail].lastMessageText = msg.message || "";
+  public async getLatestUnreadMessage(receiver: string): Promise<any | null> {
+    const cleanR = (receiver || "").trim().toLowerCase();
+    if (!cleanR || this.isInCooldown()) return null;
+
+    let latest: any = null;
+
+    const client = this.getClient();
+    if (client) {
+      try {
+        const { data, error } = await client
+          .from("chat_messages")
+          .select("*")
+          .ilike("receiver_email", cleanR)
+          .eq("read", false)
+          .order("created_at", { ascending: false })
+          .limit(1);
+        if (error) this.handlePossibleRateLimit(error);
+        if (data && data.length > 0) {
+          latest = data[0];
+        }
+      } catch (err) {
+        this.handlePossibleRateLimit(err);
+      }
+    }
+
+    try {
+      const fbSnap = await getDocs(
+        query(collection(db, "chat_messages"), where("receiver_email", "==", cleanR), limit(50))
+      );
+      fbSnap.docs.forEach(d => {
+        const m: any = { fbId: d.id, ...d.data() };
+        if (!m.read && (!latest || new Date(m.created_at).getTime() > new Date(latest.created_at).getTime())) {
+          latest = m;
+        }
+      });
+    } catch (err) {
+      this.handlePossibleRateLimit(err);
+    }
+
+    return latest;
+  }
+
+  public subscribeToIncomingChat(receiver: string, onNewMessage: (msg: any) => void): () => void {
+    const cleanR = (receiver || "").trim().toLowerCase();
+    if (!cleanR) return () => {};
+
+    const seenIds = new Set<string>();
+    const startTime = Date.now() - 5000;
+
+    let unsubFirestore: (() => void) | null = null;
+    try {
+      const chatQuery = query(
+        collection(db, "chat_messages"),
+        orderBy("created_at", "desc"),
+        limit(25)
+      );
+      unsubFirestore = onSnapshot(chatQuery, (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "added" || change.type === "modified") {
+            const data = change.doc.data();
+            const rec = String(data.receiver_email || "").trim().toLowerCase();
+            const isTarget = cleanR === "admin@karolicias.com.br"
+              ? rec === "admin@karolicias.com.br" || rec.includes("admin") || rec.includes("karolicias")
+              : rec === cleanR;
+
+            if (isTarget && !data.read) {
+              const msgId = String(data.id || change.doc.id);
+              const createdAt = new Date(data.created_at || Date.now()).getTime();
+              if (!seenIds.has(msgId) && createdAt > startTime) {
+                seenIds.add(msgId);
+                this.contactsCache = null;
+                this.unreadCountCache.delete(cleanR);
+                onNewMessage({ id: msgId, ...data });
+              }
+            }
+          }
+        });
+      }, (err) => {
+        this.handlePossibleRateLimit(err);
+        console.warn("Realtime chat snapshot warning:", err);
+      });
+    } catch (e) {
+      console.warn("Failed to subscribe to chat messages via firestore:", e);
+    }
+
+    let supaChannel: any = null;
+    const client = this.getClient();
+    if (client) {
+      try {
+        supaChannel = client
+          .channel(`chat_alerts_${cleanR.replace(/[^a-z0-9]/g, "_")}`)
+          .on(
+            "postgres_changes",
+            { event: "INSERT", schema: "public", table: "chat_messages" },
+            (payload) => {
+              const data = payload.new;
+              if (!data) return;
+              const rec = String(data.receiver_email || "").trim().toLowerCase();
+              const isTarget = cleanR === "admin@karolicias.com.br"
+                ? rec === "admin@karolicias.com.br" || rec.includes("admin") || rec.includes("karolicias")
+                : rec === cleanR;
+              if (isTarget && !data.read) {
+                const msgId = String(data.id || payload.commit_timestamp);
+                if (!seenIds.has(msgId)) {
+                  seenIds.add(msgId);
+                  this.contactsCache = null;
+                  this.unreadCountCache.delete(cleanR);
+                  onNewMessage(data);
+                }
+              }
+            }
+          )
+          .subscribe();
+      } catch {}
+    }
+
+    return () => {
+      if (unsubFirestore) {
+        try { unsubFirestore(); } catch {}
+      }
+      if (supaChannel && client) {
+        try { client.removeChannel(supaChannel); } catch {}
+      }
+    };
+  }
+
+  public async getContactsWithUnread(forceRefresh = false): Promise<any[]> {
+    if (!forceRefresh && this.contactsCache) {
+      const age = Date.now() - this.contactsCache.fetchedAt;
+      if (age < 15000 || (this.isInCooldown() && age < 120000)) {
+        return this.contactsCache.list;
+      }
+    }
+    if (this.contactsInFlight) return this.contactsInFlight;
+
+    this.contactsInFlight = (async () => {
+      if (this.isInCooldown()) {
+        return this.contactsCache?.list || getLocalCache<any[]>("karolicias_contacts_cache", []);
+      }
+
+      let allMsgs: any[] = [];
+
+      const client = this.getClient();
+      if (client) {
+        try {
+          const { data, error } = await client
+            .from("chat_messages")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .limit(500);
+          if (error) this.handlePossibleRateLimit(error);
+          if (data) allMsgs = [...data];
+        } catch (err) {
+          this.handlePossibleRateLimit(err);
         }
       }
 
-      if (receiverClean === 'admin@karolicias.com.br' && !msg.read) {
-        contactsMap[contactEmail].unreadCount += 1;
+      // Legacy 0 é histórico somente leitura: cachear por 30 minutos
+      const legCacheValid =
+        this.legacyChatAllCache && Date.now() - this.legacyChatAllCache.fetchedAt < 30 * 60 * 1000;
+      if (legCacheValid && this.legacyChatAllCache) {
+        allMsgs = [...allMsgs, ...this.legacyChatAllCache.data];
+      } else {
+        const leg0 = this.getLegacyClient0();
+        if (leg0 && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
+          try {
+            const { data, error } = await leg0
+              .from("chat_messages")
+              .select("*")
+              .order("created_at", { ascending: false })
+              .limit(500);
+            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_0);
+            const legList = data || [];
+            this.legacyChatAllCache = { fetchedAt: Date.now(), data: legList };
+            allMsgs = [...allMsgs, ...legList];
+          } catch (err) {
+            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_0);
+          }
+        }
       }
+
+      try {
+        const fbSnap = await getDocs(
+          query(collection(db, "chat_messages"), orderBy("created_at", "desc"), limit(250))
+        );
+        fbSnap.docs.forEach(d => {
+          allMsgs.push({ fbId: d.id, ...d.data() });
+        });
+      } catch (err) {
+        this.handlePossibleRateLimit(err);
+      }
+
+      const contactsMap: Record<string, any> = {};
+      allMsgs.forEach((msg: any) => {
+        const senderClean = String(msg.sender_email || "").trim().toLowerCase();
+        const receiverClean = String(msg.receiver_email || "").trim().toLowerCase();
+        const isFromAdmin = senderClean === 'admin@karolicias.com.br';
+        const contactEmail = isFromAdmin ? receiverClean : senderClean;
+        if (!contactEmail || contactEmail === 'admin@karolicias.com.br') return;
+
+        if (!contactsMap[contactEmail]) {
+          contactsMap[contactEmail] = {
+            email: contactEmail,
+            unreadCount: 0,
+            lastMessageAt: msg.created_at,
+            lastMessageSender: senderClean,
+            lastMessageText: msg.message || ""
+          };
+        } else {
+          const currentLastTime = new Date(contactsMap[contactEmail].lastMessageAt).getTime();
+          const msgTime = new Date(msg.created_at).getTime();
+          if (msgTime > currentLastTime) {
+            contactsMap[contactEmail].lastMessageAt = msg.created_at;
+            contactsMap[contactEmail].lastMessageSender = senderClean;
+            contactsMap[contactEmail].lastMessageText = msg.message || "";
+          }
+        }
+
+        if (receiverClean === 'admin@karolicias.com.br' && !msg.read) {
+          contactsMap[contactEmail].unreadCount += 1;
+        }
+      });
+
+      try {
+        const avatarsMap = await this.getUserAvatarsMap();
+        Object.keys(contactsMap).forEach(emailKey => {
+          const av = avatarsMap[emailKey];
+          if (av) {
+            if (av.avatar_url) contactsMap[emailKey].avatar_url = av.avatar_url;
+            if (av.nome) contactsMap[emailKey].name = av.nome;
+            if (av.telefone) contactsMap[emailKey].phone = av.telefone;
+          }
+        });
+      } catch {}
+
+      const contacts = Object.values(contactsMap).sort((a: any, b: any) => {
+        const aWaiting = a.unreadCount > 0 && a.lastMessageSender !== 'admin@karolicias.com.br';
+        const bWaiting = b.unreadCount > 0 && b.lastMessageSender !== 'admin@karolicias.com.br';
+        if (aWaiting && !bWaiting) return -1;
+        if (!aWaiting && bWaiting) return 1;
+        return new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime();
+      });
+
+      this.contactsCache = { list: contacts, fetchedAt: Date.now() };
+      setLocalCache("karolicias_contacts_cache", contacts);
+      return contacts;
+    })().finally(() => {
+      this.contactsInFlight = null;
     });
 
-    const contacts = Object.values(contactsMap).sort((a: any, b: any) => {
-      const aWaiting = a.unreadCount > 0 && a.lastMessageSender !== 'admin@karolicias.com.br';
-      const bWaiting = b.unreadCount > 0 && b.lastMessageSender !== 'admin@karolicias.com.br';
-      if (aWaiting && !bWaiting) return -1;
-      if (!aWaiting && bWaiting) return 1;
-      return new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime();
-    });
-
-    setLocalCache("karolicias_contacts_cache", contacts);
-    return contacts;
+    return this.contactsInFlight;
   }
 
   public async sendMessage(sender: string, receiver: string, message: string): Promise<boolean> {
     const cleanSender = (sender || "").trim().toLowerCase();
     const cleanReceiver = (receiver || "").trim().toLowerCase();
-    if (!cleanSender || !cleanReceiver || !message.trim()) return false;
+    const cleanText = (message || "").trim();
+    if (!cleanSender || !cleanReceiver || !cleanText) return false;
+
+    const msgId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `msg_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
     const payload = {
+      id: msgId,
       sender_email: cleanSender,
       receiver_email: cleanReceiver,
-      message,
+      message: cleanText,
       read: false,
       created_at: new Date().toISOString()
     };
+
+    let supaSuccess = false;
+    let fbSuccess = false;
 
     const client = this.getClient();
     if (client) {
       try {
         const { error } = await client.from("chat_messages").insert(payload);
-        if (error) {
-          console.error("Error inserting chat message:", error);
-          return false;
+        if (!error) {
+          supaSuccess = true;
+        } else {
+          console.error("Error inserting chat message into Supabase:", error);
         }
-        return true;
       } catch (e) {
-        console.error("Exception in sendMessage:", e);
-        return false;
+        console.error("Exception in Supabase sendMessage:", e);
       }
     }
 
-    return false;
+    try {
+      await setDoc(doc(db, "chat_messages", msgId), payload);
+      fbSuccess = true;
+    } catch (fbErr) {
+      console.warn("Firestore chat write error:", fbErr);
+    }
+
+    this.contactsCache = null;
+    this.unreadCountCache.delete(cleanReceiver);
+    return supaSuccess || fbSuccess;
   }
 
   public async markMessagesAsRead(sender: string, receiver: string): Promise<boolean> {
@@ -1962,76 +2448,191 @@ export class SupabaseService {
       } catch {}
     }
 
+    try {
+      const fbSnap = await getDocs(
+        query(collection(db, "chat_messages"), where("sender_email", "==", cleanSender), limit(100))
+      );
+      await Promise.all(
+        fbSnap.docs
+          .filter(d => {
+            const m = d.data();
+            return String(m.receiver_email || "").trim().toLowerCase() === cleanReceiver && !m.read;
+          })
+          .map(d => updateDoc(doc(db, "chat_messages", d.id), { read: true }).catch(() => {}))
+      );
+    } catch {}
+
+    this.contactsCache = null;
+    this.unreadCountCache.delete(cleanReceiver);
+    if (typeof window !== "undefined") {
+      try {
+        window.dispatchEvent(new CustomEvent("karolicias_chat_read", { detail: { receiver: cleanReceiver } }));
+      } catch {}
+    }
     return true;
   }
 
   // --- APP USERS ---
   public async updateUserPresence(email: string): Promise<void> {
+    if (this.isInCooldown()) return;
     const client = this.getClient();
     if (client) {
       try {
-        await client.from("user_presence").upsert({ email, last_active_at: new Date().toISOString() });
-      } catch {}
+        const { error } = await client.from("user_presence").upsert({ email, last_active_at: new Date().toISOString() });
+        if (error) this.handlePossibleRateLimit(error);
+      } catch (err) {
+        this.handlePossibleRateLimit(err);
+      }
     }
   }
 
-  public async getOnlineUsersDetailed(): Promise<OnlineUser[]> {
-    const client = this.getClient();
-    if (!client) return [];
+  public async getOnlineUsersDetailed(forceRefresh = false): Promise<OnlineUser[]> {
+    if (!forceRefresh && this.onlineCache) {
+      const age = Date.now() - this.onlineCache.fetchedAt;
+      if (age < 25000 || (this.isInCooldown() && age < 120000)) {
+        return this.onlineCache.list;
+      }
+    }
+    if (this.onlineInFlight) return this.onlineInFlight;
 
-    try {
-      // 1. Buscar registros de presença mais recentes
-      const { data: presenceData, error: presErr } = await client
-        .from("user_presence")
-        .select("*")
-        .order("last_active_at", { ascending: false });
+    this.onlineInFlight = (async () => {
+      if (this.isInCooldown() && this.onlineCache) {
+        return this.onlineCache.list;
+      }
 
-      if (presErr || !presenceData) return [];
+      const client = this.getClient();
+      if (!client) return [];
 
-      // 2. Buscar dados de perfil de usuários para vincular nome e telefone
-      let usersMap: Record<string, any> = {};
       try {
-        const { data: usersData } = await client.from("app_users").select("email, nome, telefone, role");
-        if (usersData) {
-          usersData.forEach(u => {
-            const k = String(u.email || "").trim().toLowerCase();
-            if (k) usersMap[k] = u;
-          });
+        const { data: presenceData, error: presErr } = await client
+          .from("user_presence")
+          .select("*")
+          .order("last_active_at", { ascending: false })
+          .limit(100);
+
+        if (presErr) {
+          this.handlePossibleRateLimit(presErr);
+          return this.onlineCache?.list || [];
         }
+        if (!presenceData) return [];
+
+        let usersMap: Record<string, any> = {};
+        if (this.appUsersCache && this.appUsersCache.list.length > 0) {
+          this.appUsersCache.list.forEach(u => {
+            const k = String(u.email || "").trim().toLowerCase();
+            if (k) usersMap[k] = { ...u };
+          });
+        } else {
+          try {
+            const { data: usersData } = await client.from("app_users").select("email, nome, telefone, role");
+            if (usersData) {
+              usersData.forEach(u => {
+                const k = String(u.email || "").trim().toLowerCase();
+                if (k) usersMap[k] = { ...u };
+              });
+            }
+          } catch {}
+        }
+
+        try {
+          const avatarsMap = await this.getUserAvatarsMap();
+          Object.entries(avatarsMap).forEach(([k, av]) => {
+            usersMap[k] = {
+              ...usersMap[k],
+              nome: av.nome || usersMap[k]?.nome,
+              telefone: av.telefone || usersMap[k]?.telefone,
+              avatar_url: av.avatar_url || usersMap[k]?.avatar_url || ""
+            };
+          });
+        } catch {}
+
+        const now = Date.now();
+        const thresholdMs = 120 * 1000;
+
+        const onlineList: OnlineUser[] = [];
+        const seen = new Set<string>();
+
+        presenceData.forEach(item => {
+          if (!item.email || !item.last_active_at) return;
+          const diffMs = now - new Date(item.last_active_at).getTime();
+          if (diffMs < thresholdMs) {
+            const emailKey = String(item.email).trim().toLowerCase();
+            if (!seen.has(emailKey)) {
+              seen.add(emailKey);
+              const userProfile = usersMap[emailKey];
+              onlineList.push({
+                email: item.email,
+                name: userProfile?.nome || item.email.split("@")[0],
+                phone: userProfile?.telefone || "",
+                role: userProfile?.role || (emailKey.includes("admin") || emailKey.includes("gestor") ? "gestor" : "cliente"),
+                avatar_url: userProfile?.avatar_url || "",
+                lastActiveAt: item.last_active_at,
+                secondsAgo: Math.max(0, Math.round(diffMs / 1000))
+              });
+            }
+          }
+        });
+
+        this.onlineCache = { list: onlineList, fetchedAt: Date.now() };
+        return onlineList;
+      } catch (e) {
+        this.handlePossibleRateLimit(e);
+        console.warn("Error in getOnlineUsersDetailed:", e);
+        return this.onlineCache?.list || [];
+      }
+    })().finally(() => {
+      this.onlineInFlight = null;
+    });
+
+    return this.onlineInFlight;
+  }
+
+  private avatarCache: { map: Record<string, any>; fetchedAt: number } | null = null;
+
+  public async getUserAvatarsMap(forceRefresh = false): Promise<Record<string, any>> {
+    if (!forceRefresh && this.avatarCache) {
+      const age = Date.now() - this.avatarCache.fetchedAt;
+      if (age < 60000 || (this.isInCooldown() && age < 300000)) {
+        return this.avatarCache.map;
+      }
+    }
+    if (this.avatarsInFlight) return this.avatarsInFlight;
+
+    this.avatarsInFlight = (async () => {
+      const map: Record<string, any> = {};
+
+      if (!this.isInCooldown()) {
+        try {
+          const avSnap = await getDocs(collection(db, "user_avatars"));
+          avSnap.docs.forEach(d => {
+            const data = d.data();
+            const k = String(data.email || d.id || "").trim().toLowerCase();
+            if (k) {
+              map[k] = { ...map[k], ...data };
+            }
+          });
+        } catch (err) {
+          this.handlePossibleRateLimit(err);
+        }
+      }
+
+      try {
+        const cached = getLocalCache<any[]>("karolicias_app_users", []);
+        cached.forEach(u => {
+          const k = String(u.email || "").trim().toLowerCase();
+          if (k && u.avatar_url && !map[k]?.avatar_url) {
+            map[k] = { ...map[k], nome: u.nome, telefone: u.telefone, avatar_url: u.avatar_url };
+          }
+        });
       } catch {}
 
-      const now = Date.now();
-      // Janela de 120 segundos (2 minutos) para presença estável em tempo real
-      const thresholdMs = 120 * 1000;
+      this.avatarCache = { map, fetchedAt: Date.now() };
+      return map;
+    })().finally(() => {
+      this.avatarsInFlight = null;
+    });
 
-      const onlineList: OnlineUser[] = [];
-      const seen = new Set<string>();
-
-      presenceData.forEach(item => {
-        if (!item.email || !item.last_active_at) return;
-        const diffMs = now - new Date(item.last_active_at).getTime();
-        if (diffMs < thresholdMs) {
-          const emailKey = String(item.email).trim().toLowerCase();
-          if (!seen.has(emailKey)) {
-            seen.add(emailKey);
-            const userProfile = usersMap[emailKey];
-            onlineList.push({
-              email: item.email,
-              name: userProfile?.nome || item.email.split("@")[0],
-              phone: userProfile?.telefone || "",
-              role: userProfile?.role || (emailKey.includes("admin") || emailKey.includes("gestor") ? "gestor" : "cliente"),
-              lastActiveAt: item.last_active_at,
-              secondsAgo: Math.max(0, Math.round(diffMs / 1000))
-            });
-          }
-        }
-      });
-
-      return onlineList;
-    } catch (e) {
-      console.warn("Error in getOnlineUsersDetailed:", e);
-      return [];
-    }
+    return this.avatarsInFlight;
   }
 
   public async getOnlineUsers(): Promise<string[]> {
@@ -2063,6 +2664,7 @@ export class SupabaseService {
       } catch {}
     }
 
+    this.appUsersCache = null;
     return true;
   }
 
@@ -2073,11 +2675,17 @@ export class SupabaseService {
     const cleanEmail = (email || "").trim().toLowerCase();
     if (!cleanEmail) return false;
 
-    let success = false;
+    const supaUpdates: Record<string, any> = {};
+    if (updates.nome !== undefined) supaUpdates.nome = updates.nome;
+    if (updates.telefone !== undefined) supaUpdates.telefone = updates.telefone;
+    if (updates.data_nascimento !== undefined) supaUpdates.data_nascimento = updates.data_nascimento;
+
+    let supaSuccess = false;
+    let fbSuccess = false;
+
     const client = this.getClient();
-    if (client) {
+    if (client && Object.keys(supaUpdates).length > 0) {
       try {
-        // Find existing record by email
         const { data: found } = await client
           .from("app_users")
           .select("id")
@@ -2087,54 +2695,100 @@ export class SupabaseService {
         if (found && found.length > 0) {
           const { error } = await client
             .from("app_users")
-            .update(updates)
+            .update(supaUpdates)
             .eq("id", found[0].id);
-          if (!error) success = true;
+          if (!error) supaSuccess = true;
+          else console.warn("Supabase app_users update warning:", error);
         } else {
-          // Insert if not found
           const { error } = await client.from("app_users").insert({
             id: "usr_" + Date.now(),
             email: cleanEmail,
-            ...updates,
+            ...supaUpdates,
             created_at: new Date().toISOString()
           });
-          if (!error) success = true;
+          if (!error) supaSuccess = true;
+          else console.warn("Supabase app_users insert warning:", error);
         }
       } catch (e) {
         console.error("Error updating user profile in Supabase:", e);
       }
     }
 
+    // Salvar perfil completo (incluindo avatar_url) no Firestore app_users + user_avatars
     try {
+      const fbPayload = {
+        email: cleanEmail,
+        ...updates,
+        updated_at: new Date().toISOString()
+      };
+
+      // 1. Salvar na coleção dedicada user_avatars com chave determinística pelo email
+      await setDoc(doc(db, "user_avatars", cleanEmail), fbPayload, { merge: true });
+
+      // 2. Atualizar também na coleção app_users do Firestore
       const q = query(collection(db, "app_users"), where("email", "==", cleanEmail));
       const snap = await getDocs(q);
       if (!snap.empty) {
         for (const d of snap.docs) {
-          await updateDoc(doc(db, "app_users", d.id), updates);
+          await updateDoc(doc(db, "app_users", d.id), fbPayload);
         }
       } else {
-        await addDoc(collection(db, "app_users"), {
+        // Busca case-insensitive caso o cadastro original tenha maiúsculas
+        const allFb = await getDocs(collection(db, "app_users"));
+        const caseMatch = allFb.docs.find(
+          d => String(d.data()?.email || "").trim().toLowerCase() === cleanEmail
+        );
+        if (caseMatch) {
+          await updateDoc(doc(db, "app_users", caseMatch.id), fbPayload);
+        } else {
+          await addDoc(collection(db, "app_users"), {
+            ...fbPayload,
+            created_at: new Date().toISOString()
+          });
+        }
+      }
+      fbSuccess = true;
+    } catch (fbErr) {
+      console.error("Error updating user profile in Firestore:", fbErr);
+    }
+
+    // Invalidar cache em memória de avatares/usuários e atualizar cache local
+    this.avatarCache = null;
+    this.appUsersCache = null;
+
+    try {
+      const cached = getLocalCache<any[]>("karolicias_app_users", []);
+      let foundInCache = false;
+      const updatedCache = cached.map(u => {
+        if (String(u.email || "").trim().toLowerCase() === cleanEmail) {
+          foundInCache = true;
+          return { ...u, ...updates };
+        }
+        return u;
+      });
+      if (!foundInCache) {
+        updatedCache.push({
+          id: "usr_" + Date.now(),
           email: cleanEmail,
           ...updates,
           created_at: new Date().toISOString()
         });
       }
-      success = true;
-    } catch {}
-
-    // Update local cache
-    try {
-      const cached = getLocalCache<any[]>("karolicias_app_users", []);
-      const updatedCache = cached.map(u => {
-        if (String(u.email || "").trim().toLowerCase() === cleanEmail) {
-          return { ...u, ...updates };
-        }
-        return u;
-      });
       setLocalCache("karolicias_app_users", updatedCache);
     } catch {}
 
-    return success;
+    // Notificar componentes montados sobre a atualização do perfil
+    if (typeof window !== "undefined") {
+      try {
+        window.dispatchEvent(
+          new CustomEvent("karolicias_profile_updated", {
+            detail: { email: cleanEmail, ...updates }
+          })
+        );
+      } catch {}
+    }
+
+    return fbSuccess || supaSuccess;
   }
 
   public async loginUser(email: string, password: string): Promise<any | null> {
@@ -2148,12 +2802,18 @@ export class SupabaseService {
     const validPasswords = ["jott@3012", "karolicias@2026", "admin123", "123456"];
     const passwordMatch = validPasswords.includes(cleanPassword.toLowerCase());
 
+    const allUsers = await this.getAppUsers();
+    const existingManager = allUsers.find(
+      u => u.email?.toLowerCase() === cleanEmail || u.nome?.toLowerCase() === cleanEmail
+    );
+
     if (isJeosadaque && (passwordMatch || cleanPassword === "Jott@3012" || cleanPassword === "Karolicias@2026")) {
       return {
         id: "gestor_jeosadaque",
         role: "gestor",
         email: "jeosadaque.silva@gmail.com",
-        nome: "Jeosadaque Silva"
+        nome: existingManager?.nome || "Jeosadaque Silva",
+        avatar_url: existingManager?.avatar_url || ""
       };
     }
 
@@ -2162,7 +2822,8 @@ export class SupabaseService {
         id: "gestor_sofia",
         role: "gestor",
         email: "sofia@karolicias.com.br",
-        nome: "Sofia Administradora"
+        nome: existingManager?.nome || "Sofia Administradora",
+        avatar_url: existingManager?.avatar_url || ""
       };
     }
 
@@ -2171,11 +2832,11 @@ export class SupabaseService {
         id: "gestor_geral",
         role: "gestor",
         email: "admin@karolicias.com.br",
-        nome: "Gestor Geral"
+        nome: existingManager?.nome || "Gestor Geral",
+        avatar_url: existingManager?.avatar_url || ""
       };
     }
 
-    const allUsers = await this.getAppUsers();
     const matched = allUsers.find(
       u => (u.email?.toLowerCase() === cleanEmail || u.nome?.toLowerCase() === cleanEmail) &&
            (u.password === cleanPassword || !u.password || cleanPassword === "123456")
@@ -2188,58 +2849,123 @@ export class SupabaseService {
     return null;
   }
 
-  public async getAppUsers(): Promise<any[]> {
-    let supaUsers: any[] = [];
-    let legacyUsers: any[] = [];
-    let fbUsers: any[] = [];
-
-    const client = this.getClient();
-    if (client) {
-      try {
-        const { data } = await client.from("app_users").select("*");
-        if (data) supaUsers = data;
-      } catch {}
-    }
-
-    const legClient = this.getLegacyClient();
-    if (legClient) {
-      try {
-        const { data } = await legClient.from("app_users").select("*");
-        if (data) legacyUsers = data;
-      } catch {}
-    }
-
-    try {
-      const fbSnap = await getDocs(collection(db, "app_users"));
-      fbUsers = fbSnap.docs.map(d => ({ fbId: d.id, ...d.data() }));
-    } catch {}
-
-    const mergedMap = new Map<string, any>();
-    legacyUsers.forEach(u => {
-      const key = (u.email || u.nome || u.id || "").toString().trim().toLowerCase();
-      if (key) mergedMap.set(key, u);
-    });
-
-    fbUsers.forEach(u => {
-      const key = (u.email || u.nome || u.id || u.fbId || "").toString().trim().toLowerCase();
-      if (key) {
-        const existing = mergedMap.get(key);
-        mergedMap.set(key, { ...existing, ...u });
+  public async getAppUsers(forceRefresh = false): Promise<any[]> {
+    if (!forceRefresh && this.appUsersCache) {
+      const age = Date.now() - this.appUsersCache.fetchedAt;
+      if (age < 60000 || (this.isInCooldown() && age < 300000)) {
+        return this.appUsersCache.list;
       }
-    });
-
-    supaUsers.forEach(u => {
-      const key = (u.email || u.nome || u.id || "").toString().trim().toLowerCase();
-      if (key) mergedMap.set(key, u);
-    });
-
-    const list = Array.from(mergedMap.values());
-    if (list.length > 0) {
-      setLocalCache("karolicias_app_users", list);
-      return list;
     }
+    if (this.appUsersInFlight) return this.appUsersInFlight;
 
-    return getLocalCache<any[]>("karolicias_app_users", []);
+    this.appUsersInFlight = (async () => {
+      if (this.isInCooldown()) {
+        return this.appUsersCache?.list || getLocalCache<any[]>("karolicias_app_users", []);
+      }
+
+      let supaUsers: any[] = [];
+      let legacyUsers: any[] = this.appUsersCache?.legacy || [];
+      let fbUsers: any[] = [];
+      let fbAvatars: any[] = [];
+
+      const client = this.getClient();
+      if (client) {
+        try {
+          const { data, error } = await client.from("app_users").select("*");
+          if (error) this.handlePossibleRateLimit(error);
+          if (data) supaUsers = data;
+        } catch (err) {
+          this.handlePossibleRateLimit(err);
+        }
+      }
+
+      const needLegacyRefresh = !this.appUsersCache || (Date.now() - this.appUsersCache.legacyFetchedAt > 15 * 60 * 1000);
+      let legacyFetchedAt = this.appUsersCache?.legacyFetchedAt || Date.now();
+      if (needLegacyRefresh) {
+        legacyFetchedAt = Date.now();
+        const legClient = this.getLegacyClient();
+        if (legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
+          try {
+            const { data, error } = await legClient.from("app_users").select("*");
+            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_0);
+            if (data) legacyUsers = data;
+          } catch (err) {
+            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_0);
+          }
+        }
+      }
+
+      try {
+        const fbSnap = await getDocs(collection(db, "app_users"));
+        fbUsers = fbSnap.docs.map(d => ({ fbId: d.id, ...d.data() }));
+      } catch (err) {
+        this.handlePossibleRateLimit(err);
+      }
+
+      try {
+        const avSnap = await getDocs(collection(db, "user_avatars"));
+        fbAvatars = avSnap.docs.map(d => ({ email: d.id, ...d.data() }));
+      } catch (err) {
+        this.handlePossibleRateLimit(err);
+      }
+
+      const mergeRecord = (existing: any, incoming: any) => {
+        if (!existing) return { ...incoming };
+        return {
+          ...existing,
+          ...incoming,
+          nome: incoming?.nome || existing?.nome || "",
+          telefone: incoming?.telefone || existing?.telefone || "",
+          data_nascimento: incoming?.data_nascimento || existing?.data_nascimento || "",
+          avatar_url: incoming?.avatar_url || existing?.avatar_url || ""
+        };
+      };
+
+      const mergedMap = new Map<string, any>();
+
+      legacyUsers.forEach(u => {
+        const key = (u.email || u.nome || u.id || "").toString().trim().toLowerCase();
+        if (key) mergedMap.set(key, mergeRecord(mergedMap.get(key), u));
+      });
+
+      supaUsers.forEach(u => {
+        const key = (u.email || u.nome || u.id || "").toString().trim().toLowerCase();
+        if (key) mergedMap.set(key, mergeRecord(mergedMap.get(key), u));
+      });
+
+      fbUsers.forEach(u => {
+        const key = (u.email || u.nome || u.id || u.fbId || "").toString().trim().toLowerCase();
+        if (key) mergedMap.set(key, mergeRecord(mergedMap.get(key), u));
+      });
+
+      fbAvatars.forEach(a => {
+        const key = (a.email || "").toString().trim().toLowerCase();
+        if (key) mergedMap.set(key, mergeRecord(mergedMap.get(key), a));
+      });
+
+      const avMap: Record<string, any> = {};
+      mergedMap.forEach((u, k) => {
+        if (u.avatar_url) {
+          avMap[k] = { nome: u.nome, telefone: u.telefone, avatar_url: u.avatar_url };
+        }
+      });
+      this.avatarCache = { map: avMap, fetchedAt: Date.now() };
+
+      const list = Array.from(mergedMap.values());
+      if (list.length > 0) {
+        setLocalCache("karolicias_app_users", list);
+        this.appUsersCache = { list, fetchedAt: Date.now(), legacyFetchedAt, legacy: legacyUsers };
+        return list;
+      }
+
+      const fallback = getLocalCache<any[]>("karolicias_app_users", []);
+      this.appUsersCache = { list: fallback, fetchedAt: Date.now(), legacyFetchedAt, legacy: legacyUsers };
+      return fallback;
+    })().finally(() => {
+      this.appUsersInFlight = null;
+    });
+
+    return this.appUsersInFlight;
   }
 
   // --- STORAGE EXPORTS ---

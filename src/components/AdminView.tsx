@@ -1,5 +1,5 @@
 import { isValidOrder, normalizeOrderStatus } from "../utils/supabase";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { 
   Users,
   User,
@@ -192,6 +192,7 @@ interface AdminViewProps {
   isRefreshing: boolean;
   loggedUserEmail?: string | null;
   initialAdminSubTab?: "orders" | "saks" | "suporte" | "blocks" | "dashboard" | "users" | "chat" | "storage" | "logs";
+  initialChatContact?: string | null;
 }
 
 export default function AdminView({
@@ -205,7 +206,8 @@ export default function AdminView({
   onRefreshOrders,
   isRefreshing,
   loggedUserEmail,
-  initialAdminSubTab
+  initialAdminSubTab,
+  initialChatContact = null
 }: AdminViewProps): React.JSX.Element {
   const [activeAdminTab, setActiveAdminTab] = useState<"orders" | "saks" | "suporte" | "blocks" | "dashboard" | "users" | "chat" | "storage" | "logs">(initialAdminSubTab || "orders");
 
@@ -214,6 +216,13 @@ export default function AdminView({
       setActiveAdminTab(initialAdminSubTab);
     }
   }, [initialAdminSubTab]);
+
+  useEffect(() => {
+    if (initialChatContact) {
+      setSelectedChatContact(initialChatContact);
+      setActiveAdminTab("chat");
+    }
+  }, [initialChatContact]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("todos");
   const [sortBy, setSortBy] = useState<"pickup" | "createdAt">("pickup");
@@ -330,7 +339,7 @@ export default function AdminView({
   const [selectedChatContact, setSelectedChatContact] = useState<string | null>(null);
   const [userFilterMode, setUserFilterMode] = useState<"all" | "online">("all");
 
-  // Polling de usuários online a cada 8 segundos
+  // Polling de usuários online a cada 60 segundos
   useEffect(() => {
     let isMounted = true;
     const fetchOnline = async () => {
@@ -341,7 +350,7 @@ export default function AdminView({
       } catch {}
     };
     fetchOnline();
-    const interval = setInterval(fetchOnline, 30000);
+    const interval = setInterval(fetchOnline, 60000);
     return () => {
       isMounted = false;
       clearInterval(interval);
@@ -447,7 +456,7 @@ export default function AdminView({
   const [selectedSaksTicket, setSelectedSaksTicket] = useState<any | null>(null);
   const [selectedSupportMessage, setSelectedSupportMessage] = useState<any | null>(null);
   const [selectedAppUser, setSelectedAppUser] = useState<any | null>(null);
-  const [appUsers, setAppUsers] = useState<any[]>([]);
+  const [baseAppUsers, setBaseAppUsers] = useState<any[]>([]);
 
   // States for Birthday Message Popups
   const [birthdaysPendingMessage, setBirthdaysPendingMessage] = useState<any[]>([]);
@@ -455,80 +464,126 @@ export default function AdminView({
   const [customBirthdayMessage, setCustomBirthdayMessage] = useState<string>("");
 
   useEffect(() => {
+    let isMounted = true;
     supabaseService.getAppUsers().then(data => {
-      const list = data && data.length > 0 ? [...data] : [];
-      const existingEmails = new Set<string>();
-      const existingNames = new Set<string>();
-      const existingPhones = new Set<string>();
+      if (isMounted && Array.isArray(data)) {
+        setBaseAppUsers(data);
+      }
+    }).catch(() => {});
 
-      list.forEach(u => {
-        const em = String(u.email || "").trim().toLowerCase();
-        const nm = String(u.nome || u.name || "").trim().toLowerCase();
-        const ph = String(u.telefone || u.phone || "").replace(/\D/g, "");
-        if (em) existingEmails.add(em);
-        if (nm) existingNames.add(nm);
-        if (ph.length >= 8) existingPhones.add(ph);
-      });
-
-      orders.forEach((o: any) => {
-        const name = String(o.clientName || o.cliente || "").trim();
-        const nameLow = name.toLowerCase();
-        const rawEmail = String(o.email || "").trim().toLowerCase();
-        const phone = String(o.clientPhone || o.telefone || "").trim();
-        const phoneDigits = phone.replace(/\D/g, "");
-        const fallbackEmail = rawEmail || `${nameLow.replace(/\s+/g, ".")}@cliente.com`;
-
-        const alreadyKnown =
-          (rawEmail && existingEmails.has(rawEmail)) ||
-          existingEmails.has(fallbackEmail) ||
-          (nameLow && existingNames.has(nameLow)) ||
-          (phoneDigits.length >= 8 && existingPhones.has(phoneDigits));
-
-        if (name && !alreadyKnown) {
-          existingEmails.add(fallbackEmail);
-          existingNames.add(nameLow);
-          if (phoneDigits.length >= 8) existingPhones.add(phoneDigits);
-          list.push({
-            id: `ord_${o.id || Math.random()}`,
-            nome: name,
-            email: fallbackEmail,
-            telefone: phone || "Não informado",
-            created_at: o.createdAt || new Date().toISOString()
-          });
+    const handleProfileUpdated = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (!detail?.email) return;
+      const updatedEmail = String(detail.email).trim().toLowerCase();
+      setBaseAppUsers(prev => {
+        const found = prev.some(u => String(u.email || "").trim().toLowerCase() === updatedEmail);
+        if (!found) {
+          return [
+            ...prev,
+            {
+              id: `usr_${Date.now()}`,
+              email: updatedEmail,
+              nome: detail.nome || updatedEmail.split("@")[0],
+              telefone: detail.telefone || "",
+              avatar_url: detail.avatar_url || "",
+              created_at: new Date().toISOString()
+            }
+          ];
         }
+        return prev.map(u => {
+          if (String(u.email || "").trim().toLowerCase() === updatedEmail) {
+            return {
+              ...u,
+              ...(detail.nome ? { nome: detail.nome } : {}),
+              ...(detail.telefone ? { telefone: detail.telefone } : {}),
+              ...(detail.avatar_url !== undefined ? { avatar_url: detail.avatar_url } : {})
+            };
+          }
+          return u;
+        });
       });
+    };
 
-      saksTickets.forEach((s: any) => {
-        const name = String(s.client_name || s.cliente || "").trim();
-        const nameLow = name.toLowerCase();
-        const rawEmail = String(s.email || "").trim().toLowerCase();
-        const phone = String(s.phone || s.telefone || "").trim();
-        const phoneDigits = phone.replace(/\D/g, "");
-        const fallbackEmail = rawEmail || `${nameLow.replace(/\s+/g, ".")}@cliente.com`;
+    window.addEventListener("karolicias_profile_updated", handleProfileUpdated);
+    return () => {
+      isMounted = false;
+      window.removeEventListener("karolicias_profile_updated", handleProfileUpdated);
+    };
+  }, [supabaseService]);
 
-        const alreadyKnown =
-          (rawEmail && existingEmails.has(rawEmail)) ||
-          existingEmails.has(fallbackEmail) ||
-          (nameLow && existingNames.has(nameLow)) ||
-          (phoneDigits.length >= 8 && existingPhones.has(phoneDigits));
+  const appUsers = useMemo(() => {
+    const list = baseAppUsers && baseAppUsers.length > 0 ? [...baseAppUsers] : [];
+    const existingEmails = new Set<string>();
+    const existingNames = new Set<string>();
+    const existingPhones = new Set<string>();
 
-        if (name && !alreadyKnown) {
-          existingEmails.add(fallbackEmail);
-          existingNames.add(nameLow);
-          if (phoneDigits.length >= 8) existingPhones.add(phoneDigits);
-          list.push({
-            id: `sak_${s.id || Math.random()}`,
-            nome: name,
-            email: fallbackEmail,
-            telefone: phone || "Não informado",
-            created_at: s.created_at || new Date().toISOString()
-          });
-        }
-      });
-
-      setAppUsers(list);
+    list.forEach(u => {
+      const em = String(u.email || "").trim().toLowerCase();
+      const nm = String(u.nome || u.name || "").trim().toLowerCase();
+      const ph = String(u.telefone || u.phone || "").replace(/\D/g, "");
+      if (em) existingEmails.add(em);
+      if (nm) existingNames.add(nm);
+      if (ph.length >= 8) existingPhones.add(ph);
     });
-  }, [supabaseService, orders, saksTickets]);
+
+    orders.forEach((o: any) => {
+      const name = String(o.clientName || o.cliente || "").trim();
+      const nameLow = name.toLowerCase();
+      const rawEmail = String(o.email || "").trim().toLowerCase();
+      const phone = String(o.clientPhone || o.telefone || "").trim();
+      const phoneDigits = phone.replace(/\D/g, "");
+      const fallbackEmail = rawEmail || `${nameLow.replace(/\s+/g, ".")}@cliente.com`;
+
+      const alreadyKnown =
+        (rawEmail && existingEmails.has(rawEmail)) ||
+        existingEmails.has(fallbackEmail) ||
+        (nameLow && existingNames.has(nameLow)) ||
+        (phoneDigits.length >= 8 && existingPhones.has(phoneDigits));
+
+      if (name && !alreadyKnown) {
+        existingEmails.add(fallbackEmail);
+        existingNames.add(nameLow);
+        if (phoneDigits.length >= 8) existingPhones.add(phoneDigits);
+        list.push({
+          id: `ord_${o.id || fallbackEmail}`,
+          nome: name,
+          email: fallbackEmail,
+          telefone: phone || "Não informado",
+          created_at: o.createdAt || new Date().toISOString()
+        });
+      }
+    });
+
+    saksTickets.forEach((s: any) => {
+      const name = String(s.client_name || s.cliente || "").trim();
+      const nameLow = name.toLowerCase();
+      const rawEmail = String(s.email || "").trim().toLowerCase();
+      const phone = String(s.phone || s.telefone || "").trim();
+      const phoneDigits = phone.replace(/\D/g, "");
+      const fallbackEmail = rawEmail || `${nameLow.replace(/\s+/g, ".")}@cliente.com`;
+
+      const alreadyKnown =
+        (rawEmail && existingEmails.has(rawEmail)) ||
+        existingEmails.has(fallbackEmail) ||
+        (nameLow && existingNames.has(nameLow)) ||
+        (phoneDigits.length >= 8 && existingPhones.has(phoneDigits));
+
+      if (name && !alreadyKnown) {
+        existingEmails.add(fallbackEmail);
+        existingNames.add(nameLow);
+        if (phoneDigits.length >= 8) existingPhones.add(phoneDigits);
+        list.push({
+          id: `sak_${s.id || fallbackEmail}`,
+          nome: name,
+          email: fallbackEmail,
+          telefone: phone || "Não informado",
+          created_at: s.created_at || new Date().toISOString()
+        });
+      }
+    });
+
+    return list;
+  }, [baseAppUsers, orders, saksTickets]);
 
   // Administrative Status Updates & Actions
 
@@ -2416,8 +2471,12 @@ export default function AdminView({
                     return (
                       <div key={idx} className="group flex md:grid md:grid-cols-[3rem_1fr_1fr_1fr_auto] gap-4 items-center px-4 py-3 hover:bg-gray-50/50 transition-colors cursor-default">
                         {/* Avatar */}
-                        <div className={`w-10 h-10 md:w-8 md:h-8 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-sm md:text-xs ${colorClass}`}>
-                          {initial}
+                        <div className={`w-10 h-10 md:w-8 md:h-8 rounded-full flex-shrink-0 flex items-center justify-center font-bold text-sm md:text-xs overflow-hidden ${colorClass}`}>
+                          {user.avatar_url ? (
+                            <img src={user.avatar_url} alt={user.nome || "?"} className="w-full h-full object-cover rounded-full" />
+                          ) : (
+                            initial
+                          )}
                         </div>
                         
                         {/* Info block for Mobile / Column 1 for Desktop */}
