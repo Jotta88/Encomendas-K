@@ -22,7 +22,7 @@ import {
   TreePine
 } from "lucide-react";
 import { Order, SupabaseConfig, BlockedConfigs } from "./types";
-import { SupabaseService } from "./utils/supabase";
+import { SupabaseService, isAdminTeamEmail, getUserProfileLookupKeys } from "./utils/supabase";
 import { isDateBeforeToday } from "./utils/dateUtils";
 
 // Brand Components
@@ -399,7 +399,17 @@ export default function App(): React.JSX.Element {
   const isAuthorizedManager = (email: string | null, role: string | null): boolean => {
     if (!email || role !== "gestor") return false;
     const clean = email.trim().toLowerCase();
-    return clean.includes("sofia") || clean.includes("jeosadaque") || clean.includes("admin") || clean.includes("gestor");
+    // jeosadaque.silva (conta de usuário padrão) nunca tem permissões de gestor; apenas jeosadaque.silva@gmail.com (login admin)
+    return (
+      clean === "jeosadaque.silva@gmail.com" ||
+      clean.startsWith("jeosadaque@") ||
+      clean === "sofia" ||
+      clean === "sofia.karolicias" ||
+      clean.startsWith("sofia@") ||
+      clean.startsWith("sofia.karolicias") ||
+      clean === "admin@karolicias.com.br" ||
+      clean === "gestor"
+    );
   };
 
   const triggerGlobalArrivalAlert = (alertData: MessengerAlertData) => {
@@ -693,44 +703,47 @@ export default function App(): React.JSX.Element {
         cleanSavedUser === "sofia.karolicias" ||
         cleanSavedUser.startsWith("sofia@") ||
         cleanSavedUser.startsWith("sofia.karolicias") ||
-        cleanSavedUser === "jeosadaque" ||
-        cleanSavedUser === "jeosadaque.silva" ||
+        cleanSavedUser === "jeosadaque.silva@gmail.com" ||
         cleanSavedUser.startsWith("jeosadaque@") ||
-        cleanSavedUser.startsWith("jeosadaque.silva@") ||
         cleanSavedUser === "admin@karolicias.com.br" ||
         cleanSavedUser === "gestor"
       )
     );
-    const savedRole = isCanonicalManager ? "gestor" : rawSavedRole;
+    const isPlainJeosadaqueUser = cleanSavedUser === "jeosadaque.silva" || cleanSavedUser === "jeosadaque";
+    const savedRole = isCanonicalManager ? "gestor" : (isPlainJeosadaqueUser && rawSavedRole === "gestor" ? "user" : rawSavedRole);
 
     if (savedUser) {
       if (isCanonicalManager && rawSavedRole !== "gestor") {
         localStorage.setItem("karolicias_user_role", "gestor");
+      } else if (isPlainJeosadaqueUser && rawSavedRole === "gestor") {
+        localStorage.setItem("karolicias_user_role", "user");
       }
       setLoggedUserEmail(savedUser);
       setLoggedUserRole(savedRole);
       if (savedRole === "gestor") {
         setActiveTab("admin");
       }
-      supabaseService.getAppUsers().then(users => {
-        const cleanSaved = savedUser.trim().toLowerCase();
-        const localPart = cleanSaved.split("@")[0];
-        const found =
-          users.find(u => String(u.email || "").trim().toLowerCase() === cleanSaved) ||
-          users.find(u => String(u.email || "").trim().toLowerCase() === localPart);
-        if (found) {
-          if (found.nome || found.name) setLoggedUserName(found.nome || found.name);
-          if (found.avatar_url) setLoggedUserAvatar(found.avatar_url);
+      Promise.all([
+        supabaseService.getAppUsers().catch(() => []),
+        supabaseService.getUserAvatarsMap().catch(() => ({} as Record<string, any>))
+      ]).then(([users, avatarsMap]) => {
+        const lookupKeys = getUserProfileLookupKeys(savedUser);
+        const found = users.find(u => lookupKeys.includes(String(u.email || "").trim().toLowerCase()));
+        let resolvedName = found?.nome || found?.name || "";
+        let resolvedAvatar = found?.avatar_url || "";
+        for (const k of lookupKeys) {
+          const av = avatarsMap[k];
+          if (av) {
+            if (!resolvedName && av.nome) resolvedName = av.nome;
+            if (!resolvedAvatar && av.avatar_url) resolvedAvatar = av.avatar_url;
+          }
         }
+        if (resolvedName) setLoggedUserName(resolvedName);
+        if (resolvedAvatar) setLoggedUserAvatar(resolvedAvatar);
       }).catch(() => {});
     }
 
-    const isManager = (savedRole === "gestor") && savedUser && (
-      savedUser.toLowerCase().includes("sofia") ||
-      savedUser.toLowerCase().includes("jeosadaque") ||
-      savedUser.toLowerCase().includes("admin") ||
-      savedUser.toLowerCase().includes("gestor")
-    );
+    const isManager = isAuthorizedManager(savedUser, savedRole);
 
     // Permissão de notificação é exclusiva para gestores (o carregamento de pedidos ocorre no efeito de sessão abaixo)
     if (isManager) {
@@ -788,8 +801,19 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     if (!loggedUserEmail) return;
 
+    const cleanCurrentUser = loggedUserEmail.trim().toLowerCase();
     const isManager = isAuthorizedManager(loggedUserEmail, loggedUserRole);
-    const receiver = isManager ? "admin@karolicias.com.br" : loggedUserEmail.trim().toLowerCase();
+    const receiver = isManager ? "admin@karolicias.com.br" : cleanCurrentUser;
+    let unreadInitialized = false;
+
+    const isMessageFromSelf = (rawSender: string): boolean => {
+      const s = String(rawSender || "").trim().toLowerCase();
+      if (!s) return true;
+      if (s === cleanCurrentUser) return true;
+      if (cleanCurrentUser === "sofia@karolicias.com.br" && (s === "sofia.karolicias" || s === "sofia")) return true;
+      if (isManager && s === "admin@karolicias.com.br") return true;
+      return false;
+    };
 
     const resolveChatSenderInfo = async (rawSender: string) => {
       const sender = String(rawSender || "").trim().toLowerCase();
@@ -797,22 +821,41 @@ export default function App(): React.JSX.Element {
         return { senderName: "Cliente", senderAvatar: "" };
       }
 
+      const lookupKeys = getUserProfileLookupKeys(sender);
       const localPart = sender.split("@")[0];
       let senderName = sender === "admin@karolicias.com.br" ? "Karolícias Confeitaria" : localPart || "Cliente";
       let senderAvatar = "";
 
       try {
-        const users = await supabaseService.getAppUsers();
-        const found =
-          users.find(u => String(u.email || "").trim().toLowerCase() === sender) ||
-          users.find(u => String(u.email || "").trim().toLowerCase() === localPart);
+        const [avatarsMap, users] = await Promise.all([
+          supabaseService.getUserAvatarsMap().catch(() => ({} as Record<string, any>)),
+          supabaseService.getAppUsers().catch(() => [])
+        ]);
+
+        for (const k of lookupKeys) {
+          const av = avatarsMap[k];
+          if (av) {
+            if (av.nome && (senderName === localPart || senderName === "Cliente" || senderName === "Karolícias Confeitaria")) {
+              senderName = av.nome;
+            }
+            if (av.avatar_url && !senderAvatar) {
+              senderAvatar = av.avatar_url;
+            }
+          }
+        }
+
+        const found = users.find(u => lookupKeys.includes(String(u.email || "").trim().toLowerCase()));
         if (found) {
-          if (found.nome || found.name) senderName = found.nome || found.name;
-          if (found.avatar_url) senderAvatar = found.avatar_url;
+          if ((found.nome || found.name) && (senderName === localPart || senderName === "Cliente")) {
+            senderName = found.nome || found.name;
+          }
+          if (found.avatar_url && !senderAvatar) {
+            senderAvatar = found.avatar_url;
+          }
         }
       } catch {}
 
-      if (sender !== "admin@karolicias.com.br" && (!senderName || senderName === localPart)) {
+      if (!isAdminTeamEmail(sender) && (!senderName || senderName === localPart)) {
         const orderMatch = allOrders.find(
           o => String((o as any).email || "").trim().toLowerCase() === sender && o.clientName
         );
@@ -827,6 +870,8 @@ export default function App(): React.JSX.Element {
     // 1. Inscrição em tempo real (Firestore onSnapshot limitado + canal Supabase)
     const unsubRealtimeChat = supabaseService.subscribeToIncomingChat(receiver, async (msg: any) => {
       const sender = String(msg.sender_email || "").trim().toLowerCase();
+      if (isMessageFromSelf(sender)) return;
+
       const { senderName, senderAvatar } = await resolveChatSenderInfo(sender);
 
       try {
@@ -847,18 +892,25 @@ export default function App(): React.JSX.Element {
         client: senderName,
         subTab: "chat"
       });
-    });
+    }, cleanCurrentUser);
 
     // 2. Fallback de contagem (executa na montagem e a cada 45s)
     const checkChat = async (force = false) => {
       if (document.hidden) return;
-      const count = await supabaseService.getUnreadCount(receiver, force);
+      const count = await supabaseService.getUnreadCount(receiver, force, cleanCurrentUser);
+      const wasInitialized = unreadInitialized;
+      unreadInitialized = true;
+
       setUnreadChatCount((prevCount) => {
-        if (count > prevCount && prevCount >= 0 && !force) {
+        if (wasInitialized && count > prevCount && prevCount >= 0 && !force) {
           const diff = count - prevCount;
-          supabaseService.getLatestUnreadMessage(receiver).then(async (latest: any) => {
+          supabaseService.getLatestUnreadMessage(receiver, cleanCurrentUser).then(async (latest: any) => {
             if (!latest) return;
             const sender = String(latest?.sender_email || "").trim().toLowerCase();
+            if (isMessageFromSelf(sender)) return;
+            const msgTime = latest.created_at ? new Date(latest.created_at).getTime() : 0;
+            if (msgTime > 0 && msgTime < sessionStartTimeRef.current - 120000) return;
+
             const { senderName, senderAvatar } = await resolveChatSenderInfo(sender);
 
             triggerGlobalArrivalAlert({
@@ -919,6 +971,14 @@ export default function App(): React.JSX.Element {
       return;
     }
 
+    // Se um gestor clicar na aba "Chat", direciona diretamente para a Central de Atendimento (AdminChatView)
+    if (tab === "chat" && isAuthorizedManager(loggedUserEmail, loggedUserRole)) {
+      setAdminSubTab("chat");
+      setActiveTab("admin");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
     // If they were navigating to "rastreamento", scroll them to tracking field directly
     if (tab === "rastreamento") {
       setActiveTab("menu");
@@ -961,13 +1021,15 @@ export default function App(): React.JSX.Element {
           localStorage.setItem("karolicias_user_role", user.role);
           setLoggedUserEmail(canonicalEmail);
           setLoggedUserRole(user.role);
-          if (user.nome || user.name) setLoggedUserName(user.nome || user.name);
-          if (user.avatar_url) setLoggedUserAvatar(user.avatar_url);
+          setLoggedUserName(user.nome || user.name || null);
+          setLoggedUserAvatar(user.avatar_url || null);
           if (user.role === "gestor") {
             handleTabTransition("admin");
             if ("Notification" in window && Notification.permission === "default") {
               Notification.requestPermission().catch(() => {});
             }
+          } else if (activeTab === "admin") {
+            handleTabTransition("menu");
           }
           return { success: true, message: "Login realizado com sucesso! Sincronizado." };
         } else {
@@ -984,6 +1046,8 @@ export default function App(): React.JSX.Element {
     localStorage.removeItem("karolicias_user_role");
     setLoggedUserEmail(null);
     setLoggedUserRole(null);
+    setLoggedUserName(null);
+    setLoggedUserAvatar(null);
     setAllOrders([]);
     setSaksTickets([]);
     setSupportMessages([]);
@@ -1239,7 +1303,7 @@ export default function App(): React.JSX.Element {
               />
           )}
 
-          {activeTab === "chat" && loggedUserEmail && (
+          {activeTab === "chat" && loggedUserEmail && !isAuthorizedManager(loggedUserEmail, loggedUserRole) && (
             <div className="max-w-4xl mx-auto w-full pt-4 pb-12 px-4 fade-in">
                <UserChatView 
                  userEmail={loggedUserEmail} 
@@ -1265,7 +1329,7 @@ export default function App(): React.JSX.Element {
             <PoliticasView />
           )}
 
-          {activeTab === "admin" && (
+          {activeTab === "admin" && isAuthorizedManager(loggedUserEmail, loggedUserRole) && (
             <AdminView 
               supabaseService={supabaseService}
               blockedConfigs={blockedConfigs}
@@ -1283,6 +1347,8 @@ export default function App(): React.JSX.Element {
               }}
               isRefreshing={isRefreshing}
               loggedUserEmail={loggedUserEmail}
+              loggedUserName={loggedUserName}
+              loggedUserAvatar={loggedUserAvatar}
               initialAdminSubTab={adminSubTab}
               initialChatContact={adminChatTargetUser}
               />

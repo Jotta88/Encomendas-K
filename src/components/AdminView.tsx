@@ -390,6 +390,8 @@ interface AdminViewProps {
   onRefreshOrders: () => Promise<void>;
   isRefreshing: boolean;
   loggedUserEmail?: string | null;
+  loggedUserName?: string | null;
+  loggedUserAvatar?: string | null;
   initialAdminSubTab?: "orders" | "saks" | "suporte" | "blocks" | "dashboard" | "users" | "chat" | "storage" | "logs";
   initialChatContact?: string | null;
 }
@@ -405,6 +407,8 @@ export default function AdminView({
   onRefreshOrders,
   isRefreshing,
   loggedUserEmail,
+  loggedUserName,
+  loggedUserAvatar,
   initialAdminSubTab,
   initialChatContact = null
 }: AdminViewProps): React.JSX.Element {
@@ -2786,6 +2790,9 @@ export default function AdminView({
             supabase={supabaseService}
             initialSelectedContact={selectedChatContact}
             knownContacts={appUsers}
+            loggedUserEmail={loggedUserEmail}
+            loggedUserName={loggedUserName}
+            loggedUserAvatar={loggedUserAvatar}
           />
         </div>
       )}

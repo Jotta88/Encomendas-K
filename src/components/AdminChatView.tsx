@@ -13,7 +13,7 @@ import {
   Phone,
   Users
 } from "lucide-react";
-import { SupabaseService } from "../utils/supabase";
+import { SupabaseService, isAdminTeamEmail, getUserProfileLookupKeys } from "../utils/supabase";
 import { ChatMessage, OnlineUser } from "../types";
 import { playOrderChimeSound } from "../utils/soundAlert";
 
@@ -21,6 +21,9 @@ interface AdminChatViewProps {
   supabase: SupabaseService;
   initialSelectedContact?: string | null;
   knownContacts?: any[];
+  loggedUserEmail?: string | null;
+  loggedUserName?: string | null;
+  loggedUserAvatar?: string | null;
 }
 
 interface UnifiedChatContact {
@@ -61,10 +64,15 @@ const getWhatsAppUrl = (phone: string, clientName?: string): string | null => {
 export default function AdminChatView({
   supabase,
   initialSelectedContact,
-  knownContacts
+  knownContacts,
+  loggedUserEmail,
+  loggedUserName,
+  loggedUserAvatar
 }: AdminChatViewProps) {
+  const currentManagerEmail = (loggedUserEmail || "admin@karolicias.com.br").trim().toLowerCase();
   const [contacts, setContacts] = useState<any[]>([]);
   const [directoryUsers, setDirectoryUsers] = useState<any[]>(knownContacts || []);
+  const [avatarsByEmail, setAvatarsByEmail] = useState<Record<string, any>>({});
   const [loadingDirectory, setLoadingDirectory] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
   const [onlineDetailed, setOnlineDetailed] = useState<OnlineUser[]>([]);
@@ -81,6 +89,12 @@ export default function AdminChatView({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const prevUnreadTotalRef = useRef<number>(-1);
+
+  useEffect(() => {
+    supabase.getUserAvatarsMap().then(map => {
+      if (map) setAvatarsByEmail(map);
+    }).catch(() => {});
+  }, [supabase, loggedUserAvatar]);
 
   useEffect(() => {
     if (knownContacts && knownContacts.length > 0) {
@@ -175,20 +189,30 @@ export default function AdminChatView({
   const fetchMessages = async (contactEmail: string) => {
     const cleanEmail = (contactEmail || "").trim().toLowerCase();
     if (!cleanEmail) return;
-    const data = await supabase.getChatMessages("admin@karolicias.com.br", cleanEmail);
+    const isTeammateThread = isAdminTeamEmail(cleanEmail);
+    const data = await supabase.getChatMessages(
+      isTeammateThread ? currentManagerEmail : "admin@karolicias.com.br",
+      cleanEmail
+    );
     setMessages(prev => {
       if (JSON.stringify(prev) === JSON.stringify(data)) return prev;
       return data;
     });
     setLoadingMessages(false);
 
-    // Marcar como lido o que o cliente enviou & tocar o som idêntico ao de nova encomenda
-    const hasUnread = data.some(
-      m => (m.receiver_email || "").trim().toLowerCase() === "admin@karolicias.com.br" && !m.read
-    );
+    // Marcar como lido o que o contato enviou & tocar o som
+    const hasUnread = data.some(m => {
+      const s = (m.sender_email || "").trim().toLowerCase();
+      const r = (m.receiver_email || "").trim().toLowerCase();
+      if (m.read) return false;
+      if (isTeammateThread) {
+        return s !== currentManagerEmail && (r === currentManagerEmail || r === "admin@karolicias.com.br");
+      }
+      return s === cleanEmail && isAdminTeamEmail(r);
+    });
     if (hasUnread) {
       playOrderChimeSound();
-      await supabase.markMessagesAsRead(cleanEmail, "admin@karolicias.com.br");
+      await supabase.markMessagesAsRead(cleanEmail, isTeammateThread ? currentManagerEmail : "admin@karolicias.com.br");
       fetchContacts(true);
     }
   };
@@ -257,7 +281,7 @@ export default function AdminChatView({
 
     const tempMsg: ChatMessage = {
       id: Date.now().toString(),
-      sender_email: "admin@karolicias.com.br",
+      sender_email: currentManagerEmail,
       receiver_email: selectedContact,
       message: text,
       read: false,
@@ -267,7 +291,7 @@ export default function AdminChatView({
     setMessages(prev => [...prev, tempMsg]);
     setNewMessage("");
 
-    const ok = await supabase.sendMessage("admin@karolicias.com.br", selectedContact, text);
+    const ok = await supabase.sendMessage(currentManagerEmail, selectedContact, text);
     if (!ok) {
       setSendError("Não foi possível enviar a mensagem. Verifique a conexão e tente novamente.");
       setMessages(prev => prev.filter(m => m.id !== tempMsg.id));
@@ -283,7 +307,8 @@ export default function AdminChatView({
 
     const ensureEntry = (rawEmail: string): UnifiedChatContact | null => {
       const email = (rawEmail || "").trim().toLowerCase();
-      if (!email || email === "admin@karolicias.com.br") return null;
+      if (!email || email === "admin@karolicias.com.br" || email === currentManagerEmail) return null;
+      if (currentManagerEmail === "sofia@karolicias.com.br" && (email === "sofia.karolicias" || email === "sofia")) return null;
       if (!map.has(email)) {
         map.set(email, {
           email,
@@ -458,7 +483,7 @@ export default function AdminChatView({
 
   const renderContactRow = (contact: UnifiedChatContact, idx: number, badgeLabel?: string) => {
     const isOnline = contact.isOnline;
-    const isWaiting = contact.unreadCount > 0 && contact.lastMessageSender !== "admin@karolicias.com.br";
+    const isWaiting = contact.unreadCount > 0 && !isAdminTeamEmail(contact.lastMessageSender);
     const hasUnread = contact.unreadCount > 0;
     const isSelected = selectedContact === contact.email;
     const contactKey = contact.email ? `contact_${contact.email}` : `contact_idx_${idx}`;
@@ -517,7 +542,7 @@ export default function AdminChatView({
 
             {contact.lastMessageText && (
               <p className="text-[11px] text-gray-600 truncate mt-0.5 font-medium">
-                {contact.lastMessageSender === "admin@karolicias.com.br" ? "Você: " : ""}
+                {isAdminTeamEmail(contact.lastMessageSender) && !isAdminTeamEmail(contact.email) ? "Equipe: " : contact.lastMessageSender === currentManagerEmail ? "Você: " : ""}
                 {contact.lastMessageText}
               </p>
             )}
@@ -886,10 +911,32 @@ export default function AdminChatView({
                 </div>
               ) : (
                 messages.map((msg, idx) => {
-                  const isMe = (msg.sender_email || "").trim().toLowerCase() === "admin@karolicias.com.br";
+                  const msgSender = (msg.sender_email || "").trim().toLowerCase();
+                  const msgReceiver = (msg.receiver_email || "").trim().toLowerCase();
+                  const isTeammateThread = isAdminTeamEmail(selectedContact);
+                  const isMe = isTeammateThread
+                    ? msgSender === currentManagerEmail || (msgSender === "admin@karolicias.com.br" && msgReceiver === selectedContact)
+                    : isAdminTeamEmail(msgSender);
                   const msgKey = msg.id ? `msg_${msg.id}` : `msg_${msg.sender_email}_${msg.created_at || idx}_${idx}`;
                   const clientAvatar = selectedContactDetails?.avatar_url || selectedOnlineDetails?.avatar_url;
                   const clientName = selectedContactDetails?.name || selectedOnlineDetails?.name || selectedContact;
+
+                  let mySenderAvatar = "";
+                  let mySenderName = loggedUserName || currentManagerEmail;
+                  if (msgSender === currentManagerEmail) {
+                    if (loggedUserAvatar) mySenderAvatar = loggedUserAvatar;
+                    if (loggedUserName) mySenderName = loggedUserName;
+                  }
+                  if (!mySenderAvatar) {
+                    for (const k of getUserProfileLookupKeys(msgSender)) {
+                      const av = avatarsByEmail[k] || directoryMap.get(k);
+                      if (av?.avatar_url) {
+                        mySenderAvatar = av.avatar_url;
+                        if (av.nome || av.name) mySenderName = av.nome || av.name;
+                        break;
+                      }
+                    }
+                  }
 
                   return (
                     <div
@@ -909,6 +956,11 @@ export default function AdminChatView({
 
                       {/* Message Bubble */}
                       <div className={`flex flex-col max-w-[80%] ${isMe ? "items-end" : "items-start"}`}>
+                        {isMe && !isTeammateThread && msgSender !== "admin@karolicias.com.br" && (
+                          <span className="text-[10px] font-bold text-gray-400 px-1 mb-0.5">
+                            {mySenderName}
+                          </span>
+                        )}
                         <div
                           className={`px-4 py-2.5 rounded-2xl ${
                             isMe
@@ -935,14 +987,24 @@ export default function AdminChatView({
                         </div>
                       </div>
 
-                      {/* Admin avatar on right for sent messages */}
+                      {/* Manager avatar on right for sent messages */}
                       {isMe && (
-                        <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-pink-50 border border-pink-300 flex items-center justify-center p-0.5 shadow-2xs mb-4">
-                          <img
-                            src="/assets/natal-theme/web/17-guirlanda.webp"
-                            alt="Karolícias Admin"
-                            className="w-full h-full object-contain"
-                          />
+                        <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-pink-50 border border-pink-300 flex items-center justify-center shadow-2xs mb-4">
+                          {mySenderAvatar ? (
+                            <img
+                              src={mySenderAvatar}
+                              alt={mySenderName}
+                              className="w-full h-full object-cover rounded-full"
+                            />
+                          ) : msgSender === "admin@karolicias.com.br" ? (
+                            <img
+                              src="/assets/natal-theme/web/17-guirlanda.webp"
+                              alt="Karolícias Admin"
+                              className="w-full h-full object-contain p-0.5"
+                            />
+                          ) : (
+                            <User className="w-4 h-4 text-pink-600" />
+                          )}
                         </div>
                       )}
                     </div>

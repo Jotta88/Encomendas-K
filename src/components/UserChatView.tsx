@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Send, Check, CheckCheck, MessageCircle, User } from "lucide-react";
-import { SupabaseService } from "../utils/supabase";
+import { SupabaseService, getUserProfileLookupKeys } from "../utils/supabase";
 import { ChatMessage } from "../types";
 import { playOrderChimeSound } from "../utils/soundAlert";
 
@@ -23,6 +23,7 @@ export default function UserChatView({
   const [sendError, setSendError] = useState<string | null>(null);
   const [currentAvatar, setCurrentAvatar] = useState<string | null>(userAvatarUrl || null);
   const [currentName, setCurrentName] = useState<string | null>(userName || null);
+  const [senderProfiles, setSenderProfiles] = useState<Record<string, any>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const normalizedUserEmail = (userEmail || "").trim().toLowerCase();
 
@@ -36,25 +37,37 @@ export default function UserChatView({
 
   useEffect(() => {
     const cleanEmail = normalizedUserEmail;
-    const localPart = cleanEmail.split("@")[0];
-    supabase.getAppUsers().then(users => {
-      const found =
-        users.find(u => String(u.email || "").trim().toLowerCase() === cleanEmail) ||
-        users.find(u => String(u.email || "").trim().toLowerCase() === localPart);
-      if (found) {
-        if (found.avatar_url) setCurrentAvatar(found.avatar_url);
-        if (found.nome || found.name) setCurrentName(found.nome || found.name);
+    const lookupKeys = getUserProfileLookupKeys(cleanEmail);
+    Promise.all([
+      supabase.getAppUsers().catch(() => []),
+      supabase.getUserAvatarsMap().catch(() => ({} as Record<string, any>))
+    ]).then(([users, avatarsMap]) => {
+      setSenderProfiles(avatarsMap || {});
+      const found = users.find(u => lookupKeys.includes(String(u.email || "").trim().toLowerCase()));
+      let resolvedAvatar = found?.avatar_url || "";
+      let resolvedName = found?.nome || found?.name || "";
+      for (const k of lookupKeys) {
+        const av = avatarsMap?.[k];
+        if (av) {
+          if (!resolvedAvatar && av.avatar_url) resolvedAvatar = av.avatar_url;
+          if (!resolvedName && av.nome) resolvedName = av.nome;
+        }
       }
+      if (resolvedAvatar) setCurrentAvatar(resolvedAvatar);
+      if (resolvedName) setCurrentName(resolvedName);
     }).catch(() => {});
 
     const handleProfileUpdated = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (!detail) return;
       const updatedEmail = String(detail.email || "").trim().toLowerCase();
-      if (updatedEmail === cleanEmail || updatedEmail === localPart) {
+      if (lookupKeys.includes(updatedEmail)) {
         if (detail.avatar_url !== undefined) setCurrentAvatar(detail.avatar_url || null);
         if (detail.nome !== undefined) setCurrentName(detail.nome || null);
       }
+      supabase.getUserAvatarsMap(true).then(map => {
+        if (map) setSenderProfiles(map);
+      }).catch(() => {});
     };
 
     window.addEventListener("karolicias_profile_updated", handleProfileUpdated);
@@ -183,23 +196,47 @@ export default function UserChatView({
           </div>
         ) : (
           messages.map((msg, idx) => {
-            const isMe = (msg.sender_email || "").trim().toLowerCase() === normalizedUserEmail;
+            const msgSender = (msg.sender_email || "").trim().toLowerCase();
+            const isMe = msgSender === normalizedUserEmail;
             const msgKey = msg.id ? `msg_${msg.id}` : `msg_${msg.sender_email}_${msg.created_at || idx}_${idx}`;
-            
+
+            let otherAvatar = "";
+            let otherName = msgSender === "admin@karolicias.com.br" ? "Karolícias Confeitaria" : msgSender.split("@")[0];
+            if (!isMe) {
+              for (const k of getUserProfileLookupKeys(msgSender)) {
+                const prof = senderProfiles[k];
+                if (prof) {
+                  if (!otherAvatar && prof.avatar_url) otherAvatar = prof.avatar_url;
+                  if (prof.nome) otherName = prof.nome;
+                }
+              }
+            }
+
             return (
               <div 
                 key={msgKey} 
                 className={`flex items-end gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}`}
               >
-                {/* Admin avatar on the left */}
+                {/* Sender avatar on the left */}
                 {!isMe && (
-                  <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-white border border-[#c8993a]/50 flex items-center justify-center p-0.5 shadow-2xs mb-4">
-                    <img src="/assets/natal-theme/web/17-guirlanda.webp" alt="Karolícias" className="w-full h-full object-contain" />
+                  <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 bg-white border border-[#c8993a]/50 flex items-center justify-center shadow-2xs mb-4">
+                    {otherAvatar ? (
+                      <img src={otherAvatar} alt={otherName} className="w-full h-full object-cover rounded-full" />
+                    ) : msgSender === "admin@karolicias.com.br" ? (
+                      <img src="/assets/natal-theme/web/17-guirlanda.webp" alt="Karolícias" className="w-full h-full object-contain p-0.5" />
+                    ) : (
+                      <User className="w-4 h-4 text-[#1a3d28]" />
+                    )}
                   </div>
                 )}
 
                 {/* Message Bubble */}
                 <div className={`flex flex-col max-w-[80%] ${isMe ? 'items-end' : 'items-start'}`}>
+                  {!isMe && (
+                    <span className="text-[10px] font-bold text-[#1a3d28]/70 px-1 mb-0.5">
+                      {otherName}
+                    </span>
+                  )}
                   <div 
                     className={`px-4 py-2 rounded-2xl ${
                       isMe 

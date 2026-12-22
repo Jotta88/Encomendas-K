@@ -108,6 +108,34 @@ function resolveExistingReceipt(value: any, defaultBaseUrl: string = NEW_SUPABAS
   return `${defaultBaseUrl}/storage/v1/object/public/comprovantes/${cleanPath}`;
 }
 
+export function isAdminTeamEmail(email: string | null | undefined): boolean {
+  const e = String(email || "").trim().toLowerCase();
+  return (
+    e === "admin@karolicias.com.br" ||
+    e === "jeosadaque.silva@gmail.com" ||
+    e === "sofia@karolicias.com.br" ||
+    e === "sofia.karolicias" ||
+    e === "sofia" ||
+    e === "gestor"
+  );
+}
+
+export function getUserProfileLookupKeys(email: string | null | undefined): string[] {
+  const clean = String(email || "").trim().toLowerCase();
+  if (!clean) return [];
+  const keys = [clean];
+  if (clean === "jeosadaque.silva@gmail.com") {
+    keys.push("jeosadaque.silva");
+  } else if (clean === "jeosadaque.silva") {
+    keys.push("jeosadaque.silva@gmail.com");
+  } else if (clean === "sofia@karolicias.com.br" || clean === "sofia.karolicias" || clean === "sofia") {
+    keys.push("sofia@karolicias.com.br", "sofia.karolicias", "sofia");
+  } else if (clean.includes("@")) {
+    keys.push(clean.split("@")[0]);
+  }
+  return Array.from(new Set(keys));
+}
+
 function getLocalCache<T>(key: string, defaultValue: T): T {
   try {
     const item = localStorage.getItem(key);
@@ -2063,21 +2091,61 @@ export class SupabaseService {
       let supaMsgs: any[] = [];
       let fbMsgs: any[] = [];
 
+      const u1IsSharedAdmin = cleanU1 === "admin@karolicias.com.br";
+      const u2IsSharedAdmin = cleanU2 === "admin@karolicias.com.br";
+      const isSharedSupportThread =
+        (u1IsSharedAdmin && !isAdminTeamEmail(cleanU2)) ||
+        (u2IsSharedAdmin && !isAdminTeamEmail(cleanU1));
+      const clientSide = u1IsSharedAdmin ? cleanU2 : cleanU1;
+
+      const u1Set = new Set(
+        cleanU1 === "sofia@karolicias.com.br" || cleanU1 === "sofia.karolicias"
+          ? ["sofia@karolicias.com.br", "sofia.karolicias", "sofia"]
+          : [cleanU1]
+      );
+      const u2Set = new Set(
+        cleanU2 === "sofia@karolicias.com.br" || cleanU2 === "sofia.karolicias"
+          ? ["sofia@karolicias.com.br", "sofia.karolicias", "sofia"]
+          : [cleanU2]
+      );
+
       const matchesPair = (m: any) => {
         const s = String(m.sender_email || "").trim().toLowerCase();
         const r = String(m.receiver_email || "").trim().toLowerCase();
-        return (s === cleanU1 && r === cleanU2) || (s === cleanU2 && r === cleanU1);
+        if (isSharedSupportThread) {
+          return (s === clientSide && isAdminTeamEmail(r)) || (r === clientSide && isAdminTeamEmail(s));
+        }
+        if (u1IsSharedAdmin || u2IsSharedAdmin) {
+          const otherSet = u1IsSharedAdmin ? u2Set : u1Set;
+          return (otherSet.has(s) && r === "admin@karolicias.com.br") || (s === "admin@karolicias.com.br" && otherSet.has(r));
+        }
+        return (
+          (u1Set.has(s) && u2Set.has(r)) ||
+          (u2Set.has(s) && u1Set.has(r)) ||
+          (s === "admin@karolicias.com.br" && (u1Set.has(r) || u2Set.has(r)))
+        );
       };
 
       const client = this.getClient();
       if (client) {
         try {
-          const { data, error } = await client
+          let queryBuilder = client
             .from("chat_messages")
             .select("*")
-            .or(`and(sender_email.ilike.${cleanU1},receiver_email.ilike.${cleanU2}),and(sender_email.ilike.${cleanU2},receiver_email.ilike.${cleanU1})`)
             .order("created_at", { ascending: false })
-            .limit(300);
+            .limit(400);
+
+          if (isSharedSupportThread) {
+            queryBuilder = queryBuilder.or(`sender_email.ilike.${clientSide},receiver_email.ilike.${clientSide}`);
+          } else {
+            const firstMatch = Array.from(u1IsSharedAdmin ? u2Set : u1Set)[0];
+            const secondMatch = Array.from(u1IsSharedAdmin ? u2Set : u2Set)[0];
+            queryBuilder = queryBuilder.or(
+              `sender_email.ilike.${firstMatch},receiver_email.ilike.${firstMatch},sender_email.ilike.${secondMatch},receiver_email.ilike.${secondMatch}`
+            );
+          }
+
+          const { data, error } = await queryBuilder;
           if (error) this.handlePossibleRateLimit(error);
           if (data) supaMsgs = data.filter(matchesPair);
         } catch (err) {
@@ -2085,23 +2153,29 @@ export class SupabaseService {
         }
       }
 
-      // Consulta de chat apenas no banco principal e Firestore
-
-      // Firestore: consulta filtrada apenas pelo participante não-admin (sem scan global)
-      const targetUser = cleanU1 === "admin@karolicias.com.br" ? cleanU2 : cleanU1;
+      // Firestore: consulta filtrada apenas pelo participante alvo (sem scan global)
+      const targetUser = u1IsSharedAdmin ? cleanU2 : cleanU1;
       try {
-        const [sentSnap, recSnap] = await Promise.all([
-          getDocs(query(collection(db, "chat_messages"), where("sender_email", "==", targetUser), limit(150))),
-          getDocs(query(collection(db, "chat_messages"), where("receiver_email", "==", targetUser), limit(150)))
-        ]);
+        const queryTargets =
+          targetUser === "sofia@karolicias.com.br" || targetUser === "sofia.karolicias"
+            ? ["sofia@karolicias.com.br", "sofia.karolicias"]
+            : [targetUser];
+        const snaps = await Promise.all(
+          queryTargets.flatMap(t => [
+            getDocs(query(collection(db, "chat_messages"), where("sender_email", "==", t), limit(150))),
+            getDocs(query(collection(db, "chat_messages"), where("receiver_email", "==", t), limit(150)))
+          ])
+        );
         const seenFb = new Set<string>();
-        [...sentSnap.docs, ...recSnap.docs].forEach(d => {
-          if (seenFb.has(d.id)) return;
-          seenFb.add(d.id);
-          const msg = d.data();
-          if (matchesPair(msg)) {
-            fbMsgs.push({ fbId: d.id, ...msg });
-          }
+        snaps.forEach(snap => {
+          snap.docs.forEach(d => {
+            if (seenFb.has(d.id)) return;
+            seenFb.add(d.id);
+            const msg = d.data();
+            if (matchesPair(msg)) {
+              fbMsgs.push({ fbId: d.id, ...msg });
+            }
+          });
         });
       } catch (err) {
         this.handlePossibleRateLimit(err);
@@ -2131,11 +2205,13 @@ export class SupabaseService {
     return req;
   }
 
-  public async getUnreadCount(r: string, forceRefresh = false): Promise<number> {
+  public async getUnreadCount(r: string, forceRefresh = false, currentUserEmail?: string | null): Promise<number> {
     const cleanR = (r || "").trim().toLowerCase();
+    const cleanCurr = (currentUserEmail || "").trim().toLowerCase();
     if (!cleanR) return 0;
+    const cacheKey = `${cleanR}::${cleanCurr}`;
 
-    const cached = this.unreadCountCache.get(cleanR);
+    const cached = this.unreadCountCache.get(cacheKey);
     if (!forceRefresh && cached) {
       const age = Date.now() - cached.fetchedAt;
       if (age < 15000 || (this.isInCooldown() && age < 120000)) {
@@ -2144,20 +2220,38 @@ export class SupabaseService {
     }
     if (this.isInCooldown() && cached) return cached.count;
 
+    const isSharedAdminInbox = cleanR === "admin@karolicias.com.br";
+    const receiverTargets = new Set<string>([cleanR]);
+    if (isSharedAdminInbox && cleanCurr) {
+      receiverTargets.add(cleanCurr);
+      if (cleanCurr === "sofia@karolicias.com.br") receiverTargets.add("sofia.karolicias");
+    }
+
+    const isSelfSent = (senderEmail: string) => {
+      const s = String(senderEmail || "").trim().toLowerCase();
+      if (!s) return false;
+      if (cleanCurr && s === cleanCurr) return true;
+      if (isSharedAdminInbox && s === "admin@karolicias.com.br") return true;
+      if (!isSharedAdminInbox && s === cleanR) return true;
+      return false;
+    };
+
     const unreadIds = new Set<string>();
     const client = this.getClient();
     if (client) {
       try {
+        const orFilter = Array.from(receiverTargets).map(t => `receiver_email.ilike.${t}`).join(",");
         const { data, error } = await client
           .from("chat_messages")
-          .select("id, sender_email, created_at, message")
-          .ilike("receiver_email", cleanR)
+          .select("id, sender_email, receiver_email, created_at, message")
+          .or(orFilter)
           .eq("read", false)
           .limit(100);
         if (error) this.handlePossibleRateLimit(error);
         if (data) {
           data.forEach(m => {
-            const key = String(m.id || `${m.sender_email}_${cleanR}_${m.created_at}_${m.message}`);
+            if (isSelfSent(m.sender_email)) return;
+            const key = String(m.id || `${m.sender_email}_${m.receiver_email}_${m.created_at}_${m.message}`);
             unreadIds.add(key);
           });
         }
@@ -2167,43 +2261,66 @@ export class SupabaseService {
     }
 
     try {
-      const fbSnap = await getDocs(
-        query(collection(db, "chat_messages"), where("receiver_email", "==", cleanR), limit(100))
+      const snaps = await Promise.all(
+        Array.from(receiverTargets).map(t =>
+          getDocs(query(collection(db, "chat_messages"), where("receiver_email", "==", t), where("read", "==", false), limit(100)))
+        )
       );
-      fbSnap.docs.forEach(d => {
-        const m = d.data();
-        if (!m.read) {
-          const key = String(m.id || d.id || `${m.sender_email}_${cleanR}_${m.created_at}_${m.message}`);
-          unreadIds.add(key);
-        }
+      snaps.forEach(fbSnap => {
+        fbSnap.docs.forEach(d => {
+          const m = d.data();
+          if (!m.read && !isSelfSent(m.sender_email)) {
+            const key = String(m.id || d.id || `${m.sender_email}_${m.receiver_email}_${m.created_at}_${m.message}`);
+            unreadIds.add(key);
+          }
+        });
       });
     } catch (err) {
       this.handlePossibleRateLimit(err);
     }
 
-    this.unreadCountCache.set(cleanR, { count: unreadIds.size, fetchedAt: Date.now() });
+    this.unreadCountCache.set(cacheKey, { count: unreadIds.size, fetchedAt: Date.now() });
     return unreadIds.size;
   }
 
-  public async getLatestUnreadMessage(receiver: string): Promise<any | null> {
+  public async getLatestUnreadMessage(receiver: string, currentUserEmail?: string | null): Promise<any | null> {
     const cleanR = (receiver || "").trim().toLowerCase();
+    const cleanCurr = (currentUserEmail || "").trim().toLowerCase();
     if (!cleanR || this.isInCooldown()) return null;
+
+    const isSharedAdminInbox = cleanR === "admin@karolicias.com.br";
+    const receiverTargets = new Set<string>([cleanR]);
+    if (isSharedAdminInbox && cleanCurr) {
+      receiverTargets.add(cleanCurr);
+      if (cleanCurr === "sofia@karolicias.com.br") receiverTargets.add("sofia.karolicias");
+    }
+
+    const isSelfSent = (senderEmail: string) => {
+      const s = String(senderEmail || "").trim().toLowerCase();
+      if (!s) return false;
+      if (cleanCurr && s === cleanCurr) return true;
+      if (isSharedAdminInbox && s === "admin@karolicias.com.br") return true;
+      if (!isSharedAdminInbox && s === cleanR) return true;
+      return false;
+    };
 
     let latest: any = null;
 
     const client = this.getClient();
     if (client) {
       try {
+        const orFilter = Array.from(receiverTargets).map(t => `receiver_email.ilike.${t}`).join(",");
         const { data, error } = await client
           .from("chat_messages")
           .select("*")
-          .ilike("receiver_email", cleanR)
+          .or(orFilter)
           .eq("read", false)
           .order("created_at", { ascending: false })
-          .limit(1);
+          .limit(10);
         if (error) this.handlePossibleRateLimit(error);
         if (data && data.length > 0) {
-          latest = data[0];
+          const match = data.find(m => !isSelfSent(m.sender_email));
+          if (match) latest = match;
         }
       } catch (err) {
         this.handlePossibleRateLimit(err);
@@ -2211,14 +2328,22 @@ export class SupabaseService {
     }
 
     try {
-      const fbSnap = await getDocs(
-        query(collection(db, "chat_messages"), where("receiver_email", "==", cleanR), limit(50))
+      const snaps = await Promise.all(
+        Array.from(receiverTargets).map(t =>
+          getDocs(query(collection(db, "chat_messages"), where("receiver_email", "==", t), where("read", "==", false), limit(50)))
+        )
       );
-      fbSnap.docs.forEach(d => {
-        const m: any = { fbId: d.id, ...d.data() };
-        if (!m.read && (!latest || new Date(m.created_at).getTime() > new Date(latest.created_at).getTime())) {
-          latest = m;
-        }
+      snaps.forEach(fbSnap => {
+        fbSnap.docs.forEach(d => {
+          const m: any = { fbId: d.id, ...d.data() };
+          if (
+            !m.read &&
+            !isSelfSent(m.sender_email) &&
+            (!latest || new Date(m.created_at).getTime() > new Date(latest.created_at).getTime())
+          ) {
+            latest = m;
+          }
+        });
       });
     } catch (err) {
       this.handlePossibleRateLimit(err);
@@ -2227,9 +2352,39 @@ export class SupabaseService {
     return latest;
   }
 
-  public subscribeToIncomingChat(receiver: string, onNewMessage: (msg: any) => void): () => void {
+  public subscribeToIncomingChat(
+    receiver: string,
+    onNewMessage: (msg: any) => void,
+    currentUserEmail?: string | null
+  ): () => void {
     const cleanR = (receiver || "").trim().toLowerCase();
+    const cleanCurr = (currentUserEmail || "").trim().toLowerCase();
     if (!cleanR) return () => {};
+
+    const isSharedAdminInbox = cleanR === "admin@karolicias.com.br";
+    const allowedReceivers = new Set<string>([cleanR]);
+    if (isSharedAdminInbox && cleanCurr) {
+      allowedReceivers.add(cleanCurr);
+      if (cleanCurr === "sofia@karolicias.com.br") {
+        allowedReceivers.add("sofia.karolicias");
+        allowedReceivers.add("sofia");
+      }
+    }
+
+    const matchesIncomingMessage = (data: any): boolean => {
+      if (!data || data.read) return false;
+      const rec = String(data.receiver_email || "").trim().toLowerCase();
+      const sender = String(data.sender_email || "").trim().toLowerCase();
+      if (!rec || !sender) return false;
+
+      // Never trigger pop-up for messages sent by the current logged-in user (or shared admin placeholder when manager is active)
+      if (cleanCurr && sender === cleanCurr) return false;
+      if (cleanCurr === "sofia@karolicias.com.br" && (sender === "sofia.karolicias" || sender === "sofia")) return false;
+      if (isSharedAdminInbox && sender === "admin@karolicias.com.br") return false;
+      if (!isSharedAdminInbox && sender === cleanR) return false;
+
+      return allowedReceivers.has(rec);
+    };
 
     const seenIds = new Set<string>();
     const startTime = Date.now() - 5000;
@@ -2245,18 +2400,13 @@ export class SupabaseService {
         snapshot.docChanges().forEach((change) => {
           if (change.type === "added" || change.type === "modified") {
             const data = change.doc.data();
-            const rec = String(data.receiver_email || "").trim().toLowerCase();
-            const isTarget = cleanR === "admin@karolicias.com.br"
-              ? rec === "admin@karolicias.com.br" || rec.includes("admin") || rec.includes("karolicias")
-              : rec === cleanR;
-
-            if (isTarget && !data.read) {
+            if (matchesIncomingMessage(data)) {
               const msgId = String(data.id || change.doc.id);
               const createdAt = new Date(data.created_at || Date.now()).getTime();
               if (!seenIds.has(msgId) && createdAt > startTime) {
                 seenIds.add(msgId);
                 this.contactsCache = null;
-                this.unreadCountCache.delete(cleanR);
+                this.unreadCountCache.clear();
                 onNewMessage({ id: msgId, ...data });
               }
             }
@@ -2275,23 +2425,18 @@ export class SupabaseService {
     if (client) {
       try {
         supaChannel = client
-          .channel(`chat_alerts_${cleanR.replace(/[^a-z0-9]/g, "_")}`)
+          .channel(`chat_alerts_${(cleanCurr || cleanR).replace(/[^a-z0-9]/g, "_")}`)
           .on(
             "postgres_changes",
             { event: "INSERT", schema: "public", table: "chat_messages" },
             (payload) => {
               const data = payload.new;
-              if (!data) return;
-              const rec = String(data.receiver_email || "").trim().toLowerCase();
-              const isTarget = cleanR === "admin@karolicias.com.br"
-                ? rec === "admin@karolicias.com.br" || rec.includes("admin") || rec.includes("karolicias")
-                : rec === cleanR;
-              if (isTarget && !data.read) {
+              if (matchesIncomingMessage(data)) {
                 const msgId = String(data.id || payload.commit_timestamp);
                 if (!seenIds.has(msgId)) {
                   seenIds.add(msgId);
                   this.contactsCache = null;
-                  this.unreadCountCache.delete(cleanR);
+                  this.unreadCountCache.clear();
                   onNewMessage(data);
                 }
               }
@@ -2359,9 +2504,23 @@ export class SupabaseService {
       allMsgs.forEach((msg: any) => {
         const senderClean = String(msg.sender_email || "").trim().toLowerCase();
         const receiverClean = String(msg.receiver_email || "").trim().toLowerCase();
-        const isFromAdmin = senderClean === 'admin@karolicias.com.br';
-        const contactEmail = isFromAdmin ? receiverClean : senderClean;
-        if (!contactEmail || contactEmail === 'admin@karolicias.com.br') return;
+        const senderIsAdmin = isAdminTeamEmail(senderClean);
+        const receiverIsAdmin = isAdminTeamEmail(receiverClean);
+
+        let contactEmail = "";
+        if (senderIsAdmin && !receiverIsAdmin) {
+          contactEmail = receiverClean;
+        } else if (!senderIsAdmin && receiverIsAdmin) {
+          contactEmail = senderClean;
+        } else if (senderClean === "admin@karolicias.com.br") {
+          contactEmail = receiverClean;
+        } else if (receiverClean === "admin@karolicias.com.br") {
+          contactEmail = senderClean;
+        } else if (senderIsAdmin && receiverIsAdmin) {
+          // Mensagem entre dois gestores: associa ao contato diferente de admin@karolicias.com.br
+          contactEmail = senderClean !== "admin@karolicias.com.br" ? senderClean : receiverClean;
+        }
+        if (!contactEmail || contactEmail === "admin@karolicias.com.br") return;
 
         if (!contactsMap[contactEmail]) {
           contactsMap[contactEmail] = {
@@ -2381,7 +2540,7 @@ export class SupabaseService {
           }
         }
 
-        if (receiverClean === 'admin@karolicias.com.br' && !msg.read) {
+        if (receiverIsAdmin && !senderIsAdmin && !msg.read) {
           contactsMap[contactEmail].unreadCount += 1;
         }
       });
@@ -2389,18 +2548,21 @@ export class SupabaseService {
       try {
         const avatarsMap = await this.getUserAvatarsMap();
         Object.keys(contactsMap).forEach(emailKey => {
-          const av = avatarsMap[emailKey];
-          if (av) {
-            if (av.avatar_url) contactsMap[emailKey].avatar_url = av.avatar_url;
-            if (av.nome) contactsMap[emailKey].name = av.nome;
-            if (av.telefone) contactsMap[emailKey].phone = av.telefone;
+          const keys = getUserProfileLookupKeys(emailKey);
+          for (const k of keys) {
+            const av = avatarsMap[k];
+            if (av) {
+              if (av.avatar_url && !contactsMap[emailKey].avatar_url) contactsMap[emailKey].avatar_url = av.avatar_url;
+              if (av.nome && !contactsMap[emailKey].name) contactsMap[emailKey].name = av.nome;
+              if (av.telefone && !contactsMap[emailKey].phone) contactsMap[emailKey].phone = av.telefone;
+            }
           }
         });
       } catch {}
 
       const contacts = Object.values(contactsMap).sort((a: any, b: any) => {
-        const aWaiting = a.unreadCount > 0 && a.lastMessageSender !== 'admin@karolicias.com.br';
-        const bWaiting = b.unreadCount > 0 && b.lastMessageSender !== 'admin@karolicias.com.br';
+        const aWaiting = a.unreadCount > 0 && !isAdminTeamEmail(a.lastMessageSender);
+        const bWaiting = b.unreadCount > 0 && !isAdminTeamEmail(b.lastMessageSender);
         if (aWaiting && !bWaiting) return -1;
         if (!aWaiting && bWaiting) return 1;
         return new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime();
@@ -2460,7 +2622,7 @@ export class SupabaseService {
     }
 
     this.contactsCache = null;
-    this.unreadCountCache.delete(cleanReceiver);
+    this.unreadCountCache.clear();
     return supaSuccess || fbSuccess;
   }
 
@@ -2469,34 +2631,50 @@ export class SupabaseService {
     const cleanReceiver = (receiver || "").trim().toLowerCase();
     if (!cleanSender || !cleanReceiver) return false;
 
+    const senderTargets =
+      cleanSender === "admin@karolicias.com.br"
+        ? ["admin@karolicias.com.br", "jeosadaque.silva@gmail.com", "sofia@karolicias.com.br", "sofia.karolicias"]
+        : [cleanSender];
+    const receiverTargets =
+      cleanReceiver === "admin@karolicias.com.br"
+        ? ["admin@karolicias.com.br", "jeosadaque.silva@gmail.com", "sofia@karolicias.com.br", "sofia.karolicias"]
+        : [cleanReceiver];
+
     const client = this.getClient();
     if (client) {
       try {
+        const sOr = senderTargets.map(s => `sender_email.ilike.${s}`).join(",");
+        const rOr = receiverTargets.map(r => `receiver_email.ilike.${r}`).join(",");
         await client
           .from("chat_messages")
           .update({ read: true })
-          .ilike("sender_email", cleanSender)
-          .ilike("receiver_email", cleanReceiver)
+          .or(sOr)
+          .or(rOr)
           .eq("read", false);
       } catch {}
     }
 
     try {
-      const fbSnap = await getDocs(
-        query(collection(db, "chat_messages"), where("sender_email", "==", cleanSender), limit(100))
+      const snaps = await Promise.all(
+        senderTargets.map(s =>
+          getDocs(query(collection(db, "chat_messages"), where("sender_email", "==", s), limit(100)))
+        )
       );
+      const receiverSet = new Set(receiverTargets);
       await Promise.all(
-        fbSnap.docs
-          .filter(d => {
-            const m = d.data();
-            return String(m.receiver_email || "").trim().toLowerCase() === cleanReceiver && !m.read;
-          })
-          .map(d => updateDoc(doc(db, "chat_messages", d.id), { read: true }).catch(() => {}))
+        snaps.flatMap(fbSnap =>
+          fbSnap.docs
+            .filter(d => {
+              const m = d.data();
+              return receiverSet.has(String(m.receiver_email || "").trim().toLowerCase()) && !m.read;
+            })
+            .map(d => updateDoc(doc(db, "chat_messages", d.id), { read: true }).catch(() => {}))
+        )
       );
     } catch {}
 
     this.contactsCache = null;
-    this.unreadCountCache.delete(cleanReceiver);
+    this.unreadCountCache.clear();
     if (typeof window !== "undefined") {
       try {
         window.dispatchEvent(new CustomEvent("karolicias_chat_read", { detail: { receiver: cleanReceiver } }));
@@ -2634,29 +2812,60 @@ export class SupabaseService {
     this.avatarsInFlight = (async () => {
       const map: Record<string, any> = {};
 
+      const applyEntry = (rawKey: string, data: any) => {
+        const cleanKey = String(rawKey || "").trim().toLowerCase();
+        if (!cleanKey || !data) return;
+        const mergeInto = (k: string) => {
+          const prev = map[k] || {};
+          map[k] = {
+            ...prev,
+            nome: data.nome || data.name || prev.nome || "",
+            telefone: data.telefone || data.phone || prev.telefone || "",
+            avatar_url: data.avatar_url || prev.avatar_url || ""
+          };
+        };
+        mergeInto(cleanKey);
+        getUserProfileLookupKeys(cleanKey).forEach(alias => {
+          if (alias !== cleanKey) {
+            const prev = map[alias] || {};
+            map[alias] = {
+              nome: prev.nome || data.nome || data.name || "",
+              telefone: prev.telefone || data.telefone || data.phone || "",
+              avatar_url: prev.avatar_url || data.avatar_url || ""
+            };
+          }
+        });
+      };
+
       if (!this.isInCooldown()) {
         try {
           const avSnap = await getDocs(collection(db, "user_avatars"));
           avSnap.docs.forEach(d => {
             const data = d.data();
-            const k = String(data.email || d.id || "").trim().toLowerCase();
-            if (k) {
-              map[k] = { ...map[k], ...data };
-            }
+            applyEntry(data.email || d.id, data);
+          });
+        } catch (err) {
+          this.handlePossibleRateLimit(err);
+        }
+
+        try {
+          const fbUsersSnap = await getDocs(collection(db, "app_users"));
+          fbUsersSnap.docs.forEach(d => {
+            const data = d.data();
+            applyEntry(data.email || d.id, data);
           });
         } catch (err) {
           this.handlePossibleRateLimit(err);
         }
       }
 
+      if (this.appUsersCache?.list) {
+        this.appUsersCache.list.forEach(u => applyEntry(u.email, u));
+      }
+
       try {
         const cached = getLocalCache<any[]>("karolicias_app_users", []);
-        cached.forEach(u => {
-          const k = String(u.email || "").trim().toLowerCase();
-          if (k && u.avatar_url && !map[k]?.avatar_url) {
-            map[k] = { ...map[k], nome: u.nome, telefone: u.telefone, avatar_url: u.avatar_url };
-          }
-        });
+        cached.forEach(u => applyEntry(u.email, u));
       } catch {}
 
       this.avatarCache = { map, fetchedAt: Date.now() };
@@ -2832,19 +3041,24 @@ export class SupabaseService {
       cleanEmail === "jeosadaque" ||
       cleanEmail === "jeosadaque.silva" ||
       cleanEmail.startsWith("jeosadaque@") ||
-      cleanEmail.startsWith("jeosadaque.silva@") ||
-      cleanEmail.includes("jeosadaque");
+      cleanEmail.startsWith("jeosadaque.silva@");
     const isSofia =
       cleanEmail === "sofia" ||
       cleanEmail === "sofia.karolicias" ||
       cleanEmail.startsWith("sofia@") ||
       cleanEmail.startsWith("sofia.karolicias");
-    const isGestor = cleanEmail.includes("gestor") || cleanEmail.includes("admin");
+    const isGestor = cleanEmail === "gestor" || cleanEmail === "admin" || cleanEmail === "admin@karolicias.com.br";
 
-    const validPasswords = ["jott@3012", "jottinh@3012", "karolicias@2026", "admin123", "123456"];
-    const passwordMatch = validPasswords.includes(cleanPassword.toLowerCase());
+    // Apenas senhas administrativas concedem acesso Super Admin (gestor).
+    // Senhas de usuário comum (como Jottinh@3012 para jeosadaque.silva) entram estritamente como role: "user".
+    const adminPasswords = ["jott@3012", "karolicias@2026", "admin123"];
+    const adminPasswordMatch = adminPasswords.includes(cleanPassword.toLowerCase());
 
-    const allUsers = await this.getAppUsers();
+    const [allUsers, avatarsMap] = await Promise.all([
+      this.getAppUsers(),
+      this.getUserAvatarsMap().catch(() => ({} as Record<string, any>))
+    ]);
+
     const existingManager = allUsers.find(u => {
       const ue = String(u.email || "").trim().toLowerCase();
       const un = String(u.nome || "").trim().toLowerCase();
@@ -2854,31 +3068,32 @@ export class SupabaseService {
       return false;
     });
 
-    const dbPasswordMatch = Boolean(
-      existingManager?.password && String(existingManager.password).trim() === cleanPassword
-    );
-
-    if (isJeosadaque && (passwordMatch || dbPasswordMatch || cleanPassword === "Jott@3012" || cleanPassword === "Karolicias@2026")) {
+    if (isJeosadaque && adminPasswordMatch) {
+      const avInfo = avatarsMap["jeosadaque.silva@gmail.com"] || avatarsMap["jeosadaque.silva"];
       return {
         id: existingManager?.id || "gestor_jeosadaque",
         role: "gestor",
         email: "jeosadaque.silva@gmail.com",
-        nome: existingManager?.nome || "Jeosadaque Silva",
-        avatar_url: existingManager?.avatar_url || ""
+        nome: avInfo?.nome || existingManager?.nome || "Jeosadaque Silva",
+        avatar_url: avInfo?.avatar_url || existingManager?.avatar_url || ""
       };
     }
 
-    if (isSofia && (passwordMatch || dbPasswordMatch || cleanPassword === "Jott@3012" || cleanPassword === "Karolicias@2026")) {
+    const sofiaDbPassMatch = Boolean(
+      isSofia && existingManager?.password && String(existingManager.password).trim() === cleanPassword
+    );
+    if (isSofia && (adminPasswordMatch || sofiaDbPassMatch)) {
+      const avInfo = avatarsMap["sofia@karolicias.com.br"] || avatarsMap["sofia.karolicias"];
       return {
         id: existingManager?.id || "gestor_sofia",
         role: "gestor",
         email: "sofia@karolicias.com.br",
-        nome: existingManager?.nome || "Sofia Administradora",
-        avatar_url: existingManager?.avatar_url || ""
+        nome: avInfo?.nome || existingManager?.nome || "Sofia Administradora",
+        avatar_url: avInfo?.avatar_url || existingManager?.avatar_url || ""
       };
     }
 
-    if (isGestor && (passwordMatch || dbPasswordMatch || cleanPassword === "Jott@3012" || cleanPassword === "Karolicias@2026")) {
+    if (isGestor && adminPasswordMatch) {
       return {
         id: existingManager?.id || "gestor_geral",
         role: "gestor",
@@ -2888,13 +3103,27 @@ export class SupabaseService {
       };
     }
 
-    const matched = allUsers.find(
-      u => (u.email?.toLowerCase() === cleanEmail || u.nome?.toLowerCase() === cleanEmail) &&
-           (u.password === cleanPassword || !u.password || cleanPassword === "123456")
-    );
+    // Login padrão de cliente/usuário comum (role: "user")
+    const matched = allUsers.find(u => {
+      const ue = String(u.email || "").trim().toLowerCase();
+      const un = String(u.nome || "").trim().toLowerCase();
+      if (ue !== cleanEmail && un !== cleanEmail) return false;
+      if (u.password) {
+        return String(u.password).trim() === cleanPassword;
+      }
+      return cleanPassword === "123456";
+    });
 
     if (matched) {
-      return { id: matched.id || "usr_matched", role: "user", ...matched };
+      const matchedEmail = String(matched.email || cleanEmail).trim().toLowerCase();
+      const avInfo = avatarsMap[matchedEmail];
+      return {
+        id: matched.id || "usr_matched",
+        ...matched,
+        role: "user",
+        nome: avInfo?.nome || matched.nome,
+        avatar_url: avInfo?.avatar_url || matched.avatar_url || ""
+      };
     }
 
     return null;
@@ -2996,8 +3225,16 @@ export class SupabaseService {
 
       const avMap: Record<string, any> = {};
       mergedMap.forEach((u, k) => {
-        if (u.avatar_url) {
-          avMap[k] = { nome: u.nome, telefone: u.telefone, avatar_url: u.avatar_url };
+        if (u.avatar_url || u.nome || u.telefone) {
+          const entry = { nome: u.nome || "", telefone: u.telefone || "", avatar_url: u.avatar_url || "" };
+          getUserProfileLookupKeys(k).forEach(alias => {
+            const prev = avMap[alias] || {};
+            avMap[alias] = {
+              nome: prev.nome || entry.nome,
+              telefone: prev.telefone || entry.telefone,
+              avatar_url: prev.avatar_url || entry.avatar_url
+            };
+          });
         }
       });
       this.avatarCache = { map: avMap, fetchedAt: Date.now() };
