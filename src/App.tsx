@@ -791,23 +791,26 @@ export default function App(): React.JSX.Element {
     };
   }, [loggedUserEmail, loggedUserRole]);
 
-  // Poll for chat messages (every 60 seconds when page visible)
+  // Poll for chat messages (every 30 seconds when page visible)
   useEffect(() => {
     let interval: any;
     if (loggedUserEmail) {
       const checkChat = async () => {
         if (document.hidden) return;
-        // If gestor, count is handled globally via getSupportMessages? No, we have getUnreadCount and getContactsWithUnread.
-        // Let's just use getUnreadCount for both. For gestor, receiver is admin@karolicias.com.br
         const receiver = loggedUserRole === "gestor" ? "admin@karolicias.com.br" : loggedUserEmail;
         const count = await supabaseService.getUnreadCount(receiver);
         setUnreadChatCount((prevCount) => {
-          if (count > prevCount && count > 0) {
-            // New message arrived
-            setChatToast({ show: true, message: `Você tem ${count - prevCount === 1 ? 'uma nova mensagem' : `${count - prevCount} novas mensagens`} no chat!` });
-            setTimeout(() => setChatToast({ show: false, message: "" }), 5000);
-            
-            // Toca som idêntico ao de nova encomenda
+          if (count > prevCount && prevCount >= 0) {
+            const diff = count - prevCount;
+            // Dispara o pop-up flutuante no canto inferior direito tipo Windows Live Messenger
+            triggerGlobalArrivalAlert({
+              type: "chat",
+              title: "📩 Nova Mensagem no Chat!",
+              description: `Você recebeu ${diff === 1 ? 'uma nova mensagem' : `${diff} novas mensagens`} no chat de atendimento.`,
+              protocol: "CHAT",
+              client: "Cliente",
+              subTab: "chat"
+            });
             playOrderChimeSound();
           }
           return count;
@@ -815,7 +818,7 @@ export default function App(): React.JSX.Element {
       };
       
       checkChat();
-      interval = setInterval(checkChat, 30000);
+      interval = setInterval(checkChat, 20000);
     }
     return () => {
       if (interval) clearInterval(interval);
