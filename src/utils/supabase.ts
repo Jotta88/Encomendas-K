@@ -81,10 +81,6 @@ import {
 export const NEW_SUPABASE_URL = "https://uooqgfszuhybybqzcmui.supabase.co";
 export const NEW_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVvb3FnZnN6dWh5YnlicXpjbXVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyOTYxMDksImV4cCI6MjExMTg3MjEwOX0.J__JbUkPgkL5aWO4-l4o8SAaovicBOdjr9IB6Z-UKss";
 
-// Legacy Supabase database 0 (kupesuovhcvtrqocoiik - STRICTLY READ-ONLY historical fallback)
-export const LEGACY_SUPABASE_URL_0 = "https://kupesuovhcvtrqocoiik.supabase.co";
-export const LEGACY_SUPABASE_KEY_0 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1cGVzdW92aGN2dHJxb2NvaWlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4MTM4MzUsImV4cCI6MjExMzM4OTgzNX0.EscPvIFQ-WXZVACNLWYji-hcGk8ilq0q5_30y6H2KJQ";
-
 // Legacy Supabase database 1 (Former Primary ynbnshwexitzzyowboex - READ-ONLY fallback for historical data & receipts)
 export const LEGACY_SUPABASE_URL_1 = "https://ynbnshwexitzzyowboex.supabase.co";
 export const LEGACY_SUPABASE_KEY_1 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InluYm5zaHdleGl0enp5b3dib2V4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0MzQ3MTEsImV4cCI6MjEwODAxMDcxMX0.fFz35uYOQrp5RejzInR6gmnt-pdhyW6GAIjaedhGvQM";
@@ -97,15 +93,19 @@ export const LEGACY_SUPABASE_KEY_2 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc
 export const LEGACY_SUPABASE_URL_3 = "https://tfjgtsqdsforybfltxua.supabase.co";
 export const LEGACY_SUPABASE_KEY_3 = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRmamd0c3Fkc2ZvcnliZmx0eHVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwNjkxNzEsImV4cCI6MjA5NTY0NTE3MX0.MVL1itcs_H6UvXMpbwZmHCjWAo54_Ff0Kx8yuaPXEis";
 
-function resolveExistingReceipt(value: any): any {
+function resolveExistingReceipt(value: any, defaultBaseUrl: string = NEW_SUPABASE_URL): any {
   if (!value || typeof value !== "string") return value;
-  if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("data:")) {
-    return value;
+  const trimmed = value.trim();
+  if (trimmed.startsWith("data:")) {
+    return trimmed.replace(/\s+/g, "");
   }
-  const isPdf = value.toLowerCase().endsWith(".pdf");
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return trimmed;
+  }
+  const isPdf = trimmed.toLowerCase().endsWith(".pdf");
   const subFolder = isPdf ? "pdf/" : "";
-  const cleanPath = value.startsWith("pdf/") ? value : `${subFolder}${value}`;
-  return `${LEGACY_SUPABASE_URL_1}/storage/v1/object/public/comprovantes/${cleanPath}`;
+  const cleanPath = trimmed.startsWith("pdf/") ? trimmed : `${subFolder}${trimmed}`;
+  return `${defaultBaseUrl}/storage/v1/object/public/comprovantes/${cleanPath}`;
 }
 
 function getLocalCache<T>(key: string, defaultValue: T): T {
@@ -164,7 +164,6 @@ export interface DatabaseDiagnosticResult {
 export class SupabaseService {
   public config: SupabaseConfig | null;
   private client: SupabaseClient | null = null;
-  private legacyClient0: SupabaseClient | null = null;
   private legacyClient1: SupabaseClient | null = null;
   private legacyClient2: SupabaseClient | null = null;
   private legacyClient3: SupabaseClient | null = null;
@@ -172,8 +171,6 @@ export class SupabaseService {
   private legacyOrdersCache: {
     fetchedAt: number;
     recentMonthsOnly: boolean;
-    l0: any[];
-    l0Ok: boolean;
     l1: any[];
     l1Ok: boolean;
     l2: any[];
@@ -205,8 +202,6 @@ export class SupabaseService {
   private contactsCache: { list: any[]; fetchedAt: number } | null = null;
   private contactsInFlight: Promise<any[]> | null = null;
   private unreadCountCache = new Map<string, { count: number; fetchedAt: number }>();
-  private legacyChatAllCache: { fetchedAt: number; data: any[] } | null = null;
-  private legacyChatPairCache = new Map<string, any[]>();
   private chatPairInFlight = new Map<string, Promise<any[]>>();
 
   private isRateLimitedError(err: any): boolean {
@@ -259,16 +254,6 @@ export class SupabaseService {
     return this.client;
   }
 
-  // Legacy client 0 (kupesuovhcvtrqocoiik - STRICTLY Read-Only)
-  public getLegacyClient0(): SupabaseClient | null {
-    if (!this.legacyClient0) {
-      try {
-        this.legacyClient0 = createClient(LEGACY_SUPABASE_URL_0, LEGACY_SUPABASE_KEY_0);
-      } catch {}
-    }
-    return this.legacyClient0;
-  }
-
   // Legacy client 1 (Former Primary ynbnshwexitzzyowboex - Read-Only)
   public getLegacyClient1(): SupabaseClient | null {
     if (!this.legacyClient1) {
@@ -301,7 +286,7 @@ export class SupabaseService {
 
   // Backwards compatibility for getLegacyClient
   public getLegacyClient(): SupabaseClient | null {
-    return this.getLegacyClient0() || this.getLegacyClient1() || this.getLegacyClient2() || this.getLegacyClient3();
+    return this.getLegacyClient1() || this.getLegacyClient2() || this.getLegacyClient3();
   }
 
   public isConfigured(): boolean {
@@ -472,7 +457,7 @@ export class SupabaseService {
         continue;
       }
 
-      // 2. Checa se já existe no novo banco de dados Supabase (e no banco anterior)
+      // 2. Checa se já existe no banco de dados Supabase principal
       if (client) {
         try {
           const { data, error } = await client
@@ -481,16 +466,7 @@ export class SupabaseService {
             .eq("protocol", pinString)
             .limit(1);
 
-          let existsInLegacy0 = false;
-          const leg0 = this.getLegacyClient0();
-          if (leg0 && !error && (!data || data.length === 0)) {
-            try {
-              const { data: d0 } = await leg0.from("orders").select("protocol").eq("protocol", pinString).limit(1);
-              if (d0 && d0.length > 0) existsInLegacy0 = true;
-            } catch {}
-          }
-
-          if (!error && (!data || data.length === 0) && !existsInLegacy0) {
+          if (!error && (!data || data.length === 0)) {
             isUnique = true;
             break;
           }
@@ -546,16 +522,7 @@ export class SupabaseService {
             .eq("protocol", pinString)
             .limit(1);
 
-          let existsInLegacy0 = false;
-          const leg0 = this.getLegacyClient0();
-          if (leg0 && !error && (!data || data.length === 0)) {
-            try {
-              const { data: d0 } = await leg0.from("orders").select("protocol").eq("protocol", pinString).limit(1);
-              if (d0 && d0.length > 0) existsInLegacy0 = true;
-            } catch {}
-          }
-
-          if (!error && (!data || data.length === 0) && !existsInLegacy0) {
+          if (!error && (!data || data.length === 0)) {
             isUnique = true;
             break;
           }
@@ -619,23 +586,12 @@ export class SupabaseService {
 
   public async deleteComprovantes(bucketName: string, storagePaths: string[]): Promise<boolean> {
     const client = this.getClient();
-    const leg0 = this.getLegacyClient0();
-    if ((!client && !leg0) || !storagePaths || storagePaths.length === 0) return false;
+    if (!client || !storagePaths || storagePaths.length === 0) return false;
     try {
       const validPaths = storagePaths.filter(p => !!p && typeof p === "string" && p.trim() !== "");
       if (validPaths.length === 0) return true;
-      let ok = false;
-      if (client) {
-        const { error } = await client.storage.from(bucketName).remove(validPaths);
-        if (!error) ok = true;
-      }
-      if (leg0) {
-        try {
-          const { error: legErr } = await leg0.storage.from(bucketName).remove(validPaths);
-          if (!legErr) ok = true;
-        } catch {}
-      }
-      return ok;
+      const { error } = await client.storage.from(bucketName).remove(validPaths);
+      return !error;
     } catch {
       return false;
     }
@@ -706,8 +662,6 @@ export class SupabaseService {
     }
 
     if (forceRefresh) {
-      // Allow retrying primary/leg0/leg1 on explicit manual refresh
-      this.blockedLegacyUrls.delete(LEGACY_SUPABASE_URL_0);
       this.blockedLegacyUrls.delete(LEGACY_SUPABASE_URL_1);
       this.rateLimitCooldownUntil = 0;
     } else {
@@ -728,13 +682,11 @@ export class SupabaseService {
     }
 
     let primaryOrders: any[] = [];
-    let legacyOrders0: any[] = [];
     let legacyOrders1: any[] = [];
     let legacyOrders2: any[] = [];
     let legacyOrders3: any[] = [];
     let fbOrders: any[] = [];
 
-    let l0Ok = false;
     let l1Ok = false;
     let l2Ok = false;
     let l3Ok = false;
@@ -758,9 +710,9 @@ export class SupabaseService {
     const fetchPrimaryAllPages = async (): Promise<any[]> => {
       const client = this.getClient();
       if (!client) return [];
-      const pageSize = 500;
+      const pageSize = 25;
       const all: any[] = [];
-      for (let page = 0; page < 20; page++) {
+      for (let page = 0; page < 100; page++) {
         const from = page * pageSize;
         const to = from + pageSize - 1;
         let query = client.from("orders").select("*");
@@ -773,9 +725,36 @@ export class SupabaseService {
         const { data, error } = await query
           .order("created_at", { ascending: false })
           .range(from, to);
+
         if (error) {
           this.handlePossibleRateLimit(error);
-          break;
+          // Retry smaller chunks of 5 rows if a large Base64 batch caused statement timeout
+          let recoveredCount = 0;
+          let gotEmptyEnd = false;
+          for (let sub = 0; sub < 5; sub++) {
+            const subFrom = from + sub * 5;
+            const subTo = subFrom + 4;
+            let subQ = client.from("orders").select("*");
+            if (queryStr) {
+              subQ = subQ.or(`protocol.ilike.%${queryStr}%,clientname.ilike.%${queryStr}%,clientphone.ilike.%${queryStr}%`);
+            }
+            if (recentMonthsOnly) {
+              subQ = subQ.gte("created_at", startOfSearchISO);
+            }
+            const { data: subData, error: subErr } = await subQ
+              .order("created_at", { ascending: false })
+              .range(subFrom, subTo);
+            if (!subErr && Array.isArray(subData)) {
+              all.push(...subData);
+              recoveredCount += subData.length;
+              if (subData.length < 5) {
+                gotEmptyEnd = true;
+                break;
+              }
+            }
+          }
+          if (recoveredCount === 0 || gotEmptyEnd) break;
+          continue;
         }
         if (!data || !Array.isArray(data)) break;
         all.push(...data);
@@ -857,25 +836,20 @@ export class SupabaseService {
       prevLegacy.recentMonthsOnly === recentMonthsOnly &&
       Date.now() - prevLegacy.fetchedAt < LEGACY_CACHE_TTL_MS;
 
-    const reuseL0 = legacyFresh && prevLegacy!.l0Ok && prevLegacy!.l0.length > 0;
     const reuseL1 = legacyFresh && prevLegacy!.l1Ok && prevLegacy!.l1.length > 0;
     const reuseL2 = legacyFresh && prevLegacy!.l2Ok;
     const reuseL3 = legacyFresh && prevLegacy!.l3Ok;
     const reuseFb = legacyFresh && prevLegacy!.fbOk;
 
-    if (reuseL0 && reuseL1 && reuseFb) {
+    if (reuseL1 && reuseFb) {
       primaryOrders = await fetchPrimaryAllPages();
-      legacyOrders0 = prevLegacy!.l0; l0Ok = true;
       legacyOrders1 = prevLegacy!.l1; l1Ok = true;
       legacyOrders2 = prevLegacy!.l2; l2Ok = prevLegacy!.l2Ok;
       legacyOrders3 = prevLegacy!.l3; l3Ok = prevLegacy!.l3Ok;
       fbOrders = prevLegacy!.fb; fbOk = true;
     } else {
-      const [pRes, l0Res, l1Res, l2Res, l3Res, fbRes] = await Promise.allSettled([
+      const [pRes, l1Res, l2Res, l3Res, fbRes] = await Promise.allSettled([
         fetchPrimaryAllPages(),
-        reuseL0
-          ? Promise.resolve({ ok: true, data: prevLegacy!.l0 })
-          : withStatusTimeout(() => fetchLegacySupa(this.getLegacyClient0(), LEGACY_SUPABASE_URL_0, false), 20000),
         reuseL1
           ? Promise.resolve({ ok: true, data: prevLegacy!.l1 })
           : withStatusTimeout(() => fetchLegacySupa(this.getLegacyClient1(), LEGACY_SUPABASE_URL_1, false), 20000),
@@ -891,30 +865,23 @@ export class SupabaseService {
       ]);
 
       if (pRes.status === "fulfilled") primaryOrders = pRes.value;
-      if (l0Res.status === "fulfilled") { legacyOrders0 = l0Res.value.data; l0Ok = l0Res.value.ok; }
       if (l1Res.status === "fulfilled") { legacyOrders1 = l1Res.value.data; l1Ok = l1Res.value.ok; }
       if (l2Res.status === "fulfilled") { legacyOrders2 = l2Res.value.data; l2Ok = l2Res.value.ok; }
       if (l3Res.status === "fulfilled") { legacyOrders3 = l3Res.value.data; l3Ok = l3Res.value.ok; }
       if (fbRes.status === "fulfilled") { fbOrders = fbRes.value.data; fbOk = fbRes.value.ok; }
 
-      // Never overwrite a previously valid legacy cache with a failed/timed-out empty array
       if (!queryStr) {
-        const finalL0 = l0Ok ? legacyOrders0 : (prevLegacy?.l0Ok ? prevLegacy.l0 : []);
-        const finalL0Ok = l0Ok || !!prevLegacy?.l0Ok;
         const finalL1 = l1Ok ? legacyOrders1 : (prevLegacy?.l1Ok ? prevLegacy.l1 : []);
         const finalL1Ok = l1Ok || !!prevLegacy?.l1Ok;
         const finalFb = fbOk ? fbOrders : (prevLegacy?.fbOk ? prevLegacy.fb : []);
         const finalFbOk = fbOk || !!prevLegacy?.fbOk;
 
-        legacyOrders0 = finalL0; l0Ok = finalL0Ok;
         legacyOrders1 = finalL1; l1Ok = finalL1Ok;
         fbOrders = finalFb; fbOk = finalFbOk;
 
         this.legacyOrdersCache = {
           fetchedAt: Date.now(),
           recentMonthsOnly,
-          l0: finalL0,
-          l0Ok: finalL0Ok,
           l1: finalL1,
           l1Ok: finalL1Ok,
           l2: legacyOrders2,
@@ -982,6 +949,8 @@ export class SupabaseService {
     legacyOrders3.forEach(rawO => {
       const o = normalizeDbOrder(rawO);
       if (isValidOrder(o)) {
+        if (o.receipt_url) o.receipt_url = resolveExistingReceipt(o.receipt_url, LEGACY_SUPABASE_URL_1);
+        if (o.comprovante) o.comprovante = resolveExistingReceipt(o.comprovante, LEGACY_SUPABASE_URL_1);
         const key = String(o.protocol || o.protocolo || o.id || "").trim().toUpperCase();
         if (key) mergedMap.set(key, o);
       }
@@ -991,6 +960,8 @@ export class SupabaseService {
     legacyOrders2.forEach(rawO => {
       const o = normalizeDbOrder(rawO);
       if (isValidOrder(o)) {
+        if (o.receipt_url) o.receipt_url = resolveExistingReceipt(o.receipt_url, LEGACY_SUPABASE_URL_1);
+        if (o.comprovante) o.comprovante = resolveExistingReceipt(o.comprovante, LEGACY_SUPABASE_URL_1);
         const key = String(o.protocol || o.protocolo || o.id || "").trim().toUpperCase();
         if (key) mergedMap.set(key, o);
       }
@@ -1000,6 +971,8 @@ export class SupabaseService {
     legacyOrders1.forEach(rawO => {
       const o = normalizeDbOrder(rawO);
       if (isValidOrder(o)) {
+        if (o.receipt_url) o.receipt_url = resolveExistingReceipt(o.receipt_url, LEGACY_SUPABASE_URL_1);
+        if (o.comprovante) o.comprovante = resolveExistingReceipt(o.comprovante, LEGACY_SUPABASE_URL_1);
         const key = String(o.protocol || o.protocolo || o.id || "").trim().toUpperCase();
         if (key) mergedMap.set(key, o);
       }
@@ -1009,6 +982,8 @@ export class SupabaseService {
     fbOrders.forEach(rawO => {
       const o = normalizeDbOrder(rawO);
       if (isValidOrder(o)) {
+        if (o.receipt_url) o.receipt_url = resolveExistingReceipt(o.receipt_url, NEW_SUPABASE_URL);
+        if (o.comprovante) o.comprovante = resolveExistingReceipt(o.comprovante, NEW_SUPABASE_URL);
         const key = String(o.protocol || o.protocolo || o.id || o.fbId || "").trim().toUpperCase();
         if (key) {
           const existing = mergedMap.get(key);
@@ -1017,20 +992,13 @@ export class SupabaseService {
       }
     });
 
-    // Historical Legacy 0 (Previous Primary uooqgfszuhybybqzcmui - STRICTLY READ-ONLY)
-    legacyOrders0.forEach(rawO => {
-      const o = normalizeDbOrder(rawO);
-      if (isValidOrder(o)) {
-        const key = String(o.protocol || o.protocolo || o.id || "").trim().toUpperCase();
-        if (key) mergedMap.set(key, o);
-      }
-    });
-
-    // Primary NEW Supabase database (kupesuovhcvtrqocoiik - Highest priority)
+    // Primary NEW Supabase database (uooqgfszuhybybqzcmui - Highest priority)
     primaryOrders.forEach(o => {
       const normalized = normalizeDbOrder(o);
 
       if (isValidOrder(normalized)) {
+        if (normalized.receipt_url) normalized.receipt_url = resolveExistingReceipt(normalized.receipt_url, NEW_SUPABASE_URL);
+        if (normalized.comprovante) normalized.comprovante = resolveExistingReceipt(normalized.comprovante, NEW_SUPABASE_URL);
         const protoKey = String(normalized.protocol || normalized.protocolo || normalized.id || "").trim().toUpperCase();
         if (protoKey) {
           mergedMap.set(protoKey, normalized); // Overwrite legacy/duplicates with primary record
@@ -1039,8 +1007,8 @@ export class SupabaseService {
     });
 
     const unifiedList: Order[] = Array.from(mergedMap.values()).map(item => {
-      if (item.receipt_url) item.receipt_url = resolveExistingReceipt(item.receipt_url);
-      if (item.comprovante) item.comprovante = resolveExistingReceipt(item.comprovante);
+      if (item.receipt_url) item.receipt_url = resolveExistingReceipt(item.receipt_url, NEW_SUPABASE_URL);
+      if (item.comprovante) item.comprovante = resolveExistingReceipt(item.comprovante, NEW_SUPABASE_URL);
       return item as Order;
     });
 
@@ -1090,6 +1058,24 @@ export class SupabaseService {
     }
   }
 
+  public async getOrderReceiptByProtocol(protocol: string): Promise<string | null> {
+    const client = this.getClient();
+    const cleanProto = String(protocol || "").trim();
+    if (!client || !cleanProto) return null;
+    try {
+      const { data } = await client
+        .from("orders")
+        .select("receipt_url,comprovante")
+        .eq("protocol", cleanProto)
+        .limit(1);
+      if (data && data[0]) {
+        const raw = data[0].receipt_url || data[0].comprovante || null;
+        return raw ? resolveExistingReceipt(raw, NEW_SUPABASE_URL) : null;
+      }
+    } catch {}
+    return null;
+  }
+
   public async createOrder(order: any): Promise<any> {
     // Validação estrita: Bloqueio às 19:30 e respeito total às configurações de bloqueio
     let configs = this.latestBlockedConfigs;
@@ -1132,11 +1118,20 @@ export class SupabaseService {
       } catch {}
     }
 
-    const fullOrderJson = JSON.stringify({
-      ...order,
-      protocol: finalProtocol,
-      protocolo: finalProtocol
-    });
+    const slimOrderForItems: any = { ...order, protocol: finalProtocol, protocolo: finalProtocol };
+    if (typeof slimOrderForItems.comprovante === "string" && slimOrderForItems.comprovante.startsWith("data:") && slimOrderForItems.comprovante.length > 4000) {
+      delete slimOrderForItems.comprovante;
+    }
+    if (typeof slimOrderForItems.receipt_url === "string" && slimOrderForItems.receipt_url.startsWith("data:") && slimOrderForItems.receipt_url.length > 4000) {
+      delete slimOrderForItems.receipt_url;
+    }
+    if (typeof slimOrderForItems.receipt_base64 === "string" && slimOrderForItems.receipt_base64.length > 4000) {
+      delete slimOrderForItems.receipt_base64;
+    }
+    if (typeof slimOrderForItems.comprovante_base64 === "string" && slimOrderForItems.comprovante_base64.length > 4000) {
+      delete slimOrderForItems.comprovante_base64;
+    }
+    const fullOrderJson = JSON.stringify(slimOrderForItems);
 
     const corePayload = {
       id: String(order.id || ("ord_" + Date.now())),
@@ -1420,14 +1415,14 @@ export class SupabaseService {
 
       if (needLegacyRefresh) {
         legacyFetchedAt = Date.now();
-        const legClient = this.getLegacyClient();
-        if (legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
+        const legClient = this.getLegacyClient1();
+        if (legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_1)) {
           try {
             const { data, error } = await legClient.from("saks_tickets").select("*");
-            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_0);
+            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_1);
             if (data) legacyTickets = data;
           } catch (err) {
-            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_0);
+            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_1);
           }
         }
 
@@ -1593,14 +1588,14 @@ export class SupabaseService {
 
       if (needLegacyRefresh) {
         legacyFetchedAt = Date.now();
-        const legClient = this.getLegacyClient();
-        if (legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
+        const legClient = this.getLegacyClient1();
+        if (legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_1)) {
           try {
             const { data, error } = await legClient.from("support_messages").select("*");
-            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_0);
+            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_1);
             if (data) legacySupp = data;
           } catch (err) {
-            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_0);
+            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_1);
           }
         }
 
@@ -1742,7 +1737,7 @@ export class SupabaseService {
       let fbUpdatedMs = 0;
 
       const client = this.getClient();
-      const legClient = this.getLegacyClient();
+      const legClient = this.getLegacyClient1();
 
       const [supaRes, fbRes] = await Promise.allSettled([
         client
@@ -1755,7 +1750,7 @@ export class SupabaseService {
         supaValue = (supaRes.value as any).data.value;
       }
 
-      if (!supaValue && legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
+      if (!supaValue && legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_1)) {
         try {
           const { data } = await legClient.from("app_settings").select("*").eq("id", "blocked_configs").single();
           if (data?.value) supaValue = data.value;
@@ -1950,8 +1945,8 @@ export class SupabaseService {
 
       if (needLegacyRefresh) {
         legacyFetchedAt = Date.now();
-        const legClient = this.getLegacyClient();
-        if (legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
+        const legClient = this.getLegacyClient1();
+        if (legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_1)) {
           try {
             const { data } = await legClient.from("modification_logs").select("*").limit(200);
             if (data && data.length > 0) legacyLogs = data;
@@ -2090,29 +2085,7 @@ export class SupabaseService {
         }
       }
 
-      // Legacy 0 é somente leitura histórica: buscar 1x por sessão para este par
-      if (this.legacyChatPairCache.has(pairKey)) {
-        const cachedLeg = this.legacyChatPairCache.get(pairKey) || [];
-        supaMsgs = [...cachedLeg, ...supaMsgs];
-      } else {
-        const leg0 = this.getLegacyClient0();
-        if (leg0 && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
-          try {
-            const { data, error } = await leg0
-              .from("chat_messages")
-              .select("*")
-              .or(`and(sender_email.ilike.${cleanU1},receiver_email.ilike.${cleanU2}),and(sender_email.ilike.${cleanU2},receiver_email.ilike.${cleanU1})`)
-              .order("created_at", { ascending: true })
-              .limit(300);
-            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_0);
-            const legFiltered = data ? data.filter(matchesPair) : [];
-            this.legacyChatPairCache.set(pairKey, legFiltered);
-            supaMsgs = [...legFiltered, ...supaMsgs];
-          } catch (err) {
-            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_0);
-          }
-        }
-      }
+      // Consulta de chat apenas no banco principal e Firestore
 
       // Firestore: consulta filtrada apenas pelo participante não-admin (sem scan global)
       const targetUser = cleanU1 === "admin@karolicias.com.br" ? cleanU2 : cleanU1;
@@ -2369,29 +2342,7 @@ export class SupabaseService {
         }
       }
 
-      // Legacy 0 é histórico somente leitura: cachear por 30 minutos
-      const legCacheValid =
-        this.legacyChatAllCache && Date.now() - this.legacyChatAllCache.fetchedAt < 30 * 60 * 1000;
-      if (legCacheValid && this.legacyChatAllCache) {
-        allMsgs = [...allMsgs, ...this.legacyChatAllCache.data];
-      } else {
-        const leg0 = this.getLegacyClient0();
-        if (leg0 && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
-          try {
-            const { data, error } = await leg0
-              .from("chat_messages")
-              .select("*")
-              .order("created_at", { ascending: false })
-              .limit(500);
-            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_0);
-            const legList = data || [];
-            this.legacyChatAllCache = { fetchedAt: Date.now(), data: legList };
-            allMsgs = [...allMsgs, ...legList];
-          } catch (err) {
-            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_0);
-          }
-        }
-      }
+      // Contatos de chat carregados apenas do banco principal e Firestore
 
       try {
         const fbSnap = await getDocs(
@@ -2983,14 +2934,14 @@ export class SupabaseService {
       let legacyFetchedAt = this.appUsersCache?.legacyFetchedAt || Date.now();
       if (needLegacyRefresh) {
         legacyFetchedAt = Date.now();
-        const legClient = this.getLegacyClient();
-        if (legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_0)) {
+        const legClient = this.getLegacyClient1();
+        if (legClient && !this.blockedLegacyUrls.has(LEGACY_SUPABASE_URL_1)) {
           try {
             const { data, error } = await legClient.from("app_users").select("*");
-            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_0);
+            if (error) this.handlePossibleRateLimit(error, LEGACY_SUPABASE_URL_1);
             if (data) legacyUsers = data;
           } catch (err) {
-            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_0);
+            this.handlePossibleRateLimit(err, LEGACY_SUPABASE_URL_1);
           }
         }
       }

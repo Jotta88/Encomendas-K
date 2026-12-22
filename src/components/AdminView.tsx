@@ -1,5 +1,6 @@
 import { isValidOrder, normalizeOrderStatus } from "../utils/supabase";
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { 
   Users,
   User,
@@ -65,63 +66,232 @@ import {
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
+function dataUriToBlob(dataUri: string): { blob: Blob; ext: string; mime: string } | null {
+  try {
+    const cleaned = dataUri.replace(/\s+/g, "");
+    const commaIdx = cleaned.indexOf(",");
+    if (commaIdx === -1) return null;
+    const header = cleaned.slice(0, commaIdx);
+    const base64Data = cleaned.slice(commaIdx + 1);
+    const mimeMatch = header.match(/data:([^;]+)/i);
+    let mime = mimeMatch ? mimeMatch[1].toLowerCase() : "image/png";
+
+    if (base64Data.startsWith("JVBER")) mime = "application/pdf";
+    else if (base64Data.startsWith("/9j/")) mime = "image/jpeg";
+    else if (base64Data.startsWith("iVBOR")) mime = "image/png";
+    else if (base64Data.startsWith("UklGR")) mime = "image/webp";
+
+    const binary = atob(base64Data);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    let ext = "png";
+    if (mime.includes("pdf")) ext = "pdf";
+    else if (mime.includes("jpeg") || mime.includes("jpg")) ext = "jpg";
+    else if (mime.includes("webp")) ext = "webp";
+    return { blob: new Blob([bytes], { type: mime }), ext, mime };
+  } catch {
+    return null;
+  }
+}
+
 function OrderReceiptViewer({ fileSource, protocol }: { fileSource: string; protocol: string }) {
   const [hasError, setHasError] = useState(false);
   const [loading, setLoading] = useState(true);
-
-  if (!fileSource) return null;
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [blobState, setBlobState] = useState<{ url: string; ext: string; mime: string } | null>(null);
 
   const getCleanUrl = (source: string): string => {
     if (!source || typeof source !== "string") return "";
-    if (source.startsWith("data:")) return source;
-    
-    let clean = source.trim();
+    const trimmed = source.trim();
+    if (trimmed.startsWith("data:")) return trimmed.replace(/\s+/g, "");
+
+    let clean = trimmed;
     if (clean.includes("agkkzrvsbojpjmyoioaw.supabase.co") || clean.includes("tfjgtsqdsforybfltxua.supabase.co")) {
       clean = clean
         .replace("agkkzrvsbojpjmyoioaw.supabase.co", "ynbnshwexitzzyowboex.supabase.co")
         .replace("tfjgtsqdsforybfltxua.supabase.co", "ynbnshwexitzzyowboex.supabase.co")
         .replace("/object/authenticated/", "/object/public/");
     }
-    
+
     if (!clean.startsWith("http://") && !clean.startsWith("https://")) {
       const isPdf = clean.toLowerCase().endsWith(".pdf");
       const subFolder = isPdf ? "pdf/" : "";
       const path = clean.startsWith("pdf/") ? clean : `${subFolder}${clean}`;
-      clean = `https://ynbnshwexitzzyowboex.supabase.co/storage/v1/object/public/comprovantes/${path}`;
+      clean = `https://uooqgfszuhybybqzcmui.supabase.co/storage/v1/object/public/comprovantes/${path}`;
     }
     return clean;
   };
 
-  const resolvedSrc = getCleanUrl(fileSource);
-  const isPdfData = fileSource.startsWith("data:application/pdf");
-  const isPdfUrl = (resolvedSrc || fileSource).toLowerCase().includes(".pdf");
+  const resolvedSrc = getCleanUrl(fileSource || "");
+  const isDataUri = resolvedSrc.startsWith("data:");
+  const isPdfData = resolvedSrc.startsWith("data:application/pdf") || blobState?.mime === "application/pdf";
+  const isPdfUrl = resolvedSrc.toLowerCase().includes(".pdf");
   const isPdf = isPdfData || isPdfUrl;
+
+  useEffect(() => {
+    setHasError(false);
+    setLoading(true);
+    if (!isDataUri) {
+      setBlobState(null);
+      return;
+    }
+    const parsed = dataUriToBlob(resolvedSrc);
+    if (!parsed) {
+      setBlobState(null);
+      return;
+    }
+    const url = URL.createObjectURL(parsed.blob);
+    setBlobState({ url, ext: parsed.ext, mime: parsed.mime });
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [resolvedSrc, isDataUri]);
+
+  useEffect(() => {
+    if (!isLightboxOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsLightboxOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isLightboxOpen]);
+
+  if (!fileSource) return null;
+
+  const openableUrl = blobState?.url || resolvedSrc;
+  const downloadExt = blobState?.ext || (isPdf ? "pdf" : "jpg");
+  const downloadFilename = `comprovante-${protocol || "pedido"}.${downloadExt}`;
+
+  const handleDownload = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (blobState?.url) return;
+    e.preventDefault();
+    try {
+      const resp = await fetch(resolvedSrc);
+      if (!resp.ok) throw new Error("fetch_failed");
+      const blob = await resp.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objUrl;
+      a.download = downloadFilename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+    } catch {
+      setIsLightboxOpen(true);
+    }
+  };
+
+  const renderLightbox = () => {
+    if (!isLightboxOpen || typeof document === "undefined") return null;
+    return createPortal(
+      <div
+        className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-sm flex flex-col p-3 sm:p-6 animate-in fade-in duration-150"
+        onClick={() => setIsLightboxOpen(false)}
+      >
+        <div
+          className="flex items-center justify-between gap-3 bg-neutral-900/90 text-white px-4 py-3 rounded-2xl border border-white/15 mb-3 shrink-0"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="text-xs sm:text-sm font-extrabold truncate">
+            Comprovante • {protocol}
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={openableUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Nova Aba</span>
+            </a>
+            <a
+              href={openableUrl}
+              download={downloadFilename}
+              onClick={handleDownload}
+              className="px-3 py-1.5 bg-pink-600 hover:bg-pink-500 text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 transition"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Baixar</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => setIsLightboxOpen(false)}
+              className="p-1.5 bg-white/10 hover:bg-red-600 text-white rounded-xl transition cursor-pointer"
+              title="Fechar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+        <div
+          className="flex-1 min-h-0 flex items-center justify-center overflow-auto"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {isPdf ? (
+            <iframe
+              src={openableUrl}
+              title={`Comprovante PDF ${protocol}`}
+              className="w-full max-w-4xl h-full min-h-[75vh] rounded-2xl bg-white border border-white/20"
+            />
+          ) : (
+            <img
+              src={openableUrl}
+              alt={`Comprovante ${protocol}`}
+              className="max-w-full max-h-full object-contain rounded-2xl shadow-2xl bg-white/5"
+            />
+          )}
+        </div>
+      </div>,
+      document.body
+    );
+  };
 
   if (isPdf) {
     return (
       <div className="w-full space-y-2.5">
         <div className="border border-pink-200 rounded-2xl overflow-hidden bg-white p-3 shadow-3xs space-y-2">
-          <div className="flex items-center justify-between border-b border-pink-100 pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-pink-100 pb-2">
             <span className="text-[11px] font-black text-pink-700 flex items-center gap-1.5">
               <span>📄</span>
               <span>Comprovante em PDF ({protocol})</span>
             </span>
-            <a 
-              href={resolvedSrc} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="px-3 py-1 bg-pink-600 hover:bg-pink-700 text-white rounded-lg text-[10px] font-black transition duration-150 flex items-center gap-1 shadow-xs cursor-pointer"
-            >
-              <Eye className="w-3 h-3" />
-              <span>Abrir PDF em Nova Aba</span>
-            </a>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsLightboxOpen(true)}
+                className="px-3 py-1 bg-pink-600 hover:bg-pink-700 text-white rounded-lg text-[10px] font-black transition duration-150 flex items-center gap-1 shadow-xs cursor-pointer"
+              >
+                <Eye className="w-3 h-3" />
+                <span>Ampliar PDF</span>
+              </button>
+              <a
+                href={openableUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1 bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 rounded-lg text-[10px] font-black transition flex items-center gap-1 cursor-pointer"
+              >
+                <span>Nova Aba</span>
+              </a>
+              <a
+                href={openableUrl}
+                download={downloadFilename}
+                className="px-2.5 py-1 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 rounded-lg text-[10px] font-black transition flex items-center gap-1 cursor-pointer"
+              >
+                <Download className="w-3 h-3" />
+              </a>
+            </div>
           </div>
-          <iframe 
-            src={resolvedSrc} 
+          <iframe
+            src={openableUrl}
             title={`Comprovante PDF ${protocol}`}
             className="w-full h-64 rounded-xl border border-pink-100 bg-pink-50/20"
           />
         </div>
+        {renderLightbox()}
       </div>
     );
   }
@@ -139,21 +309,33 @@ function OrderReceiptViewer({ fileSource, protocol }: { fileSource: string; prot
             <span className="text-2xl">🧾</span>
             <p className="text-[11px] font-bold text-gray-700">Comprovante em Anexo</p>
             <p className="text-[10px] text-gray-400">Arquivo registrado com o protocolo {protocol}</p>
-            <a 
-              href={resolvedSrc} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-3 py-1 bg-pink-600 text-white rounded-lg text-[10px] font-extrabold hover:bg-pink-700 transition cursor-pointer"
-            >
-              <Eye className="w-3 h-3" />
-              <span>Visualizar / Abrir Arquivo</span>
-            </a>
+            <div className="flex items-center justify-center gap-2 flex-wrap">
+              <a
+                href={openableUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-3 py-1 bg-pink-600 text-white rounded-lg text-[10px] font-extrabold hover:bg-pink-700 transition cursor-pointer"
+              >
+                <Eye className="w-3 h-3" />
+                <span>Visualizar / Abrir Arquivo</span>
+              </a>
+              <a
+                href={openableUrl}
+                download={downloadFilename}
+                className="inline-flex items-center gap-1 px-3 py-1 bg-white text-pink-700 border border-pink-200 rounded-lg text-[10px] font-extrabold hover:bg-pink-50 transition cursor-pointer"
+              >
+                <Download className="w-3 h-3" />
+                <span>Baixar</span>
+              </a>
+            </div>
           </div>
         ) : (
-          <img 
-            src={resolvedSrc} 
-            alt={`Comprovante do Pedido ${protocol}`} 
-            className={`max-h-[220px] w-auto mx-auto object-contain rounded-xl shadow-2xs transition-all ${loading ? 'opacity-0' : 'opacity-100'}`}
+          <img
+            src={openableUrl}
+            alt={`Comprovante do Pedido ${protocol}`}
+            onClick={() => setIsLightboxOpen(true)}
+            title="Clique para abrir em tamanho cheio"
+            className={`max-h-[220px] w-auto mx-auto object-contain rounded-xl shadow-2xs transition-all cursor-zoom-in hover:opacity-95 ${loading ? 'opacity-0' : 'opacity-100'}`}
             onLoad={() => setLoading(false)}
             onError={() => {
               setHasError(true);
@@ -165,17 +347,34 @@ function OrderReceiptViewer({ fileSource, protocol }: { fileSource: string; prot
 
       {!hasError && (
         <div className="flex gap-2">
-          <a 
-            href={resolvedSrc} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="flex-1 text-center py-2 bg-white text-pink-700 font-black rounded-xl text-[10px] hover:bg-pink-50 transition duration-150 cursor-pointer flex items-center justify-center gap-1.5 border border-pink-200 shadow-3xs"
+          <button
+            type="button"
+            onClick={() => setIsLightboxOpen(true)}
+            className="flex-1 text-center py-2 bg-pink-600 hover:bg-pink-700 text-white font-black rounded-xl text-[10px] transition duration-150 cursor-pointer flex items-center justify-center gap-1.5 shadow-3xs"
           >
-            <Eye className="w-3.5 h-3.5 text-pink-600" />
+            <Eye className="w-3.5 h-3.5" />
             <span>Abrir Imagem em Tamanho Cheio</span>
+          </button>
+          <a
+            href={openableUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3 py-2 bg-white text-pink-700 font-black rounded-xl text-[10px] hover:bg-pink-50 transition duration-150 cursor-pointer flex items-center justify-center gap-1 border border-pink-200 shadow-3xs"
+            title="Abrir em nova aba"
+          >
+            <span>Nova Aba</span>
+          </a>
+          <a
+            href={openableUrl}
+            download={downloadFilename}
+            className="px-3 py-2 bg-white text-neutral-700 font-black rounded-xl text-[10px] hover:bg-neutral-50 transition duration-150 cursor-pointer flex items-center justify-center gap-1 border border-gray-200 shadow-3xs"
+            title="Baixar comprovante"
+          >
+            <Download className="w-3.5 h-3.5" />
           </a>
         </div>
       )}
+      {renderLightbox()}
     </div>
   );
 }
@@ -450,6 +649,42 @@ export default function AdminView({
 
   // Detailed Modal for order view with receipt checking
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
+  const [isLoadingOrderReceipt, setIsLoadingOrderReceipt] = useState(false);
+
+  useEffect(() => {
+    const proto = selectedOrder?.protocol;
+    const hasReceipt = !!(
+      selectedOrder?.receipt_url ||
+      selectedOrder?.comprovante ||
+      selectedOrder?.receipt_base64 ||
+      selectedOrder?.comprovante_base64
+    );
+    if (!proto || hasReceipt || !supabaseService?.getOrderReceiptByProtocol) {
+      setIsLoadingOrderReceipt(false);
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingOrderReceipt(true);
+    supabaseService
+      .getOrderReceiptByProtocol(proto)
+      .then((fetchedReceipt: string | null) => {
+        if (!cancelled && fetchedReceipt) {
+          setSelectedOrder((prev: any) =>
+            prev && prev.protocol === proto
+              ? { ...prev, receipt_url: fetchedReceipt, comprovante: fetchedReceipt }
+              : prev
+          );
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setIsLoadingOrderReceipt(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedOrder?.protocol, selectedOrder?.receipt_url, selectedOrder?.comprovante, selectedOrder?.receipt_base64, selectedOrder?.comprovante_base64, supabaseService]);
+
   const ordersForClient = selectedOrder 
     ? orders.filter(o => String(o.clientName || "").toLowerCase() === String(selectedOrder.clientName || "").toLowerCase())
     : [];
@@ -4535,6 +4770,11 @@ export default function AdminView({
                     fileSource={selectedOrder.receipt_url || selectedOrder.comprovante || selectedOrder.receipt_base64 || selectedOrder.comprovante_base64 || ""} 
                     protocol={selectedOrder.protocol} 
                   />
+                ) : isLoadingOrderReceipt ? (
+                  <div className="p-5 text-center bg-pink-50 border border-dashed rounded-2xl text-pink-700 text-[11px] font-semibold flex items-center justify-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Carregando comprovante do banco de dados...</span>
+                  </div>
                 ) : (
                   <div className="p-5 text-center bg-pink-50 border border-dashed rounded-2xl text-gray-500 text-[11px] font-semibold leading-normal">
                     ⚠️ Sem comprovante anexado. Este pedido foi realizado simulado ou o recibo não foi registrado no banco de dados.
