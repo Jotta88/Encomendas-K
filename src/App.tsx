@@ -476,16 +476,16 @@ export default function App(): React.JSX.Element {
   };
 
   // Fetch all orders, saks, support & chat with background pop-up alert integration
-  const loadAllOrders = async (silent = false) => {
+  const loadAllOrders = async (silent = false, forceRefresh = false) => {
     if (!supabaseService.isConfigured()) return;
     // SEGURANÇA E PRIVACIDADE: Clientes comuns não devem sincronizar pedidos em massa
     if (!isAuthorizedManager(loggedUserEmail, loggedUserRole)) {
       return;
     }
 
-    if (!silent) setIsRefreshing(true);
+    if (!silent || allOrders.length === 0) setIsRefreshing(true);
     try {
-      const mappedData: Order[] = await supabaseService.getOrders();
+      const mappedData: Order[] = await supabaseService.getOrders(undefined, false, forceRefresh);
       const saksResp = await supabaseService.getSaksTickets();
       const supportResp = await supabaseService.getSupportMessages();
       const receiver = loggedUserRole === "gestor" ? "admin@karolicias.com.br" : (loggedUserEmail || "admin@karolicias.com.br");
@@ -678,15 +678,35 @@ export default function App(): React.JSX.Element {
     } catch (err: any) {
       console.warn("Aviso na sincronização:", err?.message || err);
     } finally {
-      if (!silent) setIsRefreshing(false);
+      setIsRefreshing(false);
     }
   };
 
   // Load configs and user session on mount + Request Notification Permission
   useEffect(() => {
     const savedUser = localStorage.getItem(USER_SESSION_KEY);
-    const savedRole = localStorage.getItem("karolicias_user_role") || "client";
+    const rawSavedRole = localStorage.getItem("karolicias_user_role") || "client";
+    const cleanSavedUser = (savedUser || "").trim().toLowerCase();
+    const isCanonicalManager = Boolean(
+      cleanSavedUser && (
+        cleanSavedUser === "sofia" ||
+        cleanSavedUser === "sofia.karolicias" ||
+        cleanSavedUser.startsWith("sofia@") ||
+        cleanSavedUser.startsWith("sofia.karolicias") ||
+        cleanSavedUser === "jeosadaque" ||
+        cleanSavedUser === "jeosadaque.silva" ||
+        cleanSavedUser.startsWith("jeosadaque@") ||
+        cleanSavedUser.startsWith("jeosadaque.silva@") ||
+        cleanSavedUser === "admin@karolicias.com.br" ||
+        cleanSavedUser === "gestor"
+      )
+    );
+    const savedRole = isCanonicalManager ? "gestor" : rawSavedRole;
+
     if (savedUser) {
+      if (isCanonicalManager && rawSavedRole !== "gestor") {
+        localStorage.setItem("karolicias_user_role", "gestor");
+      }
       setLoggedUserEmail(savedUser);
       setLoggedUserRole(savedRole);
       if (savedRole === "gestor") {
@@ -1259,7 +1279,7 @@ export default function App(): React.JSX.Element {
               supportMessages={supportMessages}
               unreadChatCount={unreadChatCount}
               onRefreshOrders={async () => {
-                await loadAllOrders(false);
+                await loadAllOrders(false, true);
               }}
               isRefreshing={isRefreshing}
               loggedUserEmail={loggedUserEmail}
