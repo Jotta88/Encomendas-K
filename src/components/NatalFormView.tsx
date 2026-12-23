@@ -2403,7 +2403,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
 
               <div className="space-y-4 text-xs font-bold text-gray-700">
                 <p className="text-[11px] text-gray-500 font-bold leading-normal">
-                  Chave PIX CNPJ do Karolícias: <strong className="text-[#1a3d28] font-mono">20.359.275/0001-23</strong>. Envie 50% de sinal e anexe seu recibo oficial abaixo:
+                  Chave PIX Telefone do Karolícias: <strong className="text-[#1a3d28] font-mono">(98) 99111-4048</strong>. Envie 50% de sinal e anexe seu recibo oficial abaixo:
                 </p>
 
                 {/* RESUMO DOS ITENS */}
@@ -2558,7 +2558,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                         PIX para Pagamento (Entrada)
                       </span>
                       <QRCodeSVG
-                        value={generatePixPayload("20359275000123", "Karolicias", "SAO LUIS", (totalGeral * 0.5).toFixed(2))}
+                        value={generatePixPayload("+5598991114048", "Karolicias", "SAO LUIS", (totalGeral * 0.5).toFixed(2))}
                         size={120}
                         level="M"
                         className="rounded-lg"
@@ -2566,7 +2566,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                       <button
                         type="button"
                         onClick={() => {
-                          navigator.clipboard.writeText(generatePixPayload("20359275000123", "Karolicias", "SAO LUIS", (totalGeral * 0.5).toFixed(2)));
+                          navigator.clipboard.writeText(generatePixPayload("+5598991114048", "Karolicias", "SAO LUIS", (totalGeral * 0.5).toFixed(2)));
                           setPixCopied(true);
                           setTimeout(() => setPixCopied(false), 2000);
                         }}
@@ -2785,7 +2785,7 @@ export default function NatalFormView({ onBackToMenu, supabaseService, blockedCo
                 </p>
                 <div className="my-4 p-3.5 bg-[#fcf7f5] border border-[#c8993a]/30 font-semibold text-left text-xs rounded-2xl space-y-1">
                   <p>• <strong>Entrada Requerida:</strong> R$ {(totalGeral * 0.5).toFixed(2)}</p>
-                  <p>• <strong>Chave PIX CNPJ:</strong> 20359275000123</p>
+                  <p>• <strong>Chave PIX Telefone:</strong> (98) 99111-4048</p>
                 </div>
                 <button
                   onClick={() => setShowComprovanteAlertModal(false)}

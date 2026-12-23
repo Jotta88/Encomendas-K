@@ -2345,9 +2345,9 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
           </h3>
 
           <div className="space-y-4 text-xs font-bold text-gray-700">
-            <p className="text-[11px] text-gray-500 font-bold leading-normal">
-              Chave PIX CNPJ do Karolícias: <strong className="text-pink-600 font-mono">20.359.275/0001-23</strong>. Envie 50% de sinal e anexe seu recibo oficial abaixo:
-            </p>
+             <p className="text-[11px] text-gray-500 font-bold leading-normal">
+               Chave PIX Telefone do Karolícias: <strong className="text-pink-600 font-mono">(98) 99111-4048</strong>. Envie 50% de sinal e anexe seu recibo oficial abaixo:
+             </p>
 
             {/* RESUMO DOS ITENS SELECIONADOS NO PEDIDO */}
             <div className="bg-pink-50/70 rounded-2xl p-4 border border-pink-200 space-y-2.5 my-3 shadow-2xs">
@@ -2499,7 +2499,7 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
                       PIX para Pagamento (Entrada)
                    </span>
                    <QRCodeSVG 
-                     value={generatePixPayload("20359275000123", "Karolicias", "SAO LUIS", (totalGeral * 0.5).toFixed(2))} 
+                     value={generatePixPayload("+5598991114048", "Karolicias", "SAO LUIS", (totalGeral * 0.5).toFixed(2))} 
                      size={120} 
                      level="M" 
                      className="rounded-lg"
@@ -2507,7 +2507,7 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
                    <button
                       type="button"
                       onClick={() => {
-                        navigator.clipboard.writeText(generatePixPayload("20359275000123", "Karolicias", "SAO LUIS", (totalGeral * 0.5).toFixed(2)));
+                        navigator.clipboard.writeText(generatePixPayload("+5598991114048", "Karolicias", "SAO LUIS", (totalGeral * 0.5).toFixed(2)));
                         setPixCopied(true);
                         setTimeout(() => setPixCopied(false), 2000);
                       }}
@@ -2749,7 +2749,7 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
 
             <div className="my-4 p-3.5 bg-pink-100/40 text-neutral-850 font-semibold text-left text-xs rounded-2xl space-y-1">
               <p>• <strong>Entrada Requerida:</strong> R$ {(totalGeral * 0.5).toFixed(2)}</p>
-              <p>• <strong>Chave PIX CNPJ:</strong> 20359275000123</p>
+              <p>• <strong>Chave PIX Telefone:</strong> (98) 99111-4048</p>
             </div>
 
             <button
