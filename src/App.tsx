@@ -33,7 +33,7 @@ import AuthForm from "./components/AuthForm";
 import MenuView from "./components/MenuView";
 import CardapioView from "./components/CardapioView";
 import EncomendaFormView from "./components/EncomendaFormView";
-import NatalFormView from "./components/NatalFormView";
+import AnoNovoFormView from "./components/AnoNovoFormView";
 import SaksFormView from "./components/SaksFormView";
 import SuporteFormView from "./components/SuporteFormView";
 import UnidadesView from "./components/UnidadesView";
@@ -61,6 +61,8 @@ export const sanitizeBlockedConfigs = (raw: any): BlockedConfigs => {
     return {
       isStoreClosed: false,
       closeAfter19: true,
+      blockEncomendaSubmit: true,
+      blockAnoNovoSubmit: true,
       dates: [],
       hours: [],
       sizes: [],
@@ -82,6 +84,8 @@ export const sanitizeBlockedConfigs = (raw: any): BlockedConfigs => {
       tortaSalgadaSabores: [],
       natalBlocked: false,
       natalHours: [],
+      anoNovoBlocked: false,
+      anoNovoHours: [],
       boloGuirlandaBlocked: false,
       tortaKremosaSabores: [],
       tortaKremosaAdicionais: [],
@@ -90,6 +94,11 @@ export const sanitizeBlockedConfigs = (raw: any): BlockedConfigs => {
       tortaNatalMassas: [],
       tortaNatalRecheiosTradicionais: [],
       tortaNatalRecheiosEspeciais: [],
+      anoNovoModelos: [],
+      anoNovoPesos: [],
+      anoNovoMassas: [],
+      anoNovoRecheiosTradicionais: [],
+      anoNovoRecheiosEspeciais: [],
       rabanadaBlocked: false,
       natalEmpadaoFormas: [],
       natalEmpadaoRecheios: [],
@@ -101,6 +110,8 @@ export const sanitizeBlockedConfigs = (raw: any): BlockedConfigs => {
   return {
     isStoreClosed: !!raw.isStoreClosed,
     closeAfter19: raw.closeAfter19 !== false,
+    blockEncomendaSubmit: raw.blockEncomendaSubmit !== false,
+    blockAnoNovoSubmit: raw.blockAnoNovoSubmit !== false,
     dates: Array.isArray(raw.dates) ? raw.dates : [],
     hours: Array.isArray(raw.hours) ? raw.hours : [],
     sizes: Array.isArray(raw.sizes) ? raw.sizes : [],
@@ -122,6 +133,8 @@ export const sanitizeBlockedConfigs = (raw: any): BlockedConfigs => {
     tortaSalgadaSabores: Array.isArray(raw.tortaSalgadaSabores) ? raw.tortaSalgadaSabores : [],
     natalBlocked: !!raw.natalBlocked,
     natalHours: Array.isArray(raw.natalHours) ? raw.natalHours : [],
+    anoNovoBlocked: !!raw.anoNovoBlocked,
+    anoNovoHours: Array.isArray(raw.anoNovoHours) ? raw.anoNovoHours : [],
     boloGuirlandaBlocked: !!raw.boloGuirlandaBlocked,
     tortaKremosaSabores: Array.isArray(raw.tortaKremosaSabores) ? raw.tortaKremosaSabores : [],
     tortaKremosaAdicionais: Array.isArray(raw.tortaKremosaAdicionais) ? raw.tortaKremosaAdicionais : [],
@@ -130,6 +143,11 @@ export const sanitizeBlockedConfigs = (raw: any): BlockedConfigs => {
     tortaNatalMassas: Array.isArray(raw.tortaNatalMassas) ? raw.tortaNatalMassas : [],
     tortaNatalRecheiosTradicionais: Array.isArray(raw.tortaNatalRecheiosTradicionais) ? raw.tortaNatalRecheiosTradicionais : [],
     tortaNatalRecheiosEspeciais: Array.isArray(raw.tortaNatalRecheiosEspeciais) ? raw.tortaNatalRecheiosEspeciais : [],
+    anoNovoModelos: Array.isArray(raw.anoNovoModelos) ? raw.anoNovoModelos : [],
+    anoNovoPesos: Array.isArray(raw.anoNovoPesos) ? raw.anoNovoPesos : [],
+    anoNovoMassas: Array.isArray(raw.anoNovoMassas) ? raw.anoNovoMassas : [],
+    anoNovoRecheiosTradicionais: Array.isArray(raw.anoNovoRecheiosTradicionais) ? raw.anoNovoRecheiosTradicionais : [],
+    anoNovoRecheiosEspeciais: Array.isArray(raw.anoNovoRecheiosEspeciais) ? raw.anoNovoRecheiosEspeciais : [],
     rabanadaBlocked: !!raw.rabanadaBlocked,
     natalEmpadaoFormas: Array.isArray(raw.natalEmpadaoFormas) ? raw.natalEmpadaoFormas : [],
     natalEmpadaoRecheios: Array.isArray(raw.natalEmpadaoRecheios) ? raw.natalEmpadaoRecheios : [],
@@ -1089,7 +1107,7 @@ export default function App(): React.JSX.Element {
     ...(loggedUserRole === "gestor" ? [{ id: "admin", label: "Administração ⚙️", icon: Users }] : []),
     // Cardápio temporariamente invisível para clientes conforme solicitação
     { id: "encomenda", label: "Encomendas", icon: ShoppingBag },
-    { id: "natal", label: "Pedidos de Natal", icon: TreePine },
+    { id: "anonovo", label: "Pedidos de Ano Novo", icon: Sparkles },
     { id: "saks", label: "SAK's", icon: Headset },
     { id: "atendente", label: "Suporte", icon: MessageSquare },
     { id: "unidades", label: "Endereços", icon: MapPin }
@@ -1189,11 +1207,11 @@ export default function App(): React.JSX.Element {
                 const TabIcon = tab.icon;
                 const isActive = activeTab === tab.id;
                 const isStoreEffectivelyClosed = isStoreCurrentlyClosed(blockedConfigs).isClosed;
-                const isNatalClosed = isStoreCurrentlyClosed(blockedConfigs, true).isClosed;
-                const isNatalMenuBlocked = tab.id === "natal" && (isNatalClosed || !!blockedConfigs?.natalBlocked);
+                const isAnoNovoClosed = isStoreCurrentlyClosed(blockedConfigs, true).isClosed;
+                const isAnoNovoMenuBlocked = tab.id === "anonovo" && (isAnoNovoClosed || !!blockedConfigs?.anoNovoBlocked);
                 const isEncomendaDisabled = tab.id === "encomenda" && isStoreEffectivelyClosed;
-                const isTabDisabled = isEncomendaDisabled || isNatalMenuBlocked;
-                const isNatalTab = tab.id === "natal";
+                const isTabDisabled = isEncomendaDisabled || isAnoNovoMenuBlocked;
+                const isAnoNovoTab = tab.id === "anonovo";
                 return (
                   <button
                     key={tab.id}
@@ -1205,14 +1223,14 @@ export default function App(): React.JSX.Element {
                       isTabDisabled 
                         ? ("bg-white border-pink-200 text-gray-500 opacity-60 cursor-not-allowed hidden md:flex") 
                         : isActive 
-                        ? "bg-[#1a3d28] border-[#c8993a] text-white shadow-md transform scale-105 cursor-pointer" 
-                        : isNatalTab
-                        ? "bg-[#1a3d28]/10 border-[#c8993a]/70 text-[#1a3d28] hover:bg-[#1a3d28]/20 shadow-sm cursor-pointer"
-                        : ("bg-white/95 backdrop-blur-sm border-[#c8993a]/30 text-gray-700 hover:border-[#c8993a] hover:text-[#1a3d28] hover:bg-white shadow-sm cursor-pointer")
+                        ? "bg-[#1a2e22] border-[#c8993a] text-white shadow-md transform scale-105 cursor-pointer" 
+                        : isAnoNovoTab
+                        ? "bg-[#1a2e22]/10 border-[#c8993a]/70 text-[#1a2e22] hover:bg-[#1a2e22]/20 shadow-sm cursor-pointer"
+                        : ("bg-white/95 backdrop-blur-sm border-[#c8993a]/30 text-gray-700 hover:border-[#c8993a] hover:text-[#1a2e22] hover:bg-white shadow-sm cursor-pointer")
                     }`}
                     id={`tab-pill-${tab.id}`}
                   >
-                    <TabIcon className={`w-5 h-5 md:w-4.5 md:h-4.5 shrink-0 ${isTabDisabled ? "grayscale" : isActive ? "text-[#e5c678]" : isNatalTab ? "text-[#1a3d28]" : "text-[#e84878]"}`} />
+                    <TabIcon className={`w-5 h-5 md:w-4.5 md:h-4.5 shrink-0 ${isTabDisabled ? "grayscale" : isActive ? "text-[#e5c678]" : isAnoNovoTab ? "text-[#1a2e22]" : "text-[#e84878]"}`} />
                     <span className="hidden md:inline md:text-[13px] font-black">{tab.label}</span>
                     {tab.id === "chat" && unreadChatCount > 0 && (
                       <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-black h-4 min-w-[16px] flex items-center justify-center rounded-full px-1 shadow-sm border border-white z-10">
@@ -1282,8 +1300,8 @@ export default function App(): React.JSX.Element {
               />
           )}
 
-          {activeTab === "natal" && (
-            <NatalFormView 
+          {activeTab === "anonovo" && (
+            <AnoNovoFormView 
               onBackToMenu={(createdProtocol?: string) => {
                 if (createdProtocol) {
                   setSearchQuery(createdProtocol);

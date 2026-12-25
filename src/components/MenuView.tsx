@@ -1,7 +1,6 @@
 import { isStoreCurrentlyClosed } from "../utils/storeStatus";
 import React from "react";
 import { 
-  BookOpen, 
   ShoppingBag, 
   Search, 
   Headset, 
@@ -11,8 +10,7 @@ import {
   Sparkles,
   ChevronRight,
   AlertCircle,
-  X,
-  TreePine
+  X
 } from "lucide-react";
 import { Order } from "../types";
 import OrderCard from "./OrderCard";
@@ -49,7 +47,6 @@ export default function MenuView({
   loggedUserEmail
 }: MenuViewProps): React.JSX.Element {
   const serviceItems = [
-    // Cardápio temporariamente invisível para clientes conforme solicitação
     {
       id: "encomenda",
       title: "Tortas, Empadões e Box",
@@ -58,12 +55,12 @@ export default function MenuView({
       iconBg: "bg-pink-100 text-pink-800",
     },
     {
-      id: "natal",
-      title: "Pedidos de Natal",
-      description: "Cardápio especial de Natal: Bolo Guirlanda, Torta Kremosa, Tortas de Natal, Rabanadas e Empadões.",
-      icon: TreePine,
-      iconBg: "bg-emerald-600 text-white shadow-md",
-      isNatalCard: true
+      id: "anonovo",
+      title: "Pedidos de Ano Novo",
+      description: "Cardápio especial de Ano Novo 2027: Tortas com Cobertura em Chantininho e Topo comemorativo.",
+      icon: Sparkles,
+      iconBg: "bg-[#c8993a] text-white shadow-md",
+      isAnoNovoCard: true
     },
     {
       id: "rastreamento",
@@ -109,38 +106,31 @@ export default function MenuView({
       <div className="natal-pine-bg border-2 border-[#c8993a]/70 rounded-3xl p-6 text-center space-y-3 relative overflow-hidden shadow-lg card-brand">
         <div className="absolute inset-0 bg-gradient-to-b from-[#1a3d28]/70 via-[#1a3d28]/55 to-[#122b1c]/85 pointer-events-none" />
         <img
-          src="/assets/natal-theme/web/15-arvore-decorada.webp"
-          alt="Árvore de Natal Karolícias"
-          referrerPolicy="no-referrer"
-          className="hidden sm:block absolute left-4 bottom-0 h-32 w-auto object-contain opacity-95 pointer-events-none select-none drop-shadow-md"
+          src="/assets/aistudio/Design_sem_nome__1__c13e4226.png"
+          alt="Feliz Ano Novo 2027 Karolícias"
+          className="hidden sm:block absolute left-4 bottom-1 h-28 md:h-32 w-auto object-contain opacity-95 pointer-events-none select-none drop-shadow-md"
         />
         <img
-          src="/assets/natal-theme/web/14-enfeite-k.webp"
-          alt="Enfeite K Karolícias"
-          referrerPolicy="no-referrer"
-          className="hidden sm:block absolute right-5 top-2 h-24 w-auto object-contain opacity-95 pointer-events-none select-none drop-shadow-md animate-natal-sway"
+          src="/assets/aistudio/Design_sem_nome_9093c74c.png"
+          alt="Ano Novo Karolícias"
+          className="hidden sm:block absolute right-5 top-3 h-20 md:h-24 w-auto object-contain opacity-95 pointer-events-none select-none drop-shadow-md animate-natal-sway"
         />
         
         <div className="relative z-10 flex flex-col items-center space-y-2.5">
           <div className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-xs border border-[#c8993a]/60 px-3.5 py-1 rounded-full text-[#fce7ee] text-xs font-bold shadow-3xs">
-            <img
-              src="/assets/natal-theme/web/02-estrela.webp"
-              alt=""
-              referrerPolicy="no-referrer"
-              className="w-3.5 h-3.5 object-contain"
-            />
-            <span>Atendimento Karolícias</span>
+            <Sparkles className="w-3.5 h-3.5 text-[#e5c678]" />
+            <span>Atendimento Karolícias • Ano Novo 2027</span>
           </div>
           <h3 className="text-xl sm:text-2xl font-extrabold text-white leading-tight drop-shadow-xs">
-            Como podemos adoçar sua vida hoje?
+            Como podemos adoçar sua virada de ano hoje?
           </h3>
           <p className="text-xs text-[#fde2ea] max-w-md mx-auto leading-relaxed font-medium">
-            Bem vindo a Karolicias. Escolha uma das opções abaixo
+            Bem-vindo à Karolícias. Escolha uma das opções abaixo para fazer seu pedido ou acompanhar sua encomenda.
           </p>
         </div>
       </div>
 
-      {/* INTERACTIVE TRACKING SYSTEM CARD (Integrated in Home View) */}
+      {/* INTERACTIVE TRACKING SYSTEM CARD */}
       <section className="bg-white rounded-3xl p-6 shadow-md border border-[#c8993a]/35 relative overflow-hidden card-brand animate-in fade-in duration-300" id="home-tracking-sec">
         <div className="h-1 w-full natal-stripes-bar absolute top-0 left-0 right-0 opacity-85" />
         <div className="flex items-center space-x-3 mb-5 pt-1">
@@ -257,11 +247,11 @@ export default function MenuView({
         {serviceItems.map((item) => {
           const Icon = item.icon;
           const isEncomenda = item.id === "encomenda";
-          const isNatal = item.id === "natal";
+          const isAnoNovo = item.id === "anonovo";
           const isEncomendaClosed = isEncomenda && isStoreCurrentlyClosed(blockedConfigs).isClosed;
-          const isNatalClosed = isNatal && isStoreCurrentlyClosed(blockedConfigs, true).isClosed;
-          const isNatalBlocked = isNatal && !!blockedConfigs?.natalBlocked;
-          const isStoreClosedItem = isEncomendaClosed || isNatalClosed || isNatalBlocked;
+          const isAnoNovoClosed = isAnoNovo && isStoreCurrentlyClosed(blockedConfigs, true).isClosed;
+          const isAnoNovoBlocked = isAnoNovo && !!blockedConfigs?.anoNovoBlocked;
+          const isStoreClosedItem = isEncomendaClosed || isAnoNovoClosed || isAnoNovoBlocked;
           
           return (
             <button
@@ -281,7 +271,7 @@ export default function MenuView({
                 }
               }}
               className={`text-left w-full p-4 rounded-2xl transition-all duration-300 group flex items-start sm:items-center gap-4 relative overflow-hidden ${
-                (item as any).isNatalCard
+                (item as any).isAnoNovoCard
                   ? "natal-pine-bg border-2 border-[#c8993a] hover:border-[#e5c678] shadow-md card-brand text-white"
                   : "bg-white border border-[#c8993a]/30 hover:border-[#c8993a] hover:shadow-md card-brand"
               } ${
@@ -289,16 +279,15 @@ export default function MenuView({
               }`}
               id={`service-nav-${item.id}`}
             >
-              {(item as any).isNatalCard && (
+              {(item as any).isAnoNovoCard && (
                 <div className="absolute inset-0 bg-[#1a3d28]/70 pointer-events-none" />
               )}
 
-              {(item as any).isNatalCard ? (
-                <div className={`w-13 h-13 p-1 rounded-xl shrink-0 transition-transform duration-300 shadow-sm bg-white/95 border border-[#c8993a] relative z-10 flex items-center justify-center ${!isStoreClosedItem && "group-hover:scale-110"}`}>
+              {(item as any).isAnoNovoCard ? (
+                <div className={`w-13 h-13 p-1 rounded-xl shrink-0 transition-transform duration-300 shadow-sm bg-[#122b1c] border border-[#c8993a] relative z-10 flex items-center justify-center ${!isStoreClosedItem && "group-hover:scale-110"}`}>
                   <img
-                    src="/assets/natal-theme/web/17-guirlanda.webp"
-                    alt="Pedidos de Natal"
-                    referrerPolicy="no-referrer"
+                    src="/assets/aistudio/Design_sem_nome_9093c74c.png"
+                    alt="Pedidos de Ano Novo"
                     className="w-full h-full object-contain"
                   />
                 </div>
@@ -310,31 +299,31 @@ export default function MenuView({
               
               <div className="flex-1 space-y-1 relative z-10">
                 <h4 className={`font-extrabold text-sm sm:text-base transition-colors flex items-center gap-1.5 ${
-                  (item as any).isNatalCard
+                  (item as any).isAnoNovoCard
                     ? "text-white group-hover:text-[#e5c678]"
                     : isStoreClosedItem
                     ? "text-gray-600"
                     : "text-gray-800 group-hover:text-[#1a3d28]"
                 }`}>
                   {item.title}
-                  {(item as any).isNatalCard && (
-                    <span className="bg-[#e84878] text-white text-[9px] uppercase px-2 py-0.5 rounded-full font-black ml-1.5 shadow-2xs border border-[#e5c678]/60">
-                      Natal
+                  {(item as any).isAnoNovoCard && (
+                    <span className="bg-[#c8993a] text-white text-[9px] uppercase px-2 py-0.5 rounded-full font-black ml-1.5 shadow-2xs border border-[#e5c678]/60">
+                      Ano Novo 2027
                     </span>
                   )}
                   {isStoreClosedItem && (
                     <span className="bg-rose-100 text-rose-700 text-[9px] uppercase px-1.5 py-0.5 rounded font-black ml-1">
-                      {isNatalBlocked ? "Bloqueado" : "Fechada"}
+                      {isAnoNovoBlocked ? "Bloqueado" : "Fechada"}
                     </span>
                   )}
                 </h4>
                 <p className={`text-xs leading-relaxed max-w-lg ${
-                  (item as any).isNatalCard ? "text-[#fde2ea]" : "text-gray-600"
+                  (item as any).isAnoNovoCard ? "text-[#fde2ea]" : "text-gray-600"
                 }`}>
-                  {isNatal && isNatalBlocked
-                    ? "O Cardápio de Natal está temporariamente bloqueado pela administração."
-                    : isNatal && isNatalClosed
-                    ? (isStoreCurrentlyClosed(blockedConfigs, true).reason || "O Cardápio de Natal está temporariamente indisponível neste horário.")
+                  {isAnoNovo && isAnoNovoBlocked
+                    ? "O Cardápio de Ano Novo está temporariamente bloqueado pela administração."
+                    : isAnoNovo && isAnoNovoClosed
+                    ? (isStoreCurrentlyClosed(blockedConfigs, true).reason || "O Cardápio de Ano Novo está temporariamente indisponível neste horário.")
                     : isEncomendaClosed
                     ? "As encomendas estão temporariamente indisponíveis neste horário."
                     : item.description}
@@ -342,8 +331,8 @@ export default function MenuView({
               </div>
 
               <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 self-center transition-all duration-300 shadow-3xs relative z-10 ${
-                (item as any).isNatalCard
-                  ? "bg-white/15 border border-[#c8993a]/60 text-[#e5c678] group-hover:bg-[#e84878] group-hover:text-white"
+                (item as any).isAnoNovoCard
+                  ? "bg-white/15 border border-[#c8993a]/60 text-[#e5c678] group-hover:bg-[#c8993a] group-hover:text-white"
                   : isStoreClosedItem 
                   ? "bg-white text-gray-500" 
                   : "bg-[#fdeef3] group-hover:bg-[#1a3d28] group-hover:text-[#e5c678] text-[#e84878]"

@@ -90,43 +90,43 @@ export function getTomorrowBrasiliaDate(): string {
 /**
  * Verifica se a loja está efetivamente fechada para novas solicitações/encomendas
  * @param blockedConfigs Configurações de bloqueio ativas
- * @param isNatal Se true, valida apenas os bloqueios próprios de Natal (natalBlocked), ignorando bloqueios de horários de encomendas
+ * @param isAnoNovo Se true, valida apenas os bloqueios próprios de Ano Novo (anoNovoBlocked / anoNovoHours), ignorando bloqueios de horários de encomendas
  */
 export function isStoreCurrentlyClosed(
   blockedConfigs?: BlockedConfigs,
-  isNatal?: boolean
+  isAnoNovo?: boolean
 ): {
   isClosed: boolean;
   reason: string;
 } {
-  // Pedidos de Natal possuem seus próprios bloqueios exclusivos
-  if (isNatal) {
-    if (blockedConfigs?.natalBlocked) {
+  // Pedidos de Ano Novo possuem seus próprios bloqueios exclusivos
+  if (isAnoNovo) {
+    if (blockedConfigs?.anoNovoBlocked) {
       return {
         isClosed: true,
-        reason: 'O Cardápio de Pedidos de Natal está temporariamente bloqueado pela administração.'
+        reason: 'O Cardápio de Pedidos de Ano Novo está temporariamente bloqueado pela administração.'
       };
     }
 
     const { hour, dateStr } = getBrasiliaTime();
     const currentHourSlot = `${String(hour).padStart(2, '0')}:00`;
 
-    // Bloqueio por horário do relógio para pedidos de Natal
-    if (blockedConfigs?.natalHours && blockedConfigs.natalHours.length > 0) {
-      const isAllClockBlocked = ALL_CLOCK_HOURS.every((slot) => blockedConfigs.natalHours?.includes(slot));
-      const isAllOperationalBlocked = OPERATIONAL_TIME_SLOTS.every((slot) => blockedConfigs.natalHours?.includes(slot));
+    // Bloqueio por horário do relógio para pedidos de Ano Novo
+    if (blockedConfigs?.anoNovoHours && blockedConfigs.anoNovoHours.length > 0) {
+      const isAllClockBlocked = ALL_CLOCK_HOURS.every((slot) => blockedConfigs.anoNovoHours?.includes(slot));
+      const isAllOperationalBlocked = OPERATIONAL_TIME_SLOTS.every((slot) => blockedConfigs.anoNovoHours?.includes(slot));
 
       if (isAllClockBlocked || isAllOperationalBlocked) {
         return {
           isClosed: true,
-          reason: 'Todos os horários para pedidos de Natal estão bloqueados pela administração no momento.'
+          reason: 'Todos os horários para pedidos de Ano Novo estão bloqueados pela administração no momento.'
         };
       }
 
       if (isSlotBlocked(dateStr, currentHourSlot, blockedConfigs, true)) {
         return {
           isClosed: true,
-          reason: `Os pedidos de Natal estão bloqueados neste horário (${currentHourSlot}). Tente novamente em um horário liberado.`
+          reason: `Os pedidos de Ano Novo estão bloqueados neste horário (${currentHourSlot}). Tente novamente em um horário liberado.`
         };
       }
     }
@@ -176,18 +176,18 @@ export function isStoreCurrentlyClosed(
 
 /**
  * Verifica se um horário específico para uma data está bloqueado
- * @param isNatal Se true, verifica os bloqueios de natalHours; se false, verifica hours de encomendas comuns
+ * @param isAnoNovo Se true, verifica os bloqueios de anoNovoHours; se false, verifica hours de encomendas comuns
  */
 export function isSlotBlocked(
   dateStr: string,
   slot: string,
   blockedConfigs?: BlockedConfigs,
-  isNatal?: boolean
+  isAnoNovo?: boolean
 ): boolean {
   if (!slot) return true;
   if (!blockedConfigs) return false;
 
-  const targetHours = isNatal ? blockedConfigs.natalHours : blockedConfigs.hours;
+  const targetHours = isAnoNovo ? blockedConfigs.anoNovoHours : blockedConfigs.hours;
   if (!targetHours || targetHours.length === 0) return false;
 
   const dateSpecificSlot = `${dateStr}|${slot}`;

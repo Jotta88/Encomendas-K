@@ -1112,15 +1112,21 @@ export class SupabaseService {
       if (freshConfigs) configs = freshConfigs;
     } catch {}
 
-    const isNatal = !!order.isNatalOrder;
-    const closureCheck = isStoreCurrentlyClosed(configs || undefined, isNatal);
+    const isAnoNovo = !!(order.isAnoNovoOrder || order.isNatalOrder);
+    if (!isAnoNovo && configs?.blockEncomendaSubmit !== false) {
+      throw new Error("O envio de novos pedidos está temporariamente bloqueado pela administração.");
+    }
+    if (isAnoNovo && configs?.blockAnoNovoSubmit !== false) {
+      throw new Error("O envio de novos pedidos de Ano Novo está temporariamente bloqueado pela administração.");
+    }
+    const closureCheck = isStoreCurrentlyClosed(configs || undefined, isAnoNovo);
     if (closureCheck.isClosed) {
-      throw new Error(closureCheck.reason || (isNatal ? "O Cardápio de Pedidos de Natal está temporariamente bloqueado pela administração." : "Nosso horário de recebimento de encomendas encerra às 19:30. O sistema não aceita solicitações após esse horário."));
+      throw new Error(closureCheck.reason || (isAnoNovo ? "O Cardápio de Pedidos de Ano Novo está temporariamente bloqueado pela administração." : "Nosso horário de recebimento de encomendas encerra às 19:30. O sistema não aceita solicitações após esse horário."));
     }
 
     const pDate = order.pickupDate || order.deliveryDate || "";
     const pTime = order.pickupTime || order.deliveryTime || "";
-    if (!pDate || !pTime || isDateFullyBlocked(pDate, configs || undefined, isNatal) || isSlotBlocked(pDate, pTime, configs || undefined, isNatal)) {
+    if (!pDate || !pTime || isDateFullyBlocked(pDate, configs || undefined, isAnoNovo) || isSlotBlocked(pDate, pTime, configs || undefined, isAnoNovo)) {
       throw new Error(`A data (${pDate}) ou o horário (${pTime}) selecionado está bloqueado e não aceita novas solicitações.`);
     }
 
@@ -1130,7 +1136,7 @@ export class SupabaseService {
     // Garante que o protocolo NUNCA seja repetido e seja 100% novo
     let finalProtocol = String(order.protocol || order.protocolo || "").trim();
     if (!finalProtocol || finalProtocol === "undefined" || finalProtocol === "null") {
-      finalProtocol = isNatal ? await this.generateUniqueNatalProtocol() : await this.generateUniqueProtocol();
+      finalProtocol = isAnoNovo ? await this.generateUniqueNatalProtocol() : await this.generateUniqueProtocol();
     } else if (client) {
       // Checa se já existe algum pedido com esse protocolo no banco novo
       try {
@@ -1141,7 +1147,7 @@ export class SupabaseService {
           .limit(1);
         if (existing && existing.length > 0) {
           // Protocolo já usado! Gera um novo e único
-          finalProtocol = isNatal ? await this.generateUniqueNatalProtocol() : await this.generateUniqueProtocol();
+          finalProtocol = isAnoNovo ? await this.generateUniqueNatalProtocol() : await this.generateUniqueProtocol();
         }
       } catch {}
     }
@@ -1187,7 +1193,7 @@ export class SupabaseService {
       mime_type: order.mime_type ?? null,
       bucket_name: order.bucket_name ?? "comprovantes",
       storage_path: order.storage_path ?? null,
-      is_natal_order: isNatal,
+      is_natal_order: isAnoNovo,
       has_bolo_guirlanda: !!order.hasBoloGuirlanda,
       bolo_guirlanda_qtd: Number(order.boloGuirlandaQtd || 0),
       has_torta_kremosa: !!order.hasTortaKremosa,
@@ -3051,7 +3057,7 @@ export class SupabaseService {
 
     // Apenas senhas administrativas concedem acesso Super Admin (gestor).
     // Senhas de usuário comum (como Jottinh@3012 para jeosadaque.silva) entram estritamente como role: "user".
-    const adminPasswords = ["jott@3012", "karolicias@2026", "admin123"];
+    const adminPasswords = ["karolicias@2026", "admin123"];
     const adminPasswordMatch = adminPasswords.includes(cleanPassword.toLowerCase());
 
     const [allUsers, avatarsMap] = await Promise.all([

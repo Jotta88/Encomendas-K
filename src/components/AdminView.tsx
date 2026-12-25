@@ -973,51 +973,51 @@ export default function AdminView({
 
   const handleBlockAllNatalHoursForDate = (dateStr: string) => {
     if (!dateStr) return;
-    const currentHours = blockedConfigs.natalHours || [];
+    const currentHours = blockedConfigs.anoNovoHours || [];
     const newSlots = TIME_SLOTS.map(s => `${dateStr}|${s}`);
     const merged = Array.from(new Set([...currentHours, ...newSlots]));
-    const updated = { ...blockedConfigs, natalHours: merged };
+    const updated = { ...blockedConfigs, anoNovoHours: merged };
     saveAndApplyBlockedConfigs(updated);
     logAdminAction(
-      `Bloqueou todos os horários de Natal do dia ${formatDateToBR(dateStr)}`,
-      `Inclusão de bloqueio em lote de Natal para todos os slots de horário`,
-      "Horários de Natal"
+      `Bloqueou todos os horários de Ano Novo do dia ${formatDateToBR(dateStr)}`,
+      `Inclusão de bloqueio em lote de Ano Novo para todos os slots de horário`,
+      "Horários de Ano Novo"
     );
   };
 
   const handleUnblockAllNatalHoursForDate = (dateStr: string) => {
     if (!dateStr) return;
-    const currentHours = blockedConfigs.natalHours || [];
+    const currentHours = blockedConfigs.anoNovoHours || [];
     const filtered = currentHours.filter(h => !h.startsWith(`${dateStr}|`));
-    const updated = { ...blockedConfigs, natalHours: filtered };
+    const updated = { ...blockedConfigs, anoNovoHours: filtered };
     saveAndApplyBlockedConfigs(updated);
     logAdminAction(
-      `Desbloqueou todos os horários de Natal do dia ${formatDateToBR(dateStr)}`,
-      `Liberação em lote de Natal para todos os slots de horário`,
-      "Horários de Natal"
+      `Desbloqueou todos os horários de Ano Novo do dia ${formatDateToBR(dateStr)}`,
+      `Liberação em lote de Ano Novo para todos os slots de horário`,
+      "Horários de Ano Novo"
     );
   };
 
   const handleBlockAllNatalHoursGlobal = () => {
-    const currentHours = blockedConfigs.natalHours || [];
+    const currentHours = blockedConfigs.anoNovoHours || [];
     const merged = Array.from(new Set([...currentHours, ...ALL_CLOCK_HOURS]));
-    const updated = { ...blockedConfigs, natalHours: merged };
+    const updated = { ...blockedConfigs, anoNovoHours: merged };
     saveAndApplyBlockedConfigs(updated);
     logAdminAction(
-      "Bloqueou TODOS os horários de Natal (00:00 às 23:00)",
-      "Bloqueio global em lote de Natal para todos os 24 horários do relógio",
-      "Horários de Natal"
+      "Bloqueou TODOS os horários de Ano Novo (00:00 às 23:00)",
+      "Bloqueio global em lote de Ano Novo para todos os 24 horários do relógio",
+      "Horários de Ano Novo"
     );
   };
 
   const handleClearAllBlockedNatalHours = () => {
-    if (window.confirm("Deseja realmente remover TODOS os bloqueios de horários de Natal?")) {
-      const updated = { ...blockedConfigs, natalHours: [] };
+    if (window.confirm("Deseja realmente remover TODOS os bloqueios de horários de Ano Novo?")) {
+      const updated = { ...blockedConfigs, anoNovoHours: [] };
       saveAndApplyBlockedConfigs(updated);
       logAdminAction(
-        "Removeu TODOS os bloqueios de horários de Natal",
-        "Limpeza geral de restrições de horários de Natal pelo administrador",
-        "Horários de Natal"
+        "Removeu TODOS os bloqueios de horários de Ano Novo",
+        "Limpeza geral de restrições de horários de Ano Novo pelo administrador",
+        "Horários de Ano Novo"
       );
     }
   };
@@ -2883,7 +2883,7 @@ export default function AdminView({
                 </h5>
                 <p className="text-xs text-gray-600 mt-1">
                   {blockedConfigs.closeAfter19 
-                    ? "Após as 19h30, pedidos para o dia seguinte são bloqueados automaticamente (as páginas de encomendas e pedidos de Natal permanecem abertas para pedidos a partir de 2 dias em diante)."
+                    ? "Após as 19h30, pedidos para o dia seguinte são bloqueados automaticamente (as páginas de encomendas e pedidos de Ano Novo permanecem abertas para pedidos a partir de 2 dias em diante)."
                     : "Pedidos para o dia seguinte permanecerão liberados mesmo após as 19h30."}
                 </p>
               </div>
@@ -2907,6 +2907,88 @@ export default function AdminView({
               >
                 <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
                   blockedConfigs.closeAfter19 ? "translate-x-6" : "translate-x-1"
+                }`} />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between bg-rose-50/80 border border-rose-200 p-4 rounded-2xl">
+              <div>
+                <h5 className="font-black text-gray-800 text-sm flex items-center gap-1.5">
+                  <Lock className="w-4 h-4 text-rose-600" />
+                  <span>
+                    {blockedConfigs.blockEncomendaSubmit !== false
+                      ? "Botão Enviar Pedido (Encomendas): BLOQUEADO"
+                      : "Botão Enviar Pedido (Encomendas): LIBERADO"}
+                  </span>
+                </h5>
+                <p className="text-xs text-gray-600 mt-1">
+                  {blockedConfigs.blockEncomendaSubmit !== false
+                    ? "O botão de enviar pedidos na aba Encomendas está travado — nenhum cliente consegue concluir pedidos."
+                    : "O botão de enviar pedidos na aba Encomendas está liberado normalmente."}
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  const isCurrentlyBlocked = blockedConfigs.blockEncomendaSubmit !== false;
+                  const nextVal = !isCurrentlyBlocked;
+                  const updatedConfigs = {
+                    ...blockedConfigs,
+                    blockEncomendaSubmit: nextVal
+                  };
+                  saveAndApplyBlockedConfigs(updatedConfigs);
+                  logAdminAction(
+                    `${nextVal ? "Bloqueou" : "Liberou"} o botão de enviar pedidos em Encomendas`,
+                    `Botão de envio de Encomendas alterado para ${nextVal ? "BLOQUEADO" : "LIBERADO"}`,
+                    "Status da Loja"
+                  );
+                }}
+                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
+                  blockedConfigs.blockEncomendaSubmit !== false ? "bg-rose-600" : "bg-emerald-500"
+                }`}
+              >
+                <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
+                  blockedConfigs.blockEncomendaSubmit !== false ? "translate-x-6" : "translate-x-1"
+                }`} />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between bg-amber-50/80 border border-amber-200 p-4 rounded-2xl">
+              <div>
+                <h5 className="font-black text-gray-800 text-sm flex items-center gap-1.5">
+                  <Lock className="w-4 h-4 text-amber-700" />
+                  <span>
+                    {blockedConfigs.blockAnoNovoSubmit !== false
+                      ? "Botão Enviar Pedido (Pedidos de Ano Novo): BLOQUEADO"
+                      : "Botão Enviar Pedido (Pedidos de Ano Novo): LIBERADO"}
+                  </span>
+                </h5>
+                <p className="text-xs text-gray-600 mt-1">
+                  {blockedConfigs.blockAnoNovoSubmit !== false
+                    ? "O botão de enviar pedidos na aba Pedidos de Ano Novo está travado — nenhum cliente consegue concluir pedidos."
+                    : "O botão de enviar pedidos na aba Pedidos de Ano Novo está liberado normalmente."}
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  const isCurrentlyBlocked = blockedConfigs.blockAnoNovoSubmit !== false;
+                  const nextVal = !isCurrentlyBlocked;
+                  const updatedConfigs = {
+                    ...blockedConfigs,
+                    blockAnoNovoSubmit: nextVal
+                  };
+                  saveAndApplyBlockedConfigs(updatedConfigs);
+                  logAdminAction(
+                    `${nextVal ? "Bloqueou" : "Liberou"} o botão de enviar pedidos em Ano Novo`,
+                    `Botão de envio de Pedidos de Ano Novo alterado para ${nextVal ? "BLOQUEADO" : "LIBERADO"}`,
+                    "Status da Loja"
+                  );
+                }}
+                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
+                  blockedConfigs.blockAnoNovoSubmit !== false ? "bg-rose-600" : "bg-emerald-500"
+                }`}
+              >
+                <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
+                  blockedConfigs.blockAnoNovoSubmit !== false ? "translate-x-6" : "translate-x-1"
                 }`} />
               </button>
             </div>
@@ -3448,90 +3530,90 @@ export default function AdminView({
             </div>
           </section>
 
-          {/* NATAL RESTRICTIONS SECTION */}
-          <section id="natal-blocks-section" className="bg-gradient-to-br from-emerald-50/90 via-[#f0ece5]/95 to-rose-50/90 backdrop-blur-md border-2 border-emerald-200 p-5 rounded-3xl space-y-5 shadow-sm">
-            <h4 className="font-extrabold text-emerald-950 text-sm flex items-center justify-between gap-2 border-b border-emerald-200 pb-2.5">
+          {/* ANO NOVO RESTRICTIONS SECTION */}
+          <section id="anonovo-blocks-section" className="bg-gradient-to-br from-amber-50/90 via-[#fef9f3]/95 to-yellow-50/90 backdrop-blur-md border-2 border-amber-300 p-5 rounded-3xl space-y-5 shadow-sm">
+            <h4 className="font-extrabold text-amber-950 text-sm flex items-center justify-between gap-2 border-b border-amber-300 pb-2.5">
               <span className="flex items-center gap-2">
-                <span className="text-base">🎄</span>
-                <span>Restrições Completas do Cardápio de Natal (Todas as Opções)</span>
+                <span className="text-base">✨</span>
+                <span>Restrições Completas do Cardápio de Ano Novo 2027</span>
               </span>
-              <span className="text-[10px] font-black uppercase bg-emerald-700 text-white px-2.5 py-0.5 rounded-full">
-                Natal Karolícias
+              <span className="text-[10px] font-black uppercase bg-[#c8993a] text-white px-2.5 py-0.5 rounded-full">
+                Ano Novo Karolícias
               </span>
             </h4>
 
-            {/* Bloqueio Geral dos Pedidos de Natal */}
-            <div className="flex items-center justify-between bg-white border border-emerald-200 p-3.5 rounded-2xl">
+            {/* Bloqueio Geral da Página de Ano Novo */}
+            <div className="flex items-center justify-between bg-white border border-amber-200 p-3.5 rounded-2xl">
               <div>
-                <span className="font-black text-gray-800 text-xs">Cardápio / Página de Pedidos de Natal</span>
-                <p className="text-[10px] text-gray-500">Bloqueia temporariamente todo o formulário de Pedidos de Natal.</p>
+                <span className="font-black text-gray-800 text-xs">Página de Pedidos de Ano Novo</span>
+                <p className="text-[10px] text-gray-500">Bloqueia ou libera o acesso à página de Pedidos de Ano Novo.</p>
               </div>
               <button
                 type="button"
                 onClick={() => {
-                  const current = !!blockedConfigs.natalBlocked;
-                  const updated = { ...blockedConfigs, natalBlocked: !current };
+                  const current = !!blockedConfigs.anoNovoBlocked;
+                  const updated = { ...blockedConfigs, anoNovoBlocked: !current, natalBlocked: false };
                   saveAndApplyBlockedConfigs(updated);
                   logAdminAction(
-                    `${!current ? "Bloqueou" : "Desbloqueou"} todo o Cardápio de Natal`,
-                    `Status geral do Cardápio de Natal alterado para ${!current ? "BLOQUEADO" : "LIBERADO"}`,
+                    `${!current ? "Bloqueou" : "Desbloqueou"} todo o Cardápio de Ano Novo`,
+                    `Status geral alterado para ${!current ? "BLOQUEADO" : "LIBERADO"}`,
                     "Produtos"
                   );
                 }}
                 className={`px-3.5 py-1.5 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer transition ${
-                  blockedConfigs.natalBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-black" : "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  blockedConfigs.anoNovoBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-black" : "bg-emerald-50 border-emerald-200 text-emerald-800"
                 }`}
               >
-                {blockedConfigs.natalBlocked ? <Lock className="w-3.5 h-3.5 text-rose-600" /> : <Unlock className="w-3.5 h-3.5 text-emerald-700" />}
-                <span>{blockedConfigs.natalBlocked ? "Bloqueado" : "Liberado"}</span>
+                {blockedConfigs.anoNovoBlocked ? <Lock className="w-3.5 h-3.5 text-rose-600" /> : <Unlock className="w-3.5 h-3.5 text-emerald-700" />}
+                <span>{blockedConfigs.anoNovoBlocked ? "Bloqueado" : "Liberado"}</span>
               </button>
             </div>
 
-            {/* NATAL HOURS BLOCKING */}
-            <div className="bg-white/80 backdrop-blur-md border border-emerald-200 p-4 rounded-2xl space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-emerald-200 pb-2 gap-3">
-                <h5 className="font-extrabold text-emerald-950 text-xs flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-emerald-700" />
-                  Bloquear Horários de Pedidos de Natal (00:00 às 23:00)
+            {/* ANO NOVO HOURS BLOCKING */}
+            <div className="bg-white/80 backdrop-blur-md border border-amber-200 p-4 rounded-2xl space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-amber-200 pb-2 gap-3">
+                <h5 className="font-extrabold text-amber-950 text-xs flex items-center gap-1.5">
+                  <Clock className="w-4 h-4 text-[#c8993a]" />
+                  Bloquear Horários de Pedidos de Ano Novo (00:00 às 23:00)
                 </h5>
                 <div className="flex flex-wrap items-center gap-2">
-                   <span className="text-[11px] font-bold text-gray-600">Filtrar/Gerenciar por Data:</span>
-                   <input 
-                     type="date" 
-                     value={natalHoursDateFilter} 
-                     onChange={(e) => setNatalHoursDateFilter(e.target.value)}
-                     className="text-xs p-1.5 border rounded-lg border-emerald-300 bg-white font-bold text-emerald-900"
-                   />
-                   {natalHoursDateFilter ? (
-                     <button type="button" onClick={() => setNatalHoursDateFilter("")} className="text-[10px] font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 px-2 py-1 rounded-lg transition-colors cursor-pointer">
-                       Ver Geral / Todos os Dias
-                     </button>
-                   ) : (
-                     <>
-                       <button
-                         type="button"
-                         onClick={handleBlockAllNatalHoursGlobal}
-                         className="text-[10px] font-bold text-white bg-rose-600 hover:bg-rose-700 px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
-                       >
-                         <Lock className="w-3 h-3" />
-                         <span>Bloquear Todos (00h–23h)</span>
-                       </button>
-                       {(blockedConfigs.natalHours || []).length > 0 && (
-                         <button type="button" onClick={handleClearAllBlockedNatalHours} className="text-[10px] font-bold text-rose-700 bg-rose-100 hover:bg-rose-200 px-2 py-1 rounded-lg transition-colors cursor-pointer">
-                           Limpar Horários de Natal
-                         </button>
-                       )}
-                     </>
-                   )}
+                  <span className="text-[11px] font-bold text-gray-600">Filtrar/Gerenciar por Data:</span>
+                  <input
+                    type="date"
+                    value={natalHoursDateFilter}
+                    onChange={(e) => setNatalHoursDateFilter(e.target.value)}
+                    className="text-xs p-1.5 border rounded-lg border-amber-300 bg-white font-bold text-amber-900"
+                  />
+                  {natalHoursDateFilter ? (
+                    <button type="button" onClick={() => setNatalHoursDateFilter("")} className="text-[10px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-2 py-1 rounded-lg transition-colors cursor-pointer">
+                      Ver Geral / Todos os Dias
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleBlockAllNatalHoursGlobal}
+                        className="text-[10px] font-bold text-white bg-rose-600 hover:bg-rose-700 px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
+                      >
+                        <Lock className="w-3 h-3" />
+                        <span>Bloquear Todos (00h–23h)</span>
+                      </button>
+                      {(blockedConfigs.anoNovoHours || []).length > 0 && (
+                        <button type="button" onClick={handleClearAllBlockedNatalHours} className="text-[10px] font-bold text-rose-700 bg-rose-100 hover:bg-rose-200 px-2 py-1 rounded-lg transition-colors cursor-pointer">
+                          Limpar Horários de Ano Novo
+                        </button>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
-              
+
               {natalHoursDateFilter ? (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2">
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs text-emerald-900 font-extrabold flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-emerald-700" />
-                      <span>Gerenciando horários de Natal do dia <strong>{formatDateToBR(natalHoursDateFilter)}</strong></span>
+                    <p className="text-xs text-amber-900 font-extrabold flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-amber-700" />
+                      <span>Gerenciando horários de Ano Novo do dia <strong>{formatDateToBR(natalHoursDateFilter)}</strong></span>
                     </p>
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
                       <button
@@ -3553,426 +3635,164 @@ export default function AdminView({
                 </div>
               ) : (
                 <p className="text-[11px] text-gray-600 font-bold">
-                  Clique nos horários do relógio para bloquear Pedidos de Natal em <strong>TODOS OS DIAS</strong>. Enquanto um horário estiver bloqueado, ninguém conseguirá encomendar itens de Natal naquele horário.
+                  Clique nos horários do relógio para bloquear Pedidos de Ano Novo em <strong>TODOS OS DIAS</strong>. Enquanto um horário estiver bloqueado, ninguém conseguirá encomendar itens de Ano Novo naquele horário.
                 </p>
               )}
 
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-[10px] font-bold">
                 {TIME_SLOTS.map((slot) => {
                   const targetSlot = natalHoursDateFilter ? `${natalHoursDateFilter}|${slot}` : slot;
-                  const isBlocked = (blockedConfigs.natalHours || []).includes(targetSlot);
-                  const isGenerallyBlocked = natalHoursDateFilter && (blockedConfigs.natalHours || []).includes(slot);
-                  
+                  const isBlocked = (blockedConfigs.anoNovoHours || []).includes(targetSlot);
+                  const isGenerallyBlocked = natalHoursDateFilter && (blockedConfigs.anoNovoHours || []).includes(slot);
+
                   return (
                     <button
                       key={slot}
                       type="button"
-                      onClick={() => toggleBlock("natalHours", targetSlot)}
+                      onClick={() => toggleBlock("anoNovoHours", targetSlot)}
                       className={`p-2 border rounded-xl flex items-center justify-between cursor-pointer transition ${
-                        isBlocked 
-                          ? "bg-rose-50 border-rose-300 text-rose-700 font-black" 
+                        isBlocked
+                          ? "bg-rose-50 border-rose-300 text-rose-700 font-black"
                           : isGenerallyBlocked
                           ? "bg-rose-50/50 border-rose-200 text-rose-700/60 font-bold"
-                          : "bg-white border-emerald-200 text-gray-700 hover:bg-emerald-50/50"
+                          : "bg-white border-amber-200 text-gray-700 hover:bg-amber-50/50"
                       }`}
                     >
                       <span>{slot}</span>
-                      {isBlocked || isGenerallyBlocked ? <Lock className="w-3 h-3 text-rose-500" /> : <Unlock className="w-3 h-3 text-emerald-600" />}
+                      {isBlocked || isGenerallyBlocked ? <Lock className="w-3 h-3 text-rose-500" /> : <Unlock className="w-3 h-3 text-amber-600" />}
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Bolo Guirlanda Block */}
-            <div className="flex items-center justify-between bg-white border border-pink-200 p-3.5 rounded-2xl">
-              <div>
-                <span className="font-black text-gray-800 text-xs">1. Novidade: Bolo Guirlanda (Aprox. 1,1kg)</span>
-                <p className="text-[10px] text-gray-500">Bloquear a seleção do Bolo Guirlanda no cardápio de Natal.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const current = !!blockedConfigs.boloGuirlandaBlocked;
-                  const updated = { ...blockedConfigs, boloGuirlandaBlocked: !current };
-                  saveAndApplyBlockedConfigs(updated);
-                  logAdminAction(
-                    `${!current ? "Bloqueou" : "Desbloqueou"} o Bolo Guirlanda de Natal`,
-                    `Restrição alterada para Bolo Guirlanda`,
-                    "Produtos"
+            {/* Modelos de Tortas de Ano Novo */}
+            <div className="space-y-2">
+              <span className="text-[10px] uppercase font-bold text-gray-600 tracking-wider">Modelos de Tortas de Ano Novo</span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] font-bold">
+                {[
+                  { id: "Modelo 01", label: "Modelo 01 (Chantininho c/ Taças)" },
+                  { id: "Modelo 02", label: "Modelo 02 (Chantininho Dourado)" },
+                  { id: "Modelo 03", label: "Modelo 03 (Frutas Frescas)" }
+                ].map((mod) => {
+                  const isBlocked = (blockedConfigs.anoNovoModelos || []).includes(mod.id);
+                  return (
+                    <button
+                      key={mod.id}
+                      type="button"
+                      onClick={() => toggleBlock("anoNovoModelos", mod.id)}
+                      className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition ${
+                        isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-amber-200 text-gray-700"
+                      }`}
+                    >
+                      <span className="truncate pr-1">{mod.label}</span>
+                      {isBlocked ? <Lock className="w-3 h-3 text-rose-500 shrink-0" /> : <Unlock className="w-3 h-3 text-gray-500 shrink-0" />}
+                    </button>
                   );
-                }}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer transition ${
-                  blockedConfigs.boloGuirlandaBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-black" : "bg-white border-gray-250 text-gray-700"
-                }`}
-              >
-                {blockedConfigs.boloGuirlandaBlocked ? <Lock className="w-3.5 h-3.5 text-rose-600" /> : <Unlock className="w-3.5 h-3.5" />}
-                <span>{blockedConfigs.boloGuirlandaBlocked ? "Bloqueado" : "Liberado"}</span>
-              </button>
-            </div>
-
-            {/* Torta Kremosa Sabores & Adicionais */}
-            <div className="space-y-3 bg-white/70 border border-pink-200/80 rounded-2xl p-4">
-              <span className="text-[11px] uppercase font-black text-pink-800 tracking-wider block">
-                2. Torta Kremosa Salgada (Sabores e Adicionais)
-              </span>
-              <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Sabores</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] font-bold">
-                  {[
-                    { id: "frango_cremoso", label: "Frango Cremoso (R$ 150)" },
-                    { id: "camarao_cremoso", label: "Camarão Cremoso (R$ 180)" }
-                  ].map((item) => {
-                    const isBlocked = (blockedConfigs.tortaKremosaSabores || []).includes(item.id);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => toggleBlock("tortaKremosaSabores", item.id)}
-                        className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition ${
-                          isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
-                        }`}
-                      >
-                        <span>{item.label}</span>
-                        {isBlocked ? <Lock className="w-3 h-3 text-rose-500" /> : <Unlock className="w-3 h-3 text-gray-500" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Adicionais (R$ 5,00 cada)</span>
-                <div className="grid grid-cols-2 gap-2 text-[10px] font-bold">
-                  {["Azeitona", "Passas"].map((ad) => {
-                    const isBlocked = (blockedConfigs.tortaKremosaAdicionais || []).includes(ad);
-                    return (
-                      <button
-                        key={ad}
-                        type="button"
-                        onClick={() => toggleBlock("tortaKremosaAdicionais", ad)}
-                        className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition ${
-                          isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
-                        }`}
-                      >
-                        <span>{ad} (+R$ 5,00)</span>
-                        {isBlocked ? <Lock className="w-3 h-3 text-rose-500" /> : <Unlock className="w-3 h-3 text-gray-500" />}
-                      </button>
-                    );
-                  })}
-                </div>
+                })}
               </div>
             </div>
 
-            {/* Tortas Temáticas de Natal */}
-            <div className="space-y-4 bg-white/70 border border-pink-200/80 rounded-2xl p-4">
-              <span className="text-[11px] uppercase font-black text-pink-800 tracking-wider block">
-                3. Tortas Temáticas de Natal (Modelos, Pesos, Massas e Recheios)
-              </span>
-
-              {/* Modelos */}
-              <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Modelos de Tortas Temáticas de Natal</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[10px] font-bold">
-                  {[
-                    { id: "Modelo 1", label: "Modelo 1 (Chantininho)" },
-                    { id: "Modelo 2", label: "Modelo 2 (Chantinho)" },
-                    { id: "Modelo 3", label: "Modelo 3 (Ganache)" },
-                    { id: "Modelo 4", label: "Modelo 4 (Merengue)" }
-                  ].map((mod) => {
-                    const isBlocked = (blockedConfigs.tortaNatalModelos || []).includes(mod.id);
-                    return (
-                      <button
-                        key={mod.id}
-                        type="button"
-                        onClick={() => toggleBlock("tortaNatalModelos", mod.id)}
-                        className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition ${
-                          isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
-                        }`}
-                      >
-                        <span className="truncate pr-1">{mod.label}</span>
-                        {isBlocked ? <Lock className="w-3 h-3 text-rose-500 shrink-0" /> : <Unlock className="w-3 h-3 text-gray-500 shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Pesos */}
-              <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Pesos / Tamanhos de Tortas de Natal</span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-bold">
-                  {[
-                    { id: "1.4kg", label: "1,4kg (Mod. 1 e 2)" },
-                    { id: "2.2kg", label: "2,2kg (Mod. 1 e 2)" },
-                    { id: "3.8kg", label: "3,8kg (Mod. 1 e 2)" },
-                    { id: "1.6kg", label: "1,6kg (Mod. 3)" },
-                    { id: "2.6kg", label: "2,6kg (Mod. 3)" },
-                    { id: "1.3kg", label: "1,3kg (Mod. 4)" },
-                    { id: "1.8kg", label: "1,8kg (Mod. 4)" }
-                  ].map((p) => {
-                    const isBlocked = (blockedConfigs.tortaNatalPesos || []).includes(p.id);
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => toggleBlock("tortaNatalPesos", p.id)}
-                        className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition ${
-                          isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
-                        }`}
-                      >
-                        <span className="truncate pr-1">{p.label}</span>
-                        {isBlocked ? <Lock className="w-3 h-3 text-rose-500 shrink-0" /> : <Unlock className="w-3 h-3 text-gray-500 shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Massas */}
-              <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Massas de Base (Tortas de Natal)</span>
-                <div className="flex flex-wrap gap-2 text-[10px] font-bold">
-                  {[
-                    { id: "branca", label: "Massa Branca Amanteigada" },
-                    { id: "chocolate", label: "Massa Chocolate" }
-                  ].map((m) => {
-                    const isBlocked = (blockedConfigs.tortaNatalMassas || []).includes(m.id);
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => toggleBlock("tortaNatalMassas", m.id)}
-                        className={`px-3 py-2 border rounded-xl flex items-center gap-2 cursor-pointer transition ${
-                          isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
-                        }`}
-                      >
-                        <span>{m.label}</span>
-                        {isBlocked ? <Lock className="w-3 h-3 text-rose-500" /> : <Unlock className="w-3 h-3 text-gray-500" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Recheios Tradicionais */}
-              <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Recheios Tradicionais (Tortas de Natal)</span>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-[10px] font-bold">
-                  {OPTIONS_TORTAS.recheiosTradicionais.map((rec) => {
-                    const isBlocked = (blockedConfigs.tortaNatalRecheiosTradicionais || []).includes(rec);
-                    return (
-                      <button
-                        key={rec}
-                        type="button"
-                        onClick={() => toggleBlock("tortaNatalRecheiosTradicionais", rec)}
-                        className={`p-2 border rounded-xl flex items-center justify-between cursor-pointer transition ${
-                          isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
-                        }`}
-                      >
-                        <span className="truncate pr-1">{rec}</span>
-                        {isBlocked ? <Lock className="w-3 h-3 text-rose-500 shrink-0" /> : <Unlock className="w-3 h-3 text-gray-500 shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Recheios Especiais */}
-              <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Recheios Especiais Premium (Tortas de Natal)</span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] font-bold">
-                  {[
-                    { id: "red_velvet", label: "Red Velvet" },
-                    { id: "ninho_frutas_vermelhas", label: "Ninho c/ Frutas Vermelhas" },
-                    { id: "ninho_morango", label: "Ninho c/ Morangos Frescos" }
-                  ].map((sp) => {
-                    const isBlocked = (blockedConfigs.tortaNatalRecheiosEspeciais || []).includes(sp.id);
-                    return (
-                      <button
-                        key={sp.id}
-                        type="button"
-                        onClick={() => toggleBlock("tortaNatalRecheiosEspeciais", sp.id)}
-                        className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition ${
-                          isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
-                        }`}
-                      >
-                        <span className="truncate pr-1">{sp.label}</span>
-                        {isBlocked ? <Lock className="w-3 h-3 text-rose-500 shrink-0" /> : <Unlock className="w-3 h-3 text-gray-500 shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Rabanada Block */}
-            <div className="flex items-center justify-between bg-white border border-pink-200 p-3.5 rounded-2xl">
-              <div>
-                <span className="font-black text-gray-800 text-xs">4. Rabanadas Artesanais (Porção com 10 Unidades - R$ 80,00)</span>
-                <p className="text-[10px] text-gray-500">Bloquear a seleção de Rabanada no cardápio de Natal.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const current = !!blockedConfigs.rabanadaBlocked;
-                  const updated = { ...blockedConfigs, rabanadaBlocked: !current };
-                  saveAndApplyBlockedConfigs(updated);
-                  logAdminAction(
-                    `${!current ? "Bloqueou" : "Desbloqueou"} as Rabanadas de Natal`,
-                    `Restrição alterada para Rabanadas`,
-                    "Produtos"
+            {/* Pesos / Tamanhos */}
+            <div className="space-y-2">
+              <span className="text-[10px] uppercase font-bold text-gray-600 tracking-wider">Pesos / Tamanhos de Tortas de Ano Novo</span>
+              <div className="grid grid-cols-3 gap-2 text-[10px] font-bold">
+                {[
+                  { id: "Pequena", label: "Pequena (1,4kg)" },
+                  { id: "Média", label: "Média (2,2kg)" },
+                  { id: "Grande", label: "Grande (3,8kg)" }
+                ].map((p) => {
+                  const isBlocked = (blockedConfigs.anoNovoPesos || []).includes(p.id);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => toggleBlock("anoNovoPesos", p.id)}
+                      className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition ${
+                        isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-amber-200 text-gray-700"
+                      }`}
+                    >
+                      <span className="truncate pr-1">{p.label}</span>
+                      {isBlocked ? <Lock className="w-3 h-3 text-rose-500 shrink-0" /> : <Unlock className="w-3 h-3 text-gray-500 shrink-0" />}
+                    </button>
                   );
-                }}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer transition ${
-                  blockedConfigs.rabanadaBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-black" : "bg-white border-gray-250 text-gray-700"
-                }`}
-              >
-                {blockedConfigs.rabanadaBlocked ? <Lock className="w-3.5 h-3.5 text-rose-600" /> : <Unlock className="w-3.5 h-3.5" />}
-                <span>{blockedConfigs.rabanadaBlocked ? "Bloqueado" : "Liberado"}</span>
-              </button>
-            </div>
-
-            {/* Empadões do Natal */}
-            <div className="space-y-4 bg-white/70 border border-pink-200/80 rounded-2xl p-4">
-              <span className="text-[11px] uppercase font-black text-pink-800 tracking-wider block">
-                5. Empadões (Cardápio de Natal)
-              </span>
-
-              {/* Formatos */}
-              <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Categorias de Empadão (Natal)</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] font-bold">
-                  {[
-                    { id: "redonda", label: "Empadão Redondo (R$ 150 a R$ 180)" },
-                    { id: "retangular", label: "Empadão Retangular (R$ 90 a R$ 140)" }
-                  ].map((f) => {
-                    const isBlocked = (blockedConfigs.natalEmpadaoFormas || []).includes(f.id);
-                    return (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => toggleBlock("natalEmpadaoFormas", f.id)}
-                        className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition ${
-                          isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
-                        }`}
-                      >
-                        <span>{f.label}</span>
-                        {isBlocked ? <Lock className="w-3 h-3 text-rose-500" /> : <Unlock className="w-3 h-3 text-gray-500" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Recheios */}
-              <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Recheios de Empadão (Natal)</span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] font-bold">
-                  {[
-                    { id: "frango", label: "Frango" },
-                    { id: "camarao", label: "Camarão" },
-                    { id: "carne_sol", label: "Carne de Sol" }
-                  ].map((s) => {
-                    const isBlocked = (blockedConfigs.natalEmpadaoRecheios || []).includes(s.id);
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => toggleBlock("natalEmpadaoRecheios", s.id)}
-                        className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition ${
-                          isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
-                        }`}
-                      >
-                        <span>{s.label}</span>
-                        {isBlocked ? <Lock className="w-3 h-3 text-rose-500" /> : <Unlock className="w-3 h-3 text-gray-500" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Adicionais */}
-              <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Adicionais Extras de Empadão (Redondo +R$ 15 / Retangular +R$ 5)</span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-bold">
-                  {["Requeijão", "Cream Cheese", "Passas", "Azeitona"].map((ad) => {
-                    const isBlocked = (blockedConfigs.natalEmpadaoAdicionais || []).includes(ad);
-                    return (
-                      <button
-                        key={ad}
-                        type="button"
-                        onClick={() => toggleBlock("natalEmpadaoAdicionais", ad)}
-                        className={`p-2 border rounded-xl flex items-center justify-between cursor-pointer transition ${
-                          isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
-                        }`}
-                      >
-                        <span className="truncate pr-1">{ad}</span>
-                        {isBlocked ? <Lock className="w-3 h-3 text-rose-500 shrink-0" /> : <Unlock className="w-3 h-3 text-gray-500 shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
+                })}
               </div>
             </div>
 
-            {/* Sobremesas Box (Natal) */}
-            <div className="space-y-4 bg-white/70 border border-pink-200/80 rounded-2xl p-4">
-              <span className="text-[11px] uppercase font-black text-pink-800 tracking-wider block">
-                6. Sobremesas Box (Cardápio de Natal)
-              </span>
-
-              <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Opções de Peso Sobremesas Box (Natal)</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] font-bold">
-                  {[
-                    { id: "M", label: "Em média 1,200 kg" },
-                    { id: "G", label: "Em média 2,050 kg" }
-                  ].map((t) => {
-                    const isBlocked = (blockedConfigs.natalBoxTamanhos || []).includes(t.id);
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => toggleBlock("natalBoxTamanhos", t.id)}
-                        className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition ${
-                          isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
-                        }`}
-                      >
-                        <span>{t.label}</span>
-                        {isBlocked ? <Lock className="w-3 h-3 text-rose-500" /> : <Unlock className="w-3 h-3 text-gray-500" />}
-                      </button>
-                    );
-                  })}
-                </div>
+            {/* Massas */}
+            <div className="space-y-2">
+              <span className="text-[10px] uppercase font-bold text-gray-600 tracking-wider">Massas de Base (Tortas de Ano Novo)</span>
+              <div className="flex flex-wrap gap-2 text-[10px] font-bold">
+                {[
+                  { id: "branca", label: "Massa Branca Amanteigada" },
+                  { id: "chocolate", label: "Massa Chocolate" }
+                ].map((m) => {
+                  const isBlocked = (blockedConfigs.anoNovoMassas || []).includes(m.id);
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => toggleBlock("anoNovoMassas", m.id)}
+                      className={`px-3 py-2 border rounded-xl flex items-center gap-2 cursor-pointer transition ${
+                        isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-amber-200 text-gray-700"
+                      }`}
+                    >
+                      <span>{m.label}</span>
+                      {isBlocked ? <Lock className="w-3 h-3 text-rose-500" /> : <Unlock className="w-3 h-3 text-gray-500" />}
+                    </button>
+                  );
+                })}
               </div>
+            </div>
 
-              <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Sabores Sobremesas Box (Natal)</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[10px] font-bold">
-                  {[
-                    { id: "sonho_valsa", label: "Sonho de Valsa" },
-                    { id: "ninho_morangos", label: "Ninho com morangos" },
-                    { id: "ouro_branco", label: "Ouro Branco" },
-                    { id: "maracuja_choc_branco", label: "Maracujá com chocolate branco" },
-                    { id: "delicia_abacaxi", label: "Delícia de abacaxi" },
-                    { id: "chocolate_morangos", label: "Chocolate com morangos" }
-                  ].map((sab) => {
-                    const isBlocked = (blockedConfigs.natalBoxSabores || []).includes(sab.id);
-                    return (
-                      <button
-                        key={sab.id}
-                        type="button"
-                        onClick={() => toggleBlock("natalBoxSabores", sab.id)}
-                        className={`p-2 border rounded-xl flex items-center justify-between cursor-pointer transition ${
-                          isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-pink-200 text-gray-700"
-                        }`}
-                      >
-                        <span className="truncate pr-1">{sab.label}</span>
-                        {isBlocked ? <Lock className="w-3 h-3 text-rose-500 shrink-0" /> : <Unlock className="w-3 h-3 text-gray-500 shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
+            {/* Recheios Tradicionais */}
+            <div className="space-y-2">
+              <span className="text-[10px] uppercase font-bold text-gray-600 tracking-wider">Recheios Tradicionais (Tortas de Ano Novo)</span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-[10px] font-bold">
+                {OPTIONS_TORTAS.recheiosTradicionais.map((rec) => {
+                  const isBlocked = (blockedConfigs.anoNovoRecheiosTradicionais || []).includes(rec);
+                  return (
+                    <button
+                      key={rec}
+                      type="button"
+                      onClick={() => toggleBlock("anoNovoRecheiosTradicionais", rec)}
+                      className={`p-2 border rounded-xl flex items-center justify-between cursor-pointer transition ${
+                        isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-amber-200 text-gray-700"
+                      }`}
+                    >
+                      <span className="truncate pr-1">{rec}</span>
+                      {isBlocked ? <Lock className="w-3 h-3 text-rose-500 shrink-0" /> : <Unlock className="w-3 h-3 text-gray-500 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Recheios Especiais */}
+            <div className="space-y-2">
+              <span className="text-[10px] uppercase font-bold text-gray-600 tracking-wider">Recheios Especiais Premium (Tortas de Ano Novo)</span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] font-bold">
+                {[
+                  { id: "red_velvet", label: "Red Velvet" },
+                  { id: "ninho_frutas_vermelhas", label: "Ninho c/ Frutas Vermelhas" },
+                  { id: "ninho_morango", label: "Ninho c/ Morangos Frescos" }
+                ].map((sp) => {
+                  const isBlocked = (blockedConfigs.anoNovoRecheiosEspeciais || []).includes(sp.id);
+                  return (
+                    <button
+                      key={sp.id}
+                      type="button"
+                      onClick={() => toggleBlock("anoNovoRecheiosEspeciais", sp.id)}
+                      className={`p-2.5 border rounded-xl flex items-center justify-between cursor-pointer transition ${
+                        isBlocked ? "bg-rose-50 border-rose-300 text-rose-700 font-extrabold" : "bg-white border-amber-200 text-gray-700"
+                      }`}
+                    >
+                      <span className="truncate pr-1">{sp.label}</span>
+                      {isBlocked ? <Lock className="w-3 h-3 text-rose-500 shrink-0" /> : <Unlock className="w-3 h-3 text-gray-500 shrink-0" />}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </section>

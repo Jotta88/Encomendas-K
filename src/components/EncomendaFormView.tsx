@@ -624,9 +624,16 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
     return !isStoreCurrentlyClosed(blockedConfigs).isClosed;
   };
 
+  const isSubmitBlocked = blockedConfigs?.blockEncomendaSubmit !== false;
+
   // Form submission sequence validation
   const validateBeforeCheckout = (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (isSubmitBlocked) {
+      setGenericError("O envio de novos pedidos está temporariamente bloqueado pela administração.");
+      return;
+    }
 
     if (!nome.trim() || !telefone || !dataRetirada || !horarioRetirada) {
       setGenericError("Os dados de contato (Nome, Telefone, Data e Horário) são de preenchimento obrigatório!");
@@ -754,6 +761,11 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
 
   // Final API push webhook calls
   const handleFinalSubmit = async () => {
+    if (isSubmitBlocked) {
+      setShowConfirmModal(false);
+      setGenericError("O envio de novos pedidos está temporariamente bloqueado pela administração.");
+      return;
+    }
     // Re-validate blocks in case they changed while modal was open
     const storeStatusCheck = isStoreCurrentlyClosed(blockedConfigs);
     if (storeStatusCheck.isClosed) {
@@ -2580,14 +2592,33 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
         </div>
 
         {/* SUBMIT BUTTON */}
-        <div className="pt-2">
+        <div className="pt-2 space-y-2.5">
+          {isSubmitBlocked && (
+            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-center gap-2.5 text-rose-700 text-xs font-bold">
+              <Lock className="w-4.5 h-4.5 text-rose-600 shrink-0" />
+              <span>O botão de enviar pedidos está temporariamente bloqueado pela administração. Nenhum pedido pode ser enviado no momento.</span>
+            </div>
+          )}
           <button
             type="submit"
-            className={`w-full py-4 ${isOptimizing ? 'bg-gray-400 cursor-not-allowed' : 'bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 cursor-pointer'} text-white font-black rounded-xl text-sm transition-all duration-150 shadow-md hover:shadow-lg flex items-center justify-center space-x-2`}
-            disabled={isOptimizing}
+            className={`w-full py-4 ${
+              isSubmitBlocked || isOptimizing
+                ? "bg-gray-300 text-gray-600 border border-gray-400 cursor-not-allowed"
+                : "bg-[#1a3d28] hover:bg-[#122b1c] border border-[#c8993a]/60 text-white cursor-pointer shadow-md hover:shadow-lg"
+            } font-black rounded-xl text-sm transition-all duration-150 flex items-center justify-center space-x-2`}
+            disabled={isSubmitBlocked || isOptimizing}
           >
-            <Send className="w-4 h-4 text-[#e5c678]" />
-            <span>Encomendar</span>
+            {isSubmitBlocked ? (
+              <>
+                <Lock className="w-4 h-4 text-gray-600" />
+                <span>Envio de Pedidos Bloqueado</span>
+              </>
+            ) : (
+              <>
+                <Send className="w-4 h-4 text-[#e5c678]" />
+                <span>Encomendar</span>
+              </>
+            )}
           </button>
         </div>
 
@@ -2717,13 +2748,22 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
               
               <button
                 onClick={handleFinalSubmit}
-                disabled={loading}
-                className="flex-1 py-2 bg-pink-600 hover:bg-pink-700 text-white rounded-xl text-xs font-black shadow-md transition duration-150 cursor-pointer flex items-center justify-center space-x-1"
+                disabled={loading || isSubmitBlocked}
+                className={`flex-1 py-2 rounded-xl text-xs font-black shadow-md transition duration-150 flex items-center justify-center space-x-1 ${
+                  isSubmitBlocked
+                    ? "bg-gray-300 text-gray-600 cursor-not-allowed"
+                    : "bg-pink-600 hover:bg-pink-700 text-white cursor-pointer"
+                }`}
               >
                 {loading ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     <span>Enviando...</span>
+                  </>
+                ) : isSubmitBlocked ? (
+                  <>
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Bloqueado</span>
                   </>
                 ) : (
                   <span>Enviar Pedido</span>

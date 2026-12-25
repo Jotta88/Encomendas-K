@@ -450,20 +450,27 @@ export default function OrderCard({ order }: OrderCardProps): React.JSX.Element 
     });
   }
 
-  if (order.hasTortaNatal) {
-    const recheioText = order.tortaNatalRecheioEspecial
-      ? String(order.tortaNatalRecheioEspecial).replace(/_/g, " ")
-      : (order.tortaNatalRecheiosTradicionais || []).join(" e ");
-    const massaNatalText = order.tortaNatalMassa === "exclusiva_red_velvet" || order.tortaNatalRecheioEspecial === "red_velvet"
+  if (order.hasTortaAnoNovo || order.hasTortaNatal) {
+    const isNovo = order.hasTortaAnoNovo;
+    const modelo = isNovo ? order.tortaAnoNovoModelo : order.tortaNatalModelo;
+    const peso = isNovo ? order.tortaAnoNovoPeso : order.tortaNatalPeso;
+    const massa = isNovo ? order.tortaAnoNovoMassa : order.tortaNatalMassa;
+    const recheioEsp = isNovo ? order.tortaAnoNovoRecheioEspecial : order.tortaNatalRecheioEspecial;
+    const recheiosTrad = isNovo ? order.tortaAnoNovoRecheiosTradicionais : order.tortaNatalRecheiosTradicionais;
+
+    const recheioText = recheioEsp
+      ? String(recheioEsp).replace(/_/g, " ")
+      : (recheiosTrad || []).join(" e ");
+    const massaText = massa === "exclusiva_red_velvet" || recheioEsp === "red_velvet"
       ? "Red Velvet Exclusiva"
-      : order.tortaNatalMassa === "branca"
+      : massa === "branca"
       ? "Branca Amanteigada"
-      : order.tortaNatalMassa === "chocolate"
+      : massa === "chocolate"
       ? "Chocolate"
-      : (order.tortaNatalMassa || "Padrão");
+      : (massa || "Padrão");
     items.push({
       type: "torta",
-      label: `Torta de Natal (${order.tortaNatalModelo || "Modelo 1"} • ${order.tortaNatalPeso || ""}) - Massa: ${massaNatalText}${recheioText ? ` - Recheio: ${recheioText}` : ""}`
+      label: `Torta de Ano Novo (${modelo || "Modelo 01"} • ${peso || ""}) - Massa: ${massaText}${recheioText ? ` - Recheio: ${recheioText}` : ""}`
     });
   }
 

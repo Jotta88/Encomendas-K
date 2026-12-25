@@ -921,9 +921,9 @@ export default function AdminChatView({
                   const clientAvatar = selectedContactDetails?.avatar_url || selectedOnlineDetails?.avatar_url;
                   const clientName = selectedContactDetails?.name || selectedOnlineDetails?.name || selectedContact;
 
-                  let mySenderAvatar = "";
+                  let mySenderAvatar = loggedUserAvatar || "";
                   let mySenderName = loggedUserName || currentManagerEmail;
-                  if (msgSender === currentManagerEmail) {
+                  if (msgSender === currentManagerEmail || (loggedUserEmail && msgSender === loggedUserEmail.trim().toLowerCase())) {
                     if (loggedUserAvatar) mySenderAvatar = loggedUserAvatar;
                     if (loggedUserName) mySenderName = loggedUserName;
                   }
@@ -996,7 +996,7 @@ export default function AdminChatView({
                               alt={mySenderName}
                               className="w-full h-full object-cover rounded-full"
                             />
-                          ) : msgSender === "admin@karolicias.com.br" ? (
+                          ) : msgSender === "admin@karolicias.com.br" && !msgSender.includes("jeosadaque") ? (
                             <img
                               src="/assets/natal-theme/web/17-guirlanda.webp"
                               alt="Karolícias Admin"

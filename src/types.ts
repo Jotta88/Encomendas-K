@@ -64,6 +64,7 @@ export interface Order {
   miniSalgadoSabores?: string[];
 
   isNatalOrder?: boolean;
+  isAnoNovoOrder?: boolean;
   hasBoloGuirlanda?: boolean;
   boloGuirlandaQtd?: number;
   hasTortaKremosa?: boolean;
@@ -75,6 +76,12 @@ export interface Order {
   tortaNatalMassa?: string;
   tortaNatalRecheiosTradicionais?: string[];
   tortaNatalRecheioEspecial?: string;
+  hasTortaAnoNovo?: boolean;
+  tortaAnoNovoModelo?: string;
+  tortaAnoNovoPeso?: string;
+  tortaAnoNovoMassa?: string;
+  tortaAnoNovoRecheiosTradicionais?: string[];
+  tortaAnoNovoRecheioEspecial?: string;
   hasRabanada?: boolean;
   rabanadaQtd?: number;
   hasNatalBox?: boolean;
@@ -124,6 +131,8 @@ export interface OnlineUser {
 export interface BlockedConfigs {
   isStoreClosed?: boolean;
   closeAfter19?: boolean;
+  blockEncomendaSubmit?: boolean;
+  blockAnoNovoSubmit?: boolean;
   dates: string[];
   hours: string[];
   sizes: string[];
@@ -147,6 +156,8 @@ export interface BlockedConfigs {
   tortaDoceTamanhos?: string[];
   natalBlocked?: boolean;
   natalHours?: string[];
+  anoNovoBlocked?: boolean;
+  anoNovoHours?: string[];
   boloGuirlandaBlocked?: boolean;
   tortaKremosaSabores?: string[];
   tortaKremosaAdicionais?: string[];
@@ -155,6 +166,11 @@ export interface BlockedConfigs {
   tortaNatalMassas?: string[];
   tortaNatalRecheiosTradicionais?: string[];
   tortaNatalRecheiosEspeciais?: string[];
+  anoNovoModelos?: string[];
+  anoNovoPesos?: string[];
+  anoNovoMassas?: string[];
+  anoNovoRecheiosTradicionais?: string[];
+  anoNovoRecheiosEspeciais?: string[];
   rabanadaBlocked?: boolean;
   natalEmpadaoFormas?: string[];
   natalEmpadaoRecheios?: string[];
