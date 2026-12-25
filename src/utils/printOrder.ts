@@ -481,17 +481,28 @@ export function printOrder(rawOrder: Order): void {
     });
   }
 
-  if (isTruthyFlag(order.hasTortaNatal) || (order.hasTortaNatal === undefined && isValidStr(order.tortaNatalModelo))) {
-    const modeloNatalLabel = mapTortaNatalModelo(order.tortaNatalModelo);
-    const recEsp = isValidStr(order.tortaNatalRecheioEspecial) ? String(order.tortaNatalRecheioEspecial).trim() : "";
-    const recTrad = toArray(order.tortaNatalRecheiosTradicionais);
-    const massaNatalLabel = mapMassa(order.tortaNatalMassa, recEsp);
+  if (
+    isTruthyFlag(order.hasTortaAnoNovo) ||
+    isTruthyFlag(order.hasTortaNatal) ||
+    (order.hasTortaAnoNovo === undefined && order.hasTortaNatal === undefined && (isValidStr(order.tortaAnoNovoModelo) || isValidStr(order.tortaNatalModelo)))
+  ) {
+    const isAnoNovoTorta = isTruthyFlag(order.hasTortaAnoNovo) || isValidStr(order.tortaAnoNovoModelo);
+    const modeloVal = order.tortaAnoNovoModelo ?? order.tortaNatalModelo;
+    const pesoVal = order.tortaAnoNovoPeso ?? order.tortaNatalPeso;
+    const massaVal = order.tortaAnoNovoMassa ?? order.tortaNatalMassa;
+    const recEspRaw = order.tortaAnoNovoRecheioEspecial ?? order.tortaNatalRecheioEspecial;
+    const recTradRaw = order.tortaAnoNovoRecheiosTradicionais ?? order.tortaNatalRecheiosTradicionais;
+
+    const modeloLabel = mapTortaNatalModelo(modeloVal);
+    const recEsp = isValidStr(recEspRaw) ? String(recEspRaw).trim() : "";
+    const recTrad = toArray(recTradRaw);
+    const massaLabel = mapMassa(massaVal, recEsp);
 
     itemsList.push({
-      title: `Torta de Natal - ${modeloNatalLabel}`,
+      title: `${isAnoNovoTorta ? "Torta de Ano Novo" : "Torta de Natal"} - ${modeloLabel}`,
       details: [
-        `Peso/Tamanho: ${mapTortaNatalPeso(order.tortaNatalPeso)}`,
-        massaNatalLabel ? `Massa: ${massaNatalLabel}` : "",
+        `Peso/Tamanho: ${mapTortaNatalPeso(pesoVal)}`,
+        massaLabel ? `Massa: ${massaLabel}` : "",
         recEsp ? `Recheio Especial: ${mapRecheioEspecial(recEsp)}` : "",
         recTrad.length > 0 ? `Recheios Tradicionais: ${recTrad.join(", ")}` : ""
       ].filter(Boolean)
