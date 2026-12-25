@@ -97,16 +97,14 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
   const [horarioRetirada, setHorarioRetirada] = useState(draft?.horarioRetirada || "");
   const [horariosDisponiveis, setHorariosDisponiveis] = useState<string[]>([]);
 
-  // PRODUCT 5: MINI BOLO STATES
-  const [miniBoloTipo, setMiniBoloTipo] = useState(draft?.miniBoloTipo || "");
-  const [miniBoloMassa, setMiniBoloMassa] = useState(draft?.miniBoloMassa || "");
-  const [miniBoloSabores, setMiniBoloSabores] = useState<string[]>(draft?.miniBoloSabores || []);
+  // PRODUCT 5: MINI BOLO STATES (oculto)
+  const [miniBoloTipo, setMiniBoloTipo] = useState("");
+  const [miniBoloMassa, setMiniBoloMassa] = useState("");
+  const [miniBoloSabores, setMiniBoloSabores] = useState<string[]>([]);
 
-  // PRODUCT 6: TORTA SALGADA STATES
-  const [tortaSalgadaTamanho, setTortaSalgadaTamanho] = useState(
-    draft?.tortaSalgadaTamanho === "P" || draft?.tortaSalgadaTamanho === "M" ? draft.tortaSalgadaTamanho : ""
-  );
-  const [tortaSalgadaSabor, setTortaSalgadaSabor] = useState(draft?.tortaSalgadaSabor || "");
+  // PRODUCT 6: TORTA SALGADA STATES (oculto)
+  const [tortaSalgadaTamanho, setTortaSalgadaTamanho] = useState("");
+  const [tortaSalgadaSabor, setTortaSalgadaSabor] = useState("");
 
   // PRODUCT 1: TORTA INTEIRA STATES
   const [tortaTamanho, setTortaTamanho] = useState(draft?.tortaTamanho || "");
@@ -2060,6 +2058,9 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
           </div>
         </div>
 
+        {/* TARJA / BANNER E OPÇÕES 6 E 7 (DIA DOS PAIS) OCULTAS */}
+        {false && (
+        <>
         {/* TARJA / BANNER: CARDÁPIO DIA DOS PAIS */}
         <div className="my-2 p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-amber-600 via-pink-600 to-amber-700 text-white shadow-md border-2 border-amber-300/40 relative overflow-hidden">
           <div className="absolute -right-8 -bottom-8 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
@@ -2348,12 +2349,14 @@ export default function EncomendaFormView({ onBackToMenu, supabaseService, block
             </div>
           </div>
         </div>
+        </>
+        )}
 
-        {/* SEÇÃO 9: COMPROVANTE DE PAGAMENTO */}
+        {/* SEÇÃO 6: COMPROVANTE DE PAGAMENTO */}
         <div className="bg-white rounded-3xl p-5 border border-pink-100/50 shadow-sm relative overflow-hidden card-brand">
           <h3 className="font-extrabold text-gray-800 text-sm border-b border-pink-100 pb-3 mb-4 flex items-center gap-1.5">
             <CreditCard className="w-4.5 h-4.5 text-pink-500" />
-            9. Comprovante de Pagamento (Entrada de 50%) *
+            6. Comprovante de Pagamento (Entrada de 50%) *
           </h3>
 
           <div className="space-y-4 text-xs font-bold text-gray-700">
