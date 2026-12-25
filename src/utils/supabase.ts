@@ -1859,9 +1859,13 @@ export class SupabaseService {
           .on("postgres_changes", { event: "*", schema: "public", table: "app_settings", filter: "id=eq.blocked_configs" }, (payload) => {
             if (payload.new && (payload.new as any).value) {
               const val = (payload.new as any).value;
-              this.latestBlockedConfigs = val;
-              this.blockedConfigsCache = { value: val, fetchedAt: Date.now() };
-              callback(val);
+              const supaTs = Number(val?._updatedAt || 0);
+              const curTs = Number(this.latestBlockedConfigs?._updatedAt || 0);
+              if (!this.latestBlockedConfigs || supaTs >= curTs) {
+                this.latestBlockedConfigs = val;
+                this.blockedConfigsCache = { value: val, fetchedAt: Date.now() };
+                callback(val);
+              }
             }
           })
           .subscribe();

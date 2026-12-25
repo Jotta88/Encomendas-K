@@ -82,7 +82,7 @@ interface AnoNovoTortaModel {
 const ANONOVO_TORTAS_MODELOS: AnoNovoTortaModel[] = [
   {
     id: "Modelo 01",
-    nome: "Modelo 01 - Cobertura em Chantininho",
+    nome: "Cobertura em Chantininho",
     subtitulo: "Topo Feliz Ano Novo com Taças Incluso",
     imagem: "/assets/aistudio/WhatsApp_Image_2026-12-23_at_04.43.34__1__bd5bcb90.jpeg",
     tabelaImagem: "/assets/anonovo/modelo-01.jpeg",
@@ -94,7 +94,7 @@ const ANONOVO_TORTAS_MODELOS: AnoNovoTortaModel[] = [
   },
   {
     id: "Modelo 02",
-    nome: "Modelo 02 - Cobertura em Chantininho",
+    nome: "Cobertura em Chantininho",
     subtitulo: "Topo Feliz Ano Novo Dourado e Branco Incluso",
     imagem: "/assets/aistudio/WhatsApp_Image_2026-12-23_at_04.43.34_bb26a69d.jpeg",
     tabelaImagem: "/assets/anonovo/modelo-02.jpeg",
@@ -106,7 +106,7 @@ const ANONOVO_TORTAS_MODELOS: AnoNovoTortaModel[] = [
   },
   {
     id: "Modelo 03",
-    nome: "Modelo 03 - Cobertura em Chantininho",
+    nome: "Cobertura em Chantininho",
     subtitulo: "Decoração especial com morangos e cerejas frescas",
     imagem: "/assets/aistudio/WhatsApp_Image_2026-12-23_at_04.43.33_dbfe9576.jpeg",
     tabelaImagem: "/assets/anonovo/modelo-03.jpeg",
@@ -909,7 +909,7 @@ export default function AnoNovoFormView({ onBackToMenu, supabaseService, blocked
           <div className="flex items-center justify-between border-b border-[#c8993a]/25 pb-3 gap-2">
             <h3 className="font-extrabold text-[#1a3d28] text-sm flex items-center gap-2">
               <Sparkles className="w-4.5 h-4.5 text-[#c8993a]" />
-              3. Tortas Especiais de Ano Novo (Modelos 01 a 03)
+              3. Tortas Especiais de Ano Novo
             </h3>
             {hasAnyTortaField && (
               <button
@@ -945,12 +945,11 @@ export default function AnoNovoFormView({ onBackToMenu, supabaseService, blocked
                       <ProductImageThumbnail
                         src={modelo.imagem}
                         alt={modelo.nome}
-                        caption={`${modelo.id} — Torta de Ano Novo`}
+                        caption={`Torta de Ano Novo — ${modelo.nome}`}
                         subcaption={`${modelo.subtitulo} • Pequena R$ 160 | Média R$ 250 | Grande R$ 320`}
                         fit="cover"
                         aspectClass="h-48 sm:h-52"
                         sizeClass="w-full"
-                        badgeText={modelo.id}
                       />
                     </div>
                     <h4 className="font-extrabold text-sm text-gray-900">{modelo.nome}</h4>
@@ -959,7 +958,7 @@ export default function AnoNovoFormView({ onBackToMenu, supabaseService, blocked
 
                   <div className="mt-4 pt-3 border-t border-[#c8993a]/20 flex items-center justify-between">
                     <span className="text-xs font-black text-[#1a3d28]">
-                      {isBlocked ? "Indisponível" : isSelected ? "Selecionado ✓" : "Selecionar Modelo"}
+                      {isBlocked ? "Indisponível" : isSelected ? "Selecionado ✓" : "Selecionar"}
                     </span>
                     <span className="text-xs font-bold text-amber-800">
                       A partir de R$ 160
@@ -972,40 +971,6 @@ export default function AnoNovoFormView({ onBackToMenu, supabaseService, blocked
 
           {/* DETALHES, PESO, MASSA E RECHEIOS DA TORTA DE ANO NOVO (SEMPRE VISÍVEIS) */}
           <div className="p-5 sm:p-6 bg-[#fcf7f5] rounded-3xl border border-[#c8993a]/40 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                {selectedTortaModelObj && (
-                  <ProductImageThumbnail
-                    src={selectedTortaModelObj.imagem}
-                    alt={selectedTortaModelObj.nome}
-                    caption={`${selectedTortaModelObj.id} — Torta de Ano Novo`}
-                    subcaption={`${selectedTortaModelObj.subtitulo} • Pequena R$ 160 | Média R$ 250 | Grande R$ 320`}
-                    sizeClass="w-12 h-12"
-                    aspectClass="aspect-square"
-                  />
-                )}
-                <div>
-                  <h4 className="font-black text-sm text-[#1a3d28]">
-                    {selectedTortaModelObj ? `Opções para ${selectedTortaModelObj.id}` : "Opções da Torta de Ano Novo (Tamanho, Massa e Recheios)"}
-                  </h4>
-                  <p className="text-xs text-gray-600 font-medium">
-                    {selectedTortaModelObj ? selectedTortaModelObj.nome : "Escolha um dos modelos acima e personalize o tamanho, a massa e o recheio abaixo."}
-                  </p>
-                </div>
-              </div>
-              {selectedTortaModelObj && (
-                <ProductImageThumbnail
-                  src={selectedTortaModelObj.tabelaImagem}
-                  alt={`Tabela ${selectedTortaModelObj.id}`}
-                  caption={`Tabela de Valores — ${selectedTortaModelObj.id}`}
-                  subcaption="Pequena R$ 160 | Média R$ 250 | Grande R$ 320"
-                  fit="contain"
-                  sizeClass="w-16"
-                  aspectClass="aspect-[3/4]"
-                  badgeText="Tabela"
-                />
-              )}
-            </div>
 
             {/* TAMANHO / PESO */}
             <div className="space-y-2">

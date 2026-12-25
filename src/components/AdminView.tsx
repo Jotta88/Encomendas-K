@@ -861,10 +861,6 @@ export default function AdminView({
 
   const saveAndApplyBlockedConfigs = (updated: BlockedConfigs) => {
     setBlockedConfigs(updated);
-    localStorage.setItem("karolicias_blocked_configs", JSON.stringify(updated));
-    if (supabaseService) {
-      supabaseService.updateBlockedConfigs(updated).catch(console.error);
-    }
   };
 
   // BLOCKING MODIFIERS HELPERS
@@ -2812,10 +2808,10 @@ export default function AdminView({
               </div>
               <div className="flex flex-wrap gap-2 pt-1">
                 <a
-                  href="#natal-blocks-section"
+                  href="#anonovo-blocks-section"
                   className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[11px] font-black shadow-xs transition flex items-center gap-1.5"
                 >
-                  <span>🎄 Ir para Bloqueios de Natal</span>
+                  <span>✨ Ir para Bloqueios de Ano Novo</span>
                 </a>
                 <a
                   href="#tortas-blocks-section"
@@ -2842,18 +2838,19 @@ export default function AdminView({
               </span>
             </h4>
             
-            <div className="flex items-center justify-between bg-pink-50 border border-pink-100 p-4 rounded-2xl">
+            <div className="flex items-center justify-between bg-pink-50 border border-pink-100 p-4 rounded-2xl gap-3">
               <div>
                 <h5 className="font-black text-gray-800 text-sm">
-                  {blockedConfigs.isStoreClosed ? "Fechada para Novas Encomendas" : "Aberta para Encomendas"}
+                  {blockedConfigs.isStoreClosed ? "Página de Encomendas: BLOQUEADA" : "Página de Encomendas: LIBERADA"}
                 </h5>
                 <p className="text-xs text-gray-600 mt-1">
                   {blockedConfigs.isStoreClosed 
-                    ? "Os clientes não poderão acessar o formulário nem realizar pedidos."
-                    : "Os clientes podem acessar normalmente e realizar novos pedidos."}
+                    ? "A página de Encomendas está bloqueada — os clientes não conseguem abrir o formulário."
+                    : "A página de Encomendas está liberada — os clientes podem acessar o formulário normalmente."}
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   const newClosedState = !blockedConfigs.isStoreClosed;
                   const updatedConfigs = {
@@ -2862,22 +2859,23 @@ export default function AdminView({
                   };
                   saveAndApplyBlockedConfigs(updatedConfigs);
                   logAdminAction(
-                    `${newClosedState ? "Fechou" : "Abriu"} a loja para novas encomendas no sistema`,
-                    `Status global da loja alterado para ${newClosedState ? "FECHADO" : "ABERTO"}`,
+                    `${newClosedState ? "Bloqueou" : "Desbloqueou"} a página de Encomendas no sistema`,
+                    `Acesso à página de Encomendas alterado para ${newClosedState ? "BLOQUEADO" : "LIBERADO"}`,
                     "Status da Loja"
                   );
                 }}
-                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
-                  !blockedConfigs.isStoreClosed ? "bg-emerald-500" : "bg-rose-500"
+                className={`px-3.5 py-2 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer transition shrink-0 ${
+                  blockedConfigs.isStoreClosed
+                    ? "bg-rose-50 border-rose-300 text-rose-700 font-black"
+                    : "bg-emerald-50 border-emerald-200 text-emerald-800"
                 }`}
               >
-                <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
-                  !blockedConfigs.isStoreClosed ? "translate-x-6" : "translate-x-1"
-                }`} />
+                {blockedConfigs.isStoreClosed ? <Lock className="w-3.5 h-3.5 text-rose-600" /> : <Unlock className="w-3.5 h-3.5 text-emerald-700" />}
+                <span>{blockedConfigs.isStoreClosed ? "Bloqueado" : "Liberado"}</span>
               </button>
             </div>
 
-            <div className="flex items-center justify-between bg-pink-50 border border-pink-100 p-4 rounded-2xl">
+            <div className="flex items-center justify-between bg-pink-50 border border-pink-100 p-4 rounded-2xl gap-3">
               <div>
                 <h5 className="font-black text-gray-800 text-sm">
                   {blockedConfigs.closeAfter19 ? "Regra das 19h30 (Bloquear dia seguinte): ATIVADO" : "Regra das 19h30: DESATIVADO"}
@@ -2889,6 +2887,7 @@ export default function AdminView({
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   const newClose19State = !blockedConfigs.closeAfter19;
                   const updatedConfigs = {
@@ -2902,7 +2901,7 @@ export default function AdminView({
                     "Status da Loja"
                   );
                 }}
-                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
+                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors focus:outline-none cursor-pointer shrink-0 ${
                   blockedConfigs.closeAfter19 ? "bg-emerald-500" : "bg-rose-500"
                 }`}
               >
@@ -2912,7 +2911,7 @@ export default function AdminView({
               </button>
             </div>
 
-            <div className="flex items-center justify-between bg-rose-50/80 border border-rose-200 p-4 rounded-2xl">
+            <div className="flex items-center justify-between bg-rose-50/80 border border-rose-200 p-4 rounded-2xl gap-3">
               <div>
                 <h5 className="font-black text-gray-800 text-sm flex items-center gap-1.5">
                   <Lock className="w-4 h-4 text-rose-600" />
@@ -2929,6 +2928,7 @@ export default function AdminView({
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   const isCurrentlyBlocked = blockedConfigs.blockEncomendaSubmit !== false;
                   const nextVal = !isCurrentlyBlocked;
@@ -2943,17 +2943,18 @@ export default function AdminView({
                     "Status da Loja"
                   );
                 }}
-                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
-                  blockedConfigs.blockEncomendaSubmit !== false ? "bg-rose-600" : "bg-emerald-500"
+                className={`px-3.5 py-2 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer transition shrink-0 ${
+                  blockedConfigs.blockEncomendaSubmit !== false
+                    ? "bg-rose-50 border-rose-300 text-rose-700 font-black"
+                    : "bg-emerald-50 border-emerald-200 text-emerald-800"
                 }`}
               >
-                <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
-                  blockedConfigs.blockEncomendaSubmit !== false ? "translate-x-6" : "translate-x-1"
-                }`} />
+                {blockedConfigs.blockEncomendaSubmit !== false ? <Lock className="w-3.5 h-3.5 text-rose-600" /> : <Unlock className="w-3.5 h-3.5 text-emerald-700" />}
+                <span>{blockedConfigs.blockEncomendaSubmit !== false ? "Bloqueado" : "Liberado"}</span>
               </button>
             </div>
 
-            <div className="flex items-center justify-between bg-amber-50/80 border border-amber-200 p-4 rounded-2xl">
+            <div className="flex items-center justify-between bg-amber-50/80 border border-amber-200 p-4 rounded-2xl gap-3">
               <div>
                 <h5 className="font-black text-gray-800 text-sm flex items-center gap-1.5">
                   <Lock className="w-4 h-4 text-amber-700" />
@@ -2970,6 +2971,7 @@ export default function AdminView({
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   const isCurrentlyBlocked = blockedConfigs.blockAnoNovoSubmit !== false;
                   const nextVal = !isCurrentlyBlocked;
@@ -2984,13 +2986,14 @@ export default function AdminView({
                     "Status da Loja"
                   );
                 }}
-                className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors focus:outline-none cursor-pointer ${
-                  blockedConfigs.blockAnoNovoSubmit !== false ? "bg-rose-600" : "bg-emerald-500"
+                className={`px-3.5 py-2 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer transition shrink-0 ${
+                  blockedConfigs.blockAnoNovoSubmit !== false
+                    ? "bg-rose-50 border-rose-300 text-rose-700 font-black"
+                    : "bg-emerald-50 border-emerald-200 text-emerald-800"
                 }`}
               >
-                <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
-                  blockedConfigs.blockAnoNovoSubmit !== false ? "translate-x-6" : "translate-x-1"
-                }`} />
+                {blockedConfigs.blockAnoNovoSubmit !== false ? <Lock className="w-3.5 h-3.5 text-rose-600" /> : <Unlock className="w-3.5 h-3.5 text-emerald-700" />}
+                <span>{blockedConfigs.blockAnoNovoSubmit !== false ? "Bloqueado" : "Liberado"}</span>
               </button>
             </div>
           </section>
